@@ -7,7 +7,6 @@
     "build": "next build",
     "start": "next start",
     "db:push": "dotenv -e .env.local -- drizzle-kit push",
-    "create-admin": "dotenv -e .env.local -- tsx scripts/create-admin.ts",
     "demo:load": "dotenv -e .env.local -- tsx scripts/demo-data.ts",
     "demo:clear": "dotenv -e .env.local -- tsx scripts/demo-data.ts --clear"
   },

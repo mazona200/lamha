@@ -1,10 +1,11 @@
-// Fills the dashboard with realistic sample numbers for previews and sales demos.
-//   npm run demo:load    — create clients (if missing) + demo ad accounts with 90 days of data
-//   npm run demo:clear   — delete every demo ad account and its numbers (clients are kept)
+// Fills a workspace with realistic sample numbers for previews and sales demos.
+//   npm run demo:load -- owner@agency.com    — clients (if missing) + demo accounts with 90 days of data
+//   npm run demo:clear -- owner@agency.com   — delete that workspace's demo accounts (clients are kept)
 // Demo accounts are marked "(demo)" and have external IDs starting with "demo-".
 import { eq, like } from "drizzle-orm";
 import { addDays, todayISO } from "../src/lib/config";
-import { adAccounts, clients, dailyStats, getDb, type Platform } from "../src/lib/db";
+import { and } from "drizzle-orm";
+import { adAccounts, clients, dailyStats, getDb, orgs, users, type Platform } from "../src/lib/db";
 import { loadConverter, refreshFxRates } from "../src/lib/fx";
 import { slugify } from "../src/lib/matching";
 
@@ -42,38 +43,48 @@ let seed = 42;
 const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const jitter = (spread: number) => 1 + (rand() * 2 - 1) * spread;
 
-async function clear() {
+async function orgFor(email: string | undefined) {
+  if (!email) throw new Error("Pass the workspace owner's email: npm run demo:load -- you@agency.com");
   const db = getDb();
-  const removed = await db.delete(adAccounts).where(like(adAccounts.externalId, "demo-%")).returning();
+  const [u] = await db.select().from(users).where(eq(users.email, email.toLowerCase()));
+  if (!u) throw new Error(`No login with email ${email}`);
+  const [org] = await db.select().from(orgs).where(eq(orgs.id, u.orgId));
+  return org;
+}
+
+async function clear(orgId: number) {
+  const db = getDb();
+  const removed = await db.delete(adAccounts).where(and(eq(adAccounts.orgId, orgId), like(adAccounts.externalId, "demo-%"))).returning();
   console.log(`Removed ${removed.length} demo ad accounts and their numbers.`);
 }
 
-async function load() {
-  await clear();
+async function load(org: typeof orgs.$inferSelect) {
+  await clear(org.id);
   const db = getDb();
   await refreshFxRates();
-  const convert = await loadConverter();
-  const today = todayISO();
+  const convert = await loadConverter(org.currency);
+  const toEgp = await loadConverter("EGP");
+  const today = todayISO(org.timezone);
 
   for (const spec of CLIENTS) {
     const slug = slugify(spec.name);
-    let [client] = await db.select().from(clients).where(eq(clients.slug, slug));
-    if (!client) [client] = await db.insert(clients).values({ name: spec.name, slug }).returning();
+    let [client] = await db.select().from(clients).where(and(eq(clients.orgId, org.id), eq(clients.slug, slug)));
+    if (!client) [client] = await db.insert(clients).values({ orgId: org.id, name: spec.name, slug }).returning();
 
     // SAR accounts: benchmarks are in EGP, so scale CPM into the account currency.
-    const egpPerUnit = convert(1, spec.currency, today);
+    const egpPerUnit = toEgp(1, spec.currency, today);
 
     for (const [platform, budget] of spec.accounts) {
       const ext = `demo-${slug}-${platform}`;
-      const id = `${platform}:${ext}`;
+      const id = `${org.id}:${platform}:${ext}`;
       await db.insert(adAccounts).values({
-        id, platform, externalId: ext, name: `${spec.name} – ${platform} (demo)`,
+        id, orgId: org.id, platform, externalId: ext, name: `${spec.name} – ${platform} (demo)`,
         currency: spec.currency, timezone: spec.currency === "SAR" ? "Asia/Riyadh" : "Africa/Cairo",
         clientId: client.id, lastSyncedAt: new Date(),
       });
 
       const b = BENCH[platform];
-      const rows = [];
+      const rows: (typeof dailyStats.$inferInsert)[] = [];
       for (let d = 0; d < 90; d++) {
         const date = addDays(today, -d);
         const dow = new Date(`${date}T00:00:00Z`).getUTCDay();
@@ -105,7 +116,8 @@ async function load() {
   }
 }
 
-(process.argv.includes("--clear") ? clear() : load()).then(
+const email = process.argv.slice(2).find((a) => a.includes("@"));
+orgFor(email).then((org) => (process.argv.includes("--clear") ? clear(org.id) : load(org))).then(
   () => process.exit(0),
   (e) => {
     console.error(e);

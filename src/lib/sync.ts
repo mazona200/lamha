@@ -1,8 +1,8 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { addDays, todayISO } from "./config";
 import { loadSecrets, saveSecrets, setStatus } from "./connections";
-import { adAccounts, clients, connections, dailyStats, getDb, syncRuns, type SyncSummary } from "./db";
-import { loadConverter, refreshFxRates } from "./fx";
+import { adAccounts, clients, connections, dailyStats, getDb, orgs, syncRuns, type SyncSummary } from "./db";
+import { loadConverter, type Converter } from "./fx";
 import { clientNameFrom, matchClient, slugify } from "./matching";
 import { connectors } from "./platforms";
 import { AuthError, type DailyRow } from "./platforms/types";
@@ -25,24 +25,22 @@ async function pool<T>(items: T[], size: number, fn: (item: T) => Promise<void>)
   );
 }
 
-export async function runSync(trigger: "cron" | "manual") {
+// Syncs one workspace. Each org runs in its own function invocation (see the
+// cron route), so one agency with many accounts can't starve the others.
+export async function runOrgSync(orgId: number, trigger: "cron" | "manual") {
   const db = getDb();
   const started = Date.now();
-  const [run] = await db.insert(syncRuns).values({ trigger, status: "running" }).returning();
+  const [org] = await db.select().from(orgs).where(eq(orgs.id, orgId));
+  if (!org) throw new Error(`Unknown org ${orgId}`);
+  const [run] = await db.insert(syncRuns).values({ orgId, trigger, status: "running" }).returning();
   const summary: SyncSummary = { platforms: {}, accountErrors: [], skipped: 0 };
+  const convert = await loadConverter(org.currency);
+  const today = todayISO(org.timezone);
 
-  try {
-    await refreshFxRates();
-  } catch (e: any) {
-    summary.accountErrors.push({ account: "Exchange rates", error: e.message });
-  }
-  const convert = await loadConverter();
-  const today = todayISO();
-
-  const connected = await db.select({ platform: connections.platform }).from(connections);
+  const connected = await db.select({ platform: connections.platform }).from(connections).where(eq(connections.orgId, orgId));
   for (const { platform } of connected) {
     const connector = connectors[platform];
-    let secrets = await loadSecrets(platform);
+    let secrets = await loadSecrets(orgId, platform);
     if (!connector.isReady(secrets)) continue;
     const stat = { accounts: 0, rows: 0 } as SyncSummary["platforms"][string];
     summary.platforms[platform] = stat;
@@ -50,7 +48,7 @@ export async function runSync(trigger: "cron" | "manual") {
     try {
       if (connector.prepare) {
         const next = await connector.prepare(secrets);
-        if (next !== secrets) await saveSecrets(platform, next, "connected");
+        if (next !== secrets) await saveSecrets(orgId, platform, next, "connected");
         secrets = next;
       }
 
@@ -59,7 +57,8 @@ export async function runSync(trigger: "cron" | "manual") {
         await db
           .insert(adAccounts)
           .values({
-            id: `${platform}:${a.externalId}`,
+            id: `${orgId}:${platform}:${a.externalId}`,
+            orgId,
             platform,
             externalId: a.externalId,
             name: a.name,
@@ -77,7 +76,7 @@ export async function runSync(trigger: "cron" | "manual") {
       const accounts = await db
         .select()
         .from(adAccounts)
-        .where(eq(adAccounts.platform, platform))
+        .where(and(eq(adAccounts.orgId, orgId), eq(adAccounts.platform, platform)))
         .orderBy(sql`${adAccounts.lastSyncedAt} asc nulls first`);
       stat.accounts = accounts.length;
 
@@ -97,7 +96,7 @@ export async function runSync(trigger: "cron" | "manual") {
           );
           await saveRows(acct.id, acct.currency, rows, convert);
           stat.rows += rows.length;
-          if (acct.clientId == null && rows.some((r) => r.spend > 0)) await autoAssign(acct.id, acct.name);
+          if (acct.clientId == null && rows.some((r) => r.spend > 0)) await autoAssign(orgId, acct.id, acct.name);
           await db.update(adAccounts).set({ lastSyncedAt: new Date(), lastError: null }).where(eq(adAccounts.id, acct.id));
         } catch (e: any) {
           if (e instanceof AuthError) authFailure = e;
@@ -106,25 +105,21 @@ export async function runSync(trigger: "cron" | "manual") {
         }
       });
       if (authFailure) throw authFailure;
-      await setStatus(platform, "connected", null);
+      await setStatus(orgId, platform, "connected", null);
     } catch (e: any) {
       stat.error = e.message;
-      await setStatus(platform, e instanceof AuthError ? "needs_auth" : "error", String(e.message).slice(0, 500));
+      await setStatus(orgId, platform, e instanceof AuthError ? "needs_auth" : "error", String(e.message).slice(0, 500));
     }
   }
 
   const failed = Object.values(summary.platforms).some((p) => p.error);
   const status = failed || summary.accountErrors.length || summary.skipped ? "partial" : "ok";
   await db.update(syncRuns).set({ finishedAt: new Date(), status, summary }).where(eq(syncRuns.id, run.id));
+  await db.update(orgs).set({ lastSyncedAt: new Date() }).where(eq(orgs.id, orgId));
   return { id: run.id, status, summary };
 }
 
-async function saveRows(
-  accountId: string,
-  currency: string,
-  rows: DailyRow[],
-  convert: (amount: number, currency: string, date: string) => number,
-) {
+export async function saveRows(accountId: string, currency: string, rows: DailyRow[], convert: Converter) {
   const db = getDb();
   const values = rows.map((r) => ({
     accountId,
@@ -158,18 +153,42 @@ async function saveRows(
 
 // An account that is spending but belongs to no client: match it to an
 // existing client by name, or create a client for it.
-async function autoAssign(accountId: string, accountName: string) {
+async function autoAssign(orgId: number, accountId: string, accountName: string) {
   const db = getDb();
-  const all = await db.select().from(clients).orderBy(asc(clients.id));
+  const all = await db.select().from(clients).where(eq(clients.orgId, orgId)).orderBy(asc(clients.id));
   let client = matchClient(accountName, all);
   if (!client) {
     const name = clientNameFrom(accountName);
     let slug = slugify(name);
     if (all.some((c) => c.slug === slug)) slug = `${slug}-${Date.now().toString(36)}`;
-    [client] = await db.insert(clients).values({ name, slug }).returning();
+    [client] = await db.insert(clients).values({ orgId, name, slug }).returning();
   }
   await db
     .update(adAccounts)
     .set({ clientId: client.id })
     .where(and(eq(adAccounts.id, accountId), isNull(adAccounts.clientId)));
+}
+
+// After an org changes its reporting currency, re-convert everything stored.
+export async function reconvertOrg(orgId: number, currency: string) {
+  const db = getDb();
+  const convert = await loadConverter(currency);
+  const accounts = await db.select().from(adAccounts).where(eq(adAccounts.orgId, orgId));
+  for (const a of accounts) {
+    const rows = await db.select().from(dailyStats).where(eq(dailyStats.accountId, a.id));
+    const values = rows.map((r) => ({
+      ...r,
+      spendBase: convert(r.spend, a.currency, r.date),
+      revenueBase: convert(r.revenue, a.currency, r.date),
+    }));
+    for (let i = 0; i < values.length; i += 400) {
+      await db
+        .insert(dailyStats)
+        .values(values.slice(i, i + 400))
+        .onConflictDoUpdate({
+          target: [dailyStats.accountId, dailyStats.campaignId, dailyStats.date],
+          set: { spendBase: sql`excluded.spend_base`, revenueBase: sql`excluded.revenue_base` },
+        });
+    }
+  }
 }

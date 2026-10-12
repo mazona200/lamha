@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { readSession, SESSION_COOKIE } from "./lib/session";
 
-// Every page needs a login except the login page itself. API routes do their
-// own auth (the cron route checks CRON_SECRET, OAuth callbacks check the session).
+// The dashboard (/app/*) needs a login; everything else is public. API routes
+// do their own auth (CRON_SECRET for sync, the session for OAuth).
 export async function middleware(req: NextRequest) {
   const session = await readSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (session) return NextResponse.next();
@@ -13,5 +13,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!login|api/|_next/|icon.png|favicon.ico|logo-).*)"],
+  matcher: ["/app/:path*"],
 };

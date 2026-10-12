@@ -1,0 +1,71 @@
+import { and, eq, ne } from "drizzle-orm";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { AppShell, type NavGroup } from "@/components/AppShell";
+import { getOrg, requireSession } from "@/lib/auth";
+import { BRAND } from "@/lib/config";
+import { clients, connections, getDb, users } from "@/lib/db";
+import { SESSION_COOKIE } from "@/lib/session";
+
+async function logout() {
+  "use server";
+  (await cookies()).delete(SESSION_COOKIE);
+  redirect("/login");
+}
+
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const session = await requireSession();
+  const org = await getOrg(session.orgId);
+  const db = getDb();
+  const [me] = await db.select({ email: users.email }).from(users).where(eq(users.id, session.userId));
+
+  let groups: NavGroup[];
+  if (session.role === "client") {
+    const [c] = session.clientId != null ? await db.select().from(clients).where(eq(clients.id, session.clientId)) : [];
+    groups = [
+      { links: c ? [{ href: `/app/clients/${c.slug}`, label: c.name, icon: "chart" }] : [] },
+      { label: "You", links: [{ href: "/app/account", label: "Your account", icon: "settings" }] },
+    ];
+  } else {
+    const broken = await db
+      .select({ p: connections.platform })
+      .from(connections)
+      .where(and(eq(connections.orgId, session.orgId), ne(connections.status, "connected")));
+    groups = [
+      {
+        links: [
+          { href: "/app", label: "Overview", icon: "home" },
+          { href: "/app/clients", label: "Clients", icon: "chart" },
+        ],
+      },
+      {
+        label: "Data",
+        links: [
+          { href: "/app/connections", label: "Connections", icon: "plug", badge: broken.length ? `${broken.length}` : undefined },
+          { href: "/app/manual", label: "Manual data", icon: "edit" },
+          { href: "/app/sync", label: "Sync log", icon: "refresh" },
+        ],
+      },
+      {
+        label: "Workspace",
+        links: [
+          { href: "/app/team", label: "Team & client logins", icon: "users" },
+          { href: "/app/settings", label: "Settings", icon: "settings" },
+          { href: "/app/account", label: "Your account", icon: "users" },
+        ],
+      },
+    ];
+  }
+
+  return (
+    <AppShell brand={BRAND.name} workspace={org.name} user={{ name: session.name, email: me?.email ?? "" }} groups={groups} logout={logout}>
+      {children}
+      <footer className="app-foot">
+        Amounts in {org.currency}; other currencies converted at daily rates.{" "}
+        <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">
+          Rates by Exchange Rate API
+        </a>
+      </footer>
+    </AppShell>
+  );
+}

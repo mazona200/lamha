@@ -1,12 +1,13 @@
 import "server-only";
-import { and, between, desc, eq, sql, type SQL } from "drizzle-orm";
+import { and, between, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { addDays, todayISO } from "./config";
-import { adAccounts, clients, dailyStats, getDb, type Platform } from "./db";
+import { adAccounts, clients, dailyStats, getDb, SOURCES, type Source } from "./db";
 
-export type Range = { key: string; label: string; from: string; to: string; prevFrom: string; prevTo: string };
+export type Range = { key: string; label: string; from: string; to: string; prevFrom: string; prevTo: string; days: number };
 
 const PRESETS: Record<string, string> = {
   "7d": "Last 7 days",
+  "14d": "Last 14 days",
   "30d": "Last 30 days",
   "90d": "Last 90 days",
   mtd: "This month",
@@ -14,41 +15,59 @@ const PRESETS: Record<string, string> = {
 };
 export const RANGE_PRESETS = Object.entries(PRESETS).map(([key, label]) => ({ key, label }));
 
-function days(from: string, to: string) {
+type SP = Record<string, string | string[] | undefined>;
+const str = (v: SP[string]) => (typeof v === "string" ? v : undefined);
+
+function dayCount(from: string, to: string) {
   return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
 }
 
-export function parseRange(sp: Record<string, string | string[] | undefined>): Range {
-  const today = todayISO();
-  const key = typeof sp.range === "string" ? sp.range : "30d";
+export function parseRange(sp: SP, timeZone: string): Range {
+  const today = todayISO(timeZone);
+  const key = str(sp.range) ?? "30d";
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  const from0 = str(sp.from);
+  const to0 = str(sp.to);
   let from: string;
   let to = today;
   let label = PRESETS[key] ?? PRESETS["30d"];
-  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  let k = PRESETS[key] ? key : "30d";
 
-  if (key === "custom" && typeof sp.from === "string" && typeof sp.to === "string" && iso.test(sp.from) && iso.test(sp.to) && sp.from <= sp.to) {
-    from = sp.from;
-    to = sp.to;
+  if (key === "custom" && from0 && to0 && iso.test(from0) && iso.test(to0) && from0 <= to0) {
+    from = from0;
+    to = to0;
+    k = "custom";
     label = `${from} → ${to}`;
-  } else if (key === "7d") from = addDays(today, -6);
-  else if (key === "90d") from = addDays(today, -89);
-  else if (key === "mtd") from = `${today.slice(0, 8)}01`;
-  else if (key === "lastmonth") {
-    const firstThis = `${today.slice(0, 8)}01`;
-    to = addDays(firstThis, -1);
+  } else if (k === "7d") from = addDays(today, -6);
+  else if (k === "14d") from = addDays(today, -13);
+  else if (k === "90d") from = addDays(today, -89);
+  else if (k === "mtd") from = `${today.slice(0, 8)}01`;
+  else if (k === "lastmonth") {
+    to = addDays(`${today.slice(0, 8)}01`, -1);
     from = `${to.slice(0, 8)}01`;
   } else from = addDays(today, -29);
 
-  const n = days(from, to);
-  return { key: PRESETS[key] || key === "custom" ? key : "30d", label, from, to, prevTo: addDays(from, -1), prevFrom: addDays(from, -n) };
+  const days = dayCount(from, to);
+  return { key: k, label, from, to, days, prevTo: addDays(from, -1), prevFrom: addDays(from, -days) };
 }
 
-export type Filter = { clientId?: number; platform?: Platform };
+export type Filter = { orgId: number; clientIds?: number[]; sources?: Source[] };
+
+// ?client=3,5&source=meta,manual
+export function parseFilter(sp: SP, orgId: number): Filter {
+  const ids = (str(sp.client) ?? "")
+    .split(",")
+    .map(Number)
+    .filter((x) => Number.isInteger(x) && x > 0);
+  const sources = (str(sp.source) ?? "").split(",").filter((s): s is Source => (SOURCES as readonly string[]).includes(s));
+  return { orgId, clientIds: ids.length ? ids : undefined, sources: sources.length ? sources : undefined };
+}
 
 function where(from: string, to: string, f: Filter): SQL {
-  const conds = [between(dailyStats.date, from, to)];
-  if (f.clientId != null) conds.push(eq(adAccounts.clientId, f.clientId));
-  if (f.platform) conds.push(eq(adAccounts.platform, f.platform));
+  // orgId is always applied: it is what keeps one agency's data from another's.
+  const conds = [eq(adAccounts.orgId, f.orgId), between(dailyStats.date, from, to)];
+  if (f.clientIds?.length) conds.push(inArray(adAccounts.clientId, f.clientIds));
+  if (f.sources?.length) conds.push(inArray(adAccounts.platform, f.sources));
   return and(...conds)!;
 }
 
@@ -64,29 +83,37 @@ const metricCols = {
   messages: sumF(dailyStats.messages),
 };
 export type Metrics = { [K in keyof typeof metricCols]: number };
+export const EMPTY_METRICS: Metrics = { spend: 0, revenue: 0, impressions: 0, clicks: 0, conversions: 0, leads: 0, purchases: 0, messages: 0 };
 
-export async function totals(from: string, to: string, f: Filter = {}): Promise<Metrics> {
-  const [row] = await getDb()
-    .select(metricCols)
-    .from(dailyStats)
-    .innerJoin(adAccounts, eq(adAccounts.id, dailyStats.accountId))
-    .where(where(from, to, f));
-  return row;
+const base = () => getDb().select(metricCols).from(dailyStats).innerJoin(adAccounts, eq(adAccounts.id, dailyStats.accountId));
+
+export async function totals(from: string, to: string, f: Filter): Promise<Metrics> {
+  const [row] = await base().where(where(from, to, f));
+  return row ?? EMPTY_METRICS;
 }
 
-export async function dailyByPlatform(from: string, to: string, f: Filter = {}) {
+export async function daily(from: string, to: string, f: Filter) {
   return getDb()
-    .select({ date: dailyStats.date, platform: adAccounts.platform, spend: metricCols.spend, conversions: metricCols.conversions })
+    .select({ date: dailyStats.date, ...metricCols })
     .from(dailyStats)
     .innerJoin(adAccounts, eq(adAccounts.id, dailyStats.accountId))
     .where(where(from, to, f))
-    .groupBy(dailyStats.date, adAccounts.platform)
+    .groupBy(dailyStats.date)
     .orderBy(dailyStats.date);
 }
 
-export async function byPlatform(from: string, to: string, f: Filter = {}) {
+export async function dailyBySource(from: string, to: string, f: Filter) {
   return getDb()
-    .select({ platform: adAccounts.platform, ...metricCols })
+    .select({ date: dailyStats.date, source: adAccounts.platform, spend: metricCols.spend, conversions: metricCols.conversions })
+    .from(dailyStats)
+    .innerJoin(adAccounts, eq(adAccounts.id, dailyStats.accountId))
+    .where(where(from, to, f))
+    .groupBy(dailyStats.date, adAccounts.platform);
+}
+
+export async function bySource(from: string, to: string, f: Filter) {
+  return getDb()
+    .select({ source: adAccounts.platform, ...metricCols })
     .from(dailyStats)
     .innerJoin(adAccounts, eq(adAccounts.id, dailyStats.accountId))
     .where(where(from, to, f))
@@ -94,58 +121,71 @@ export async function byPlatform(from: string, to: string, f: Filter = {}) {
     .orderBy(desc(metricCols.spend));
 }
 
-export async function byClient(range: Range) {
+export type ClientRow = Metrics & {
+  clientId: number | null;
+  name: string;
+  slug: string | null;
+  prevSpend: number;
+  prevConversions: number;
+  sources: Source[];
+  trend: number[]; // daily spend across the range, for the sparkline
+};
+
+export async function byClient(range: Range, f: Filter): Promise<ClientRow[]> {
   const db = getDb();
-  const cur = await db
-    .select({ clientId: adAccounts.clientId, ...metricCols })
-    .from(dailyStats)
-    .innerJoin(adAccounts, eq(adAccounts.id, dailyStats.accountId))
-    .where(where(range.from, range.to, {}))
-    .groupBy(adAccounts.clientId);
-  const prev = await db
-    .select({ clientId: adAccounts.clientId, spend: metricCols.spend })
-    .from(dailyStats)
-    .innerJoin(adAccounts, eq(adAccounts.id, dailyStats.accountId))
-    .where(where(range.prevFrom, range.prevTo, {}))
-    .groupBy(adAccounts.clientId);
-  const platforms = await db
-    .selectDistinct({ clientId: adAccounts.clientId, platform: adAccounts.platform })
-    .from(dailyStats)
-    .innerJoin(adAccounts, eq(adAccounts.id, dailyStats.accountId))
-    .where(where(range.from, range.to, {}));
-  const all = await db.select().from(clients);
-  const name = new Map(all.map((c) => [c.id, c]));
-  const prevMap = new Map(prev.map((p) => [p.clientId, p.spend]));
-  return cur
-    .map((r) => ({
-      ...r,
-      name: r.clientId == null ? "Unassigned accounts" : name.get(r.clientId)?.name ?? "Unknown",
-      slug: r.clientId == null ? null : name.get(r.clientId)?.slug ?? null,
-      prevSpend: prevMap.get(r.clientId) ?? 0,
-      platforms: platforms.filter((p) => p.clientId === r.clientId).map((p) => p.platform),
-    }))
+  const join = (q: any) => q.from(dailyStats).innerJoin(adAccounts, eq(adAccounts.id, dailyStats.accountId));
+  const [cur, prev, srcs, trend, all] = await Promise.all([
+    join(db.select({ clientId: adAccounts.clientId, ...metricCols })).where(where(range.from, range.to, f)).groupBy(adAccounts.clientId),
+    join(db.select({ clientId: adAccounts.clientId, spend: metricCols.spend, conversions: metricCols.conversions }))
+      .where(where(range.prevFrom, range.prevTo, f))
+      .groupBy(adAccounts.clientId),
+    join(db.selectDistinct({ clientId: adAccounts.clientId, source: adAccounts.platform })).where(where(range.from, range.to, f)),
+    join(db.select({ clientId: adAccounts.clientId, date: dailyStats.date, spend: metricCols.spend }))
+      .where(where(range.from, range.to, f))
+      .groupBy(adAccounts.clientId, dailyStats.date),
+    db.select().from(clients).where(eq(clients.orgId, f.orgId)),
+  ]);
+  const info = new Map(all.map((c) => [c.id, c]));
+  const prevMap = new Map<number | null, { spend: number; conversions: number }>(prev.map((p: any) => [p.clientId, p]));
+  const dayIndex = (d: string) => dayCount(range.from, d) - 1;
+  return (cur as (Metrics & { clientId: number | null })[])
+    .map((r) => {
+      const t = new Array(range.days).fill(0);
+      for (const x of trend as { clientId: number | null; date: string; spend: number }[]) if (x.clientId === r.clientId) t[dayIndex(x.date)] = x.spend;
+      return {
+        ...r,
+        name: r.clientId == null ? "Unassigned accounts" : info.get(r.clientId)?.name ?? "Unknown",
+        slug: r.clientId == null ? null : info.get(r.clientId)?.slug ?? null,
+        prevSpend: prevMap.get(r.clientId)?.spend ?? 0,
+        prevConversions: prevMap.get(r.clientId)?.conversions ?? 0,
+        sources: SOURCES.filter((s) => (srcs as { clientId: number | null; source: Source }[]).some((x) => x.clientId === r.clientId && x.source === s)),
+        trend: t,
+      };
+    })
     .sort((a, b) => b.spend - a.spend);
 }
 
-export async function campaigns(from: string, to: string, f: Filter = {}, limit = 100) {
+export async function campaigns(from: string, to: string, f: Filter, limit = 500) {
   return getDb()
     .select({
       accountId: dailyStats.accountId,
       campaignId: dailyStats.campaignId,
       campaignName: sql<string>`max(${dailyStats.campaignName})`,
       accountName: adAccounts.name,
-      platform: adAccounts.platform,
+      source: adAccounts.platform,
+      clientId: adAccounts.clientId,
       ...metricCols,
     })
     .from(dailyStats)
     .innerJoin(adAccounts, eq(adAccounts.id, dailyStats.accountId))
     .where(where(from, to, f))
-    .groupBy(dailyStats.accountId, dailyStats.campaignId, adAccounts.name, adAccounts.platform)
+    .groupBy(dailyStats.accountId, dailyStats.campaignId, adAccounts.name, adAccounts.platform, adAccounts.clientId)
     .orderBy(desc(metricCols.spend))
     .limit(limit);
 }
 
-export async function lastDataDate() {
-  const [row] = await getDb().select({ d: sql<string | null>`max(${dailyStats.date})` }).from(dailyStats);
-  return row?.d ?? null;
+export function allDays(from: string, to: string) {
+  const out: string[] = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) out.push(d);
+  return out;
 }

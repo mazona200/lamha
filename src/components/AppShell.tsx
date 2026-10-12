@@ -1,0 +1,99 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  IconChart,
+  IconEdit,
+  IconHome,
+  IconLayers,
+  IconLogout,
+  IconMenu,
+  IconPlug,
+  IconRefresh,
+  IconSettings,
+  IconUsers,
+} from "./icons";
+
+type Link_ = { href: string; label: string; icon: keyof typeof ICONS; badge?: React.ReactNode };
+const ICONS = { home: IconHome, chart: IconChart, layers: IconLayers, plug: IconPlug, edit: IconEdit, refresh: IconRefresh, users: IconUsers, settings: IconSettings };
+
+export type NavGroup = { label?: string; links: Link_[] };
+
+export function AppShell({
+  brand,
+  workspace,
+  user,
+  groups,
+  logout,
+  children,
+}: {
+  brand: string;
+  workspace: string;
+  user: { name: string; email: string };
+  groups: NavGroup[];
+  logout: () => Promise<void>;
+  children: React.ReactNode;
+}) {
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [path]);
+
+  const isActive = (href: string) => (href === "/app" ? path === "/app" : path === href || path.startsWith(`${href}/`));
+  const initials = user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+
+  return (
+    <div className="shell" data-nav={open ? "open" : "closed"}>
+      {open && <div className="scrim" onClick={() => setOpen(false)} />}
+      <aside className="sidebar" aria-label="Main navigation">
+        <Link href="/app" className="brand">
+          <span className="brand-mark">{brand[0]}</span>
+          <span className="brand-name">{brand}</span>
+        </Link>
+        <div className="workspace">
+          <div className="subtle small">Workspace</div>
+          <div className="name" title={workspace}>{workspace}</div>
+        </div>
+        {groups.map((g, i) => (
+          <div key={i} className="nav-group">
+            {g.label && <div className="label">{g.label}</div>}
+            {g.links.map((l) => {
+              const Icon = ICONS[l.icon];
+              return (
+                <Link key={l.href} href={l.href} className="nav-link" aria-current={isActive(l.href) ? "page" : undefined}>
+                  <Icon />
+                  {l.label}
+                  {l.badge && <span className="badge">{l.badge}</span>}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+        <div className="spacer" />
+        <div className="user-box">
+          <span className="avatar" aria-hidden>{initials}</span>
+          <div className="who">
+            <div className="small" style={{ fontWeight: 600 }}>{user.name}</div>
+            <div className="small subtle">{user.email}</div>
+          </div>
+          <form action={logout}>
+            <button className="icon-btn" type="submit" title="Sign out" aria-label="Sign out">
+              <IconLogout />
+            </button>
+          </form>
+        </div>
+      </aside>
+      <div className="content">
+        <div className="mobile-bar">
+          <button className="icon-btn" onClick={() => setOpen(true)} aria-label="Open menu">
+            <IconMenu />
+          </button>
+          <span className="brand-mark" style={{ width: 24, height: 24, fontSize: 12 }}>{brand[0]}</span>
+          <strong>{workspace}</strong>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}

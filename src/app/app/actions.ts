@@ -1,0 +1,232 @@
+"use server";
+
+// Every action re-reads the session and scopes writes to session.orgId, so a
+// crafted form can never touch another workspace's rows.
+import { and, eq } from "drizzle-orm";
+import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { getOrg, requireAdmin, requireSession } from "@/lib/auth";
+import { CURRENCIES, TIMEZONES } from "@/lib/config";
+import { removeConnection } from "@/lib/connections";
+import { hashPassword, randomPassword, verifyPassword } from "@/lib/crypto";
+import { adAccounts, clients, getDb, orgs, PLATFORMS, users, type Platform } from "@/lib/db";
+import { addManualEntry, deleteManualEntry, importCsv, validate, type ManualInput } from "@/lib/manual";
+import { slugify } from "@/lib/matching";
+import { SESSION_COOKIE } from "@/lib/session";
+import { reconvertOrg, runOrgSync } from "@/lib/sync";
+
+export type Result = { ok: boolean; message: string; email?: string; password?: string; details?: string[] };
+
+const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+
+// ---------- connections & sync ----------
+
+export async function disconnect(fd: FormData) {
+  const s = await requireAdmin();
+  const p = str(fd, "platform");
+  if (!(PLATFORMS as readonly string[]).includes(p)) return;
+  await removeConnection(s.orgId, p as Platform);
+  revalidatePath("/app/connections");
+}
+
+export async function syncNow() {
+  const s = await requireAdmin();
+  await runOrgSync(s.orgId, "manual");
+  redirect("/app/sync");
+}
+
+// ---------- clients & accounts ----------
+
+export async function createClient(fd: FormData) {
+  const s = await requireAdmin();
+  const name = str(fd, "name");
+  if (!name) return;
+  const db = getDb();
+  let slug = slugify(name);
+  const [taken] = await db.select().from(clients).where(and(eq(clients.orgId, s.orgId), eq(clients.slug, slug)));
+  if (taken) slug = `${slug}-${Date.now().toString(36)}`;
+  await db.insert(clients).values({ orgId: s.orgId, name, slug, matchKeywords: str(fd, "keywords") });
+  revalidatePath("/app/team");
+}
+
+export async function updateClient(fd: FormData) {
+  const s = await requireAdmin();
+  const name = str(fd, "name");
+  if (!name) return;
+  await getDb()
+    .update(clients)
+    .set({ name, matchKeywords: str(fd, "keywords") })
+    .where(and(eq(clients.id, Number(fd.get("id"))), eq(clients.orgId, s.orgId)));
+  revalidatePath("/app/team");
+}
+
+export async function deleteClient(fd: FormData) {
+  const s = await requireAdmin();
+  // Accounts become unassigned (their data is kept); that client's logins are removed.
+  await getDb().delete(clients).where(and(eq(clients.id, Number(fd.get("id"))), eq(clients.orgId, s.orgId)));
+  revalidatePath("/app/team");
+}
+
+export async function assignAccount(fd: FormData) {
+  const s = await requireAdmin();
+  const db = getDb();
+  const raw = str(fd, "clientId");
+  let clientId: number | null = null;
+  if (raw) {
+    const [c] = await db.select().from(clients).where(and(eq(clients.id, Number(raw)), eq(clients.orgId, s.orgId)));
+    if (!c) return;
+    clientId = c.id;
+  }
+  await db
+    .update(adAccounts)
+    .set({ clientId })
+    .where(and(eq(adAccounts.id, str(fd, "accountId")), eq(adAccounts.orgId, s.orgId)));
+  revalidatePath("/app/team");
+}
+
+// ---------- logins ----------
+
+export async function createLogin(_: Result | null, fd: FormData): Promise<Result> {
+  const s = await requireAdmin();
+  const email = str(fd, "email").toLowerCase();
+  const name = str(fd, "name") || email;
+  const role = fd.get("role") === "admin" ? "admin" : "client";
+  if (!/^\S+@\S+\.\S+$/.test(email)) return { ok: false, message: "Enter a valid email." };
+  const db = getDb();
+  let clientId: number | null = null;
+  if (role === "client") {
+    const [c] = await db.select().from(clients).where(and(eq(clients.id, Number(fd.get("clientId"))), eq(clients.orgId, s.orgId)));
+    if (!c) return { ok: false, message: "Pick which client this login can see." };
+    clientId = c.id;
+  }
+  const [exists] = await db.select().from(users).where(eq(users.email, email));
+  if (exists) return { ok: false, message: "That email already has a login." };
+  const password = randomPassword();
+  await db.insert(users).values({ orgId: s.orgId, email, name, role, clientId, passwordHash: await hashPassword(password) });
+  revalidatePath("/app/team");
+  return { ok: true, message: "Login created. Share these details — the password won't be shown again.", email, password };
+}
+
+export async function resetPassword(_: Result | null, fd: FormData): Promise<Result> {
+  const s = await requireAdmin();
+  const password = randomPassword();
+  const [u] = await getDb()
+    .update(users)
+    .set({ passwordHash: await hashPassword(password) })
+    .where(and(eq(users.id, Number(fd.get("id"))), eq(users.orgId, s.orgId)))
+    .returning();
+  if (!u) return { ok: false, message: "Login not found." };
+  return { ok: true, message: "New password set. It won't be shown again.", email: u.email, password };
+}
+
+export async function deleteLogin(fd: FormData) {
+  const s = await requireAdmin();
+  const id = Number(fd.get("id"));
+  if (id === s.userId) return;
+  const db = getDb();
+  const [u] = await db.select().from(users).where(and(eq(users.id, id), eq(users.orgId, s.orgId)));
+  if (!u || u.role === "owner") return; // the owner can't be removed
+  await db.delete(users).where(eq(users.id, u.id));
+  revalidatePath("/app/team");
+}
+
+export async function changePassword(_: Result | null, fd: FormData): Promise<Result> {
+  const s = await requireSession();
+  const next = str(fd, "next");
+  if (next.length < 10) return { ok: false, message: "Use at least 10 characters." };
+  const db = getDb();
+  const [u] = await db.select().from(users).where(eq(users.id, s.userId));
+  if (!u || !(await verifyPassword(str(fd, "current"), u.passwordHash))) return { ok: false, message: "Current password is wrong." };
+  await db.update(users).set({ passwordHash: await hashPassword(next) }).where(eq(users.id, s.userId));
+  return { ok: true, message: "Password changed." };
+}
+
+// ---------- workspace ----------
+
+export async function updateWorkspace(_: Result | null, fd: FormData): Promise<Result> {
+  const s = await requireAdmin();
+  const org = await getOrg(s.orgId);
+  const name = str(fd, "name");
+  const currency = str(fd, "currency");
+  const timezone = str(fd, "timezone");
+  if (!name) return { ok: false, message: "Workspace name is required." };
+  if (!(CURRENCIES as readonly string[]).includes(currency)) return { ok: false, message: "Pick a currency from the list." };
+  if (!(TIMEZONES as readonly string[]).includes(timezone)) return { ok: false, message: "Pick a timezone from the list." };
+  await getDb().update(orgs).set({ name, currency, timezone }).where(eq(orgs.id, s.orgId));
+  if (currency !== org.currency) await reconvertOrg(s.orgId, currency);
+  revalidatePath("/app", "layout");
+  return { ok: true, message: currency !== org.currency ? `Saved. All amounts are now shown in ${currency}.` : "Saved." };
+}
+
+export async function deleteWorkspace(_: Result | null, fd: FormData): Promise<Result> {
+  const s = await requireSession();
+  if (s.role !== "owner") return { ok: false, message: "Only the workspace owner can delete it." };
+  const org = await getOrg(s.orgId);
+  if (str(fd, "confirm") !== org.name) return { ok: false, message: `Type “${org.name}” exactly to confirm.` };
+  // Cascades remove every client, account, number, connection token and login.
+  await getDb().delete(orgs).where(eq(orgs.id, s.orgId));
+  (await cookies()).delete(SESSION_COOKIE);
+  redirect("/?deleted=1");
+}
+
+// ---------- manual data ----------
+
+function manualInput(fd: FormData): ManualInput {
+  const n = (k: string) => {
+    const v = parseFloat(str(fd, k).replace(/,/g, ""));
+    return Number.isFinite(v) ? v : 0;
+  };
+  const start = str(fd, "startDate");
+  return {
+    clientId: Number(fd.get("clientId")),
+    channel: str(fd, "channel"),
+    campaign: str(fd, "campaign"),
+    startDate: start,
+    endDate: str(fd, "endDate") || start,
+    currency: str(fd, "currency").toUpperCase(),
+    spend: n("spend"),
+    impressions: Math.round(n("impressions")),
+    clicks: Math.round(n("clicks")),
+    leads: n("leads"),
+    purchases: n("purchases"),
+    messages: n("messages"),
+    revenue: n("revenue"),
+    note: str(fd, "note"),
+  };
+}
+
+export async function addManual(_: Result | null, fd: FormData): Promise<Result> {
+  const s = await requireAdmin();
+  const input = manualInput(fd);
+  const problem = validate(input);
+  if (problem) return { ok: false, message: problem };
+  try {
+    await addManualEntry(s.orgId, s.userId, input);
+  } catch (e: any) {
+    return { ok: false, message: e.message };
+  }
+  revalidatePath("/app/manual");
+  return { ok: true, message: "Added. It's included in every report straight away." };
+}
+
+export async function removeManual(fd: FormData) {
+  const s = await requireAdmin();
+  await deleteManualEntry(s.orgId, Number(fd.get("id")));
+  revalidatePath("/app/manual");
+}
+
+export async function importManualCsv(_: Result | null, fd: FormData): Promise<Result> {
+  const s = await requireAdmin();
+  const org = await getOrg(s.orgId);
+  const file = fd.get("file");
+  if (!(file instanceof File) || !file.size) return { ok: false, message: "Choose a CSV file first." };
+  if (file.size > 2_000_000) return { ok: false, message: "That file is over 2 MB. Split it into smaller files." };
+  const { imported, errors } = await importCsv(s.orgId, s.userId, await file.text(), org.currency);
+  revalidatePath("/app/manual");
+  return {
+    ok: imported > 0,
+    message: `Imported ${imported} row${imported === 1 ? "" : "s"}${errors.length ? `, skipped ${errors.length}` : ""}.`,
+    details: errors.slice(0, 10),
+  };
+}

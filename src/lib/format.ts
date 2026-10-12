@@ -1,13 +1,11 @@
-import { REPORT_CURRENCY } from "./config";
-
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const two = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export function money(n: number, opts: { compact?: boolean } = {}) {
+export function money(n: number, currency: string, opts: { compact?: boolean } = {}) {
   if (!Number.isFinite(n)) return "–";
   const v = opts.compact && Math.abs(n) >= 10_000 ? compact.format(n) : Math.abs(n) < 100 ? two.format(n) : whole.format(n);
-  return `${REPORT_CURRENCY} ${v}`;
+  return `${currency} ${v}`;
 }
 
 export function count(n: number) {
@@ -35,4 +33,8 @@ export function change(cur: number, prev: number) {
 
 export function shortDate(iso: string) {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+export function dateTime(d: Date | null | undefined, timeZone: string) {
+  return d ? d.toLocaleString("en-GB", { timeZone, dateStyle: "medium", timeStyle: "short" }) : "—";
 }

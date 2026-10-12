@@ -15,6 +15,9 @@ import {
 
 export const PLATFORMS = ["meta", "google", "tiktok", "snapchat"] as const;
 export type Platform = (typeof PLATFORMS)[number];
+// Where an ad account's numbers come from: a connected platform, or entered by hand.
+export const SOURCES = [...PLATFORMS, "manual"] as const;
+export type Source = (typeof SOURCES)[number];
 
 // An agency workspace. Everything below belongs to exactly one org.
 export const orgs = pgTable("orgs", {
@@ -63,7 +66,7 @@ export const adAccounts = pgTable(
     // `${orgId}:${platform}:${externalId}` — two agencies can share an ad account.
     id: text("id").primaryKey(),
     orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
-    platform: text("platform").$type<Platform>().notNull(),
+    platform: text("platform").$type<Source>().notNull(),
     externalId: text("external_id").notNull(),
     name: text("name").notNull(),
     currency: text("currency").notNull(),
@@ -116,6 +119,35 @@ export const fxRates = pgTable(
     perUsd: doublePrecision("per_usd").notNull(),
   },
   (t) => [primaryKey({ columns: [t.date, t.currency] })],
+);
+
+// Numbers typed in or imported by hand (influencers, LinkedIn, offline media,
+// CRM sales...). Each entry is spread evenly over its days into daily_stats
+// under campaign id `manual-<id>`, on a per-client "manual" ad account.
+export const manualEntries = pgTable(
+  "manual_entries",
+  {
+    id: serial("id").primaryKey(),
+    orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
+    clientId: integer("client_id").notNull().references(() => clients.id, { onDelete: "cascade" }),
+    accountId: text("account_id").notNull().references(() => adAccounts.id, { onDelete: "cascade" }),
+    channel: text("channel").notNull(),
+    campaign: text("campaign").notNull(),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date").notNull(),
+    currency: text("currency").notNull(),
+    spend: doublePrecision("spend").notNull().default(0),
+    impressions: bigint("impressions", { mode: "number" }).notNull().default(0),
+    clicks: bigint("clicks", { mode: "number" }).notNull().default(0),
+    leads: doublePrecision("leads").notNull().default(0),
+    purchases: doublePrecision("purchases").notNull().default(0),
+    messages: doublePrecision("messages").notNull().default(0),
+    revenue: doublePrecision("revenue").notNull().default(0),
+    note: text("note").notNull().default(""),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("manual_entries_org_idx").on(t.orgId, t.startDate)],
 );
 
 export type Role = "owner" | "admin" | "client";

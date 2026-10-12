@@ -1,97 +1,145 @@
-import Link from "next/link";
-import { REPORT_CURRENCY, addDays } from "@/lib/config";
-import { PLATFORMS, type Platform } from "@/lib/db";
-import { count, money, pct, ratio, safeDiv } from "@/lib/format";
-import { PLATFORM_LABELS } from "@/lib/platforms";
-import { byClient, byPlatform, campaigns, dailyByPlatform, totals, type Filter, type Range } from "@/lib/queries";
+import { asc, eq } from "drizzle-orm";
+import type { Source } from "@/lib/db/schema";
+import { clients, getDb } from "@/lib/db";
+import { change, money, safeDiv } from "@/lib/format";
+import { allDays, byClient, bySource, campaigns, daily, dailyBySource, EMPTY_METRICS, totals, type Filter, type Metrics, type Range } from "@/lib/queries";
+import { SOURCE_COLOR, SOURCE_LABEL, SOURCE_ORDER } from "@/lib/sources";
+import { DataTable, type Col } from "./DataTable";
 import { Kpis } from "./Kpis";
-import { SpendChart } from "./SpendChart";
+import { PerformanceChart } from "./PerformanceChart";
 
-export const PLATFORM_COLOR: Record<Platform, string> = {
-  meta: "var(--meta)",
-  google: "var(--google)",
-  tiktok: "var(--tiktok)",
-  snapchat: "var(--snapchat)",
-};
+const derive = (m: Metrics) => ({
+  cpr: safeDiv(m.spend, m.conversions),
+  ctr: safeDiv(m.clicks, m.impressions),
+  cpc: safeDiv(m.spend, m.clicks),
+  cpm: safeDiv(m.spend, m.impressions) * 1000,
+  roas: safeDiv(m.revenue, m.spend),
+});
 
-export function PlatformChip({ p }: { p: Platform }) {
-  return (
-    <span className="chip">
-      <i style={{ background: PLATFORM_COLOR[p] }} />
-      {PLATFORM_LABELS[p]}
-    </span>
-  );
+// Daily metric rows aligned to every day in [from, to] (missing days = zero).
+function alignDaily(from: string, to: string, rows: (Metrics & { date: string })[]) {
+  const map = new Map(rows.map((r) => [r.date, r]));
+  return allDays(from, to).map((d) => map.get(d) ?? EMPTY_METRICS);
 }
 
-function allDays(from: string, to: string) {
-  const out: string[] = [];
-  for (let d = from; d <= to; d = addDays(d, 1)) out.push(d);
-  return out;
-}
-
-export async function Report({ range, filter, showClients }: { range: Range; filter: Filter; showClients: boolean }) {
-  const [cur, prev, daily, platforms, camps, clientRows] = await Promise.all([
+export async function Report({
+  range,
+  filter,
+  currency,
+  mode,
+}: {
+  range: Range;
+  filter: Filter;
+  currency: string;
+  // "agency": all clients overview. "client": one client's page.
+  mode: "agency" | "client";
+}) {
+  const [cur, prev, curDaily, prevDaily, srcDaily, sources, camps, clientRows, clientList] = await Promise.all([
     totals(range.from, range.to, filter),
     totals(range.prevFrom, range.prevTo, filter),
-    dailyByPlatform(range.from, range.to, filter),
-    byPlatform(range.from, range.to, filter),
-    campaigns(range.from, range.to, filter, showClients ? 25 : 100),
-    showClients ? byClient(range) : Promise.resolve([]),
+    daily(range.from, range.to, filter),
+    daily(range.prevFrom, range.prevTo, filter),
+    dailyBySource(range.from, range.to, filter),
+    bySource(range.from, range.to, filter),
+    campaigns(range.from, range.to, filter),
+    mode === "agency" ? byClient(range, filter) : Promise.resolve([]),
+    getDb().select({ id: clients.id, name: clients.name }).from(clients).where(eq(clients.orgId, filter.orgId)).orderBy(asc(clients.name)),
   ]);
 
-  const days = allDays(range.from, range.to);
-  const idx = new Map(days.map((d, i) => [d, i]));
-  // Fixed platform order so a platform keeps its colour whatever is filtered.
-  const present = PLATFORMS.filter((p) => daily.some((r) => r.platform === p));
-  const series = present.map((p) => {
-    const values = new Array(days.length).fill(0);
-    for (const r of daily) if (r.platform === p) values[idx.get(r.date) ?? -1] = r.spend;
-    return { key: p, label: PLATFORM_LABELS[p], color: PLATFORM_COLOR[p], values };
-  });
-
-  if (!cur.spend && !cur.impressions) {
+  if (!cur.spend && !cur.impressions && !cur.conversions) {
     return (
       <div className="card empty">
-        <h2>No ad data for {range.label.toLowerCase()}</h2>
-        <p>Pick a different date range, or check the Connections page if you expected data here.</p>
+        <h2>No data for {range.label.toLowerCase()}</h2>
+        <p>Try a wider date range or clear the filters. New connections fill in after the first sync.</p>
       </div>
     );
   }
 
+  const days = allDays(range.from, range.to);
+  const curDays = alignDaily(range.from, range.to, curDaily);
+  const prevDays = alignDaily(range.prevFrom, range.prevTo, prevDaily);
+  const idx = new Map(days.map((d, i) => [d, i]));
+  const present = SOURCE_ORDER.filter((s) => srcDaily.some((r) => r.source === s));
+  const bySourceSeries = present.map((s) => {
+    const spend = new Array(days.length).fill(0);
+    const conv = new Array(days.length).fill(0);
+    for (const r of srcDaily) {
+      if (r.source !== s) continue;
+      const i = idx.get(r.date);
+      if (i == null) continue;
+      spend[i] = r.spend;
+      conv[i] = r.conversions;
+    }
+    return { source: s as Source, spend, conversions: conv };
+  });
+  const totalsOf = (list: Metrics[]) => ({
+    spend: list.map((m) => m.spend),
+    conversions: list.map((m) => m.conversions),
+    revenue: list.map((m) => m.revenue),
+    clicks: list.map((m) => m.clicks),
+    impressions: list.map((m) => m.impressions),
+  });
+  const clientName = new Map(clientList.map((c) => [c.id, c.name]));
+  const hasRevenue = cur.revenue > 0;
+  const q = (extra: Record<string, string>) => {
+    const p = new URLSearchParams({ range: range.key, ...(range.key === "custom" ? { from: range.from, to: range.to } : {}), ...extra });
+    return `?${p}`;
+  };
+
+  const metricCols: Col[] = [
+    { key: "spend", label: "Spend", kind: "money" },
+    { key: "conversions", label: "Results", kind: "count" },
+    { key: "cpr", label: "Cost / result", kind: "money" },
+    { key: "ctr", label: "CTR", kind: "pct" },
+    { key: "cpc", label: "CPC", kind: "money" },
+    ...(hasRevenue ? ([{ key: "revenue", label: "Revenue", kind: "money", blankZero: true }, { key: "roas", label: "ROAS", kind: "ratio" }] as Col[]) : []),
+  ];
+
   return (
     <>
-      <Kpis cur={cur} prev={prev} />
+      <Kpis cur={cur} prev={prev} days={curDays} currency={currency} />
 
-      <div className="grid-2">
-        <section className="card">
-          <div className="card-head">
-            <h2>Daily spend by platform</h2>
-            <span className="muted small">{REPORT_CURRENCY}</span>
-          </div>
-          <SpendChart days={days} series={series} unit={REPORT_CURRENCY} />
+      <div className="grid-main">
+        <section className="card card-pad">
+          <PerformanceChart days={days} bySource={bySourceSeries} cur={totalsOf(curDays)} prev={totalsOf(prevDays)} currency={currency} />
         </section>
 
         <section className="card">
           <div className="card-head">
-            <h2>By platform</h2>
+            <div>
+              <h2>By source</h2>
+              <div className="sub">Share of spend and efficiency</div>
+            </div>
           </div>
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Platform</th>
-                  <th className="r">Spend</th>
-                  <th className="r">Results</th>
-                  <th className="r">Cost / result</th>
+                  <th scope="col">Source</th>
+                  <th scope="col" className="r">Spend</th>
+                  <th scope="col" className="r">Share</th>
+                  <th scope="col" className="r">CPR</th>
                 </tr>
               </thead>
               <tbody>
-                {platforms.map((p) => (
-                  <tr key={p.platform}>
-                    <td><PlatformChip p={p.platform} /></td>
-                    <td className="r">{money(p.spend)}</td>
-                    <td className="r">{count(p.conversions)}</td>
-                    <td className="r">{money(safeDiv(p.spend, p.conversions))}</td>
+                {sources.map((s) => (
+                  <tr key={s.source}>
+                    <td>
+                      <span className="chip">
+                        <i style={{ background: SOURCE_COLOR[s.source] }} />
+                        {SOURCE_LABEL[s.source]}
+                      </span>
+                    </td>
+                    <td className="r">{money(s.spend, currency, { compact: true })}</td>
+                    <td className="r">
+                      <span className="share">
+                        {Math.round(safeDiv(s.spend, cur.spend) * 100) || 0}%
+                        <span className="bar" aria-hidden>
+                          <span style={{ width: `${Math.round(safeDiv(s.spend, cur.spend) * 100) || 0}%`, background: SOURCE_COLOR[s.source] }} />
+                        </span>
+                      </span>
+                    </td>
+                    <td className="r">{money(safeDiv(s.spend, s.conversions), currency)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -100,107 +148,54 @@ export async function Report({ range, filter, showClients }: { range: Range; fil
         </section>
       </div>
 
-      {showClients && (
-        <section className="card">
-          <div className="card-head">
-            <h2>Clients</h2>
-            <span className="muted small">{clientRows.length} with spend in this period</span>
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Client</th>
-                  <th>Platforms</th>
-                  <th className="r">Spend</th>
-                  <th className="r">Share</th>
-                  <th className="r">vs prev.</th>
-                  <th className="r">Results</th>
-                  <th className="r">Cost / result</th>
-                  <th className="r">CTR</th>
-                  <th className="r">ROAS</th>
-                </tr>
-              </thead>
-              <tbody>
-                {clientRows.map((c) => {
-                  const d = c.prevSpend ? (c.spend - c.prevSpend) / c.prevSpend : null;
-                  return (
-                    <tr key={c.clientId ?? "none"}>
-                      <td>
-                        {c.slug ? (
-                          <Link href={`/clients/${c.slug}?range=${range.key}${range.key === "custom" ? `&from=${range.from}&to=${range.to}` : ""}`}>{c.name}</Link>
-                        ) : (
-                          <Link href="/admin/clients" className="muted">{c.name}</Link>
-                        )}
-                      </td>
-                      <td>
-                        <span className="chips">
-                          {PLATFORMS.filter((p) => c.platforms.includes(p)).map((p) => (
-                            <PlatformChip key={p} p={p} />
-                          ))}
-                        </span>
-                      </td>
-                      <td className="r">{money(c.spend)}</td>
-                      <td className="r">
-                        <span className="share">
-                          {pct(safeDiv(c.spend, cur.spend), 0)}
-                          <span className="bar" aria-hidden><span style={{ width: `${Math.round(safeDiv(c.spend, cur.spend) * 100) || 0}%` }} /></span>
-                        </span>
-                      </td>
-                      <td className="r">{d == null ? "–" : `${d > 0 ? "+" : ""}${(d * 100).toFixed(0)}%`}</td>
-                      <td className="r">{count(c.conversions)}</td>
-                      <td className="r">{money(safeDiv(c.spend, c.conversions))}</td>
-                      <td className="r">{pct(safeDiv(c.clicks, c.impressions))}</td>
-                      <td className="r">{ratio(safeDiv(c.revenue, c.spend))}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
+      {mode === "agency" && (
+        <DataTable
+          title="Clients"
+          subtitle={`${clientRows.length} with activity in this period`}
+          currency={currency}
+          defaultSort={{ key: "spend", dir: "desc" }}
+          exportName={`clients-${range.from}-${range.to}`}
+          cols={[
+            { key: "name", label: "Client", kind: "text", hrefKey: "href" },
+            { key: "sources", label: "Sources", kind: "sources" },
+            { key: "trend", label: "Daily spend", kind: "spark" },
+            { key: "spend", label: "Spend", kind: "money" },
+            { key: "share", label: "Share", kind: "share" },
+            { key: "spendChange", label: "vs prev.", kind: "delta" },
+            ...metricCols.slice(1),
+          ]}
+          rows={clientRows.map((c) => ({
+            ...c,
+            ...derive(c),
+            id: c.clientId ?? "none",
+            href: c.slug ? `/app/clients/${c.slug}${q({})}` : "/app/team",
+            share: safeDiv(c.spend, cur.spend),
+            spendChange: change(c.spend, c.prevSpend),
+          }))}
+          footer={{ name: "Total", ...cur, ...derive(cur), share: 1, spendChange: change(cur.spend, prev.spend) }}
+        />
       )}
 
-      <section className="card">
-        <div className="card-head">
-          <h2>{showClients ? "Top campaigns" : "Campaigns"}</h2>
-          <span className="muted small">by spend</span>
-        </div>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Campaign</th>
-                <th>Platform</th>
-                <th>Ad account</th>
-                <th className="r">Spend</th>
-                <th className="r">Impr.</th>
-                <th className="r">Clicks</th>
-                <th className="r">CTR</th>
-                <th className="r">Results</th>
-                <th className="r">Cost / result</th>
-                <th className="r">ROAS</th>
-              </tr>
-            </thead>
-            <tbody>
-              {camps.map((c) => (
-                <tr key={`${c.accountId}:${c.campaignId}`}>
-                  <td title={c.campaignName} style={{ maxWidth: 320, overflow: "hidden", textOverflow: "ellipsis" }}>{c.campaignName}</td>
-                  <td><PlatformChip p={c.platform} /></td>
-                  <td className="muted">{c.accountName}</td>
-                  <td className="r">{money(c.spend)}</td>
-                  <td className="r">{count(c.impressions)}</td>
-                  <td className="r">{count(c.clicks)}</td>
-                  <td className="r">{pct(safeDiv(c.clicks, c.impressions))}</td>
-                  <td className="r">{count(c.conversions)}</td>
-                  <td className="r">{money(safeDiv(c.spend, c.conversions))}</td>
-                  <td className="r">{ratio(safeDiv(c.revenue, c.spend))}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <DataTable
+        title={mode === "agency" ? "Campaigns" : "Campaigns"}
+        subtitle="Every campaign with activity in this period"
+        currency={currency}
+        defaultSort={{ key: "spend", dir: "desc" }}
+        exportName={`campaigns-${range.from}-${range.to}`}
+        cols={[
+          { key: "campaignName", label: "Campaign", kind: "text", subKey: "sub" },
+          { key: "source", label: "Source", kind: "source" },
+          ...metricCols,
+          { key: "impressions", label: "Impr.", kind: "count" },
+          { key: "clicks", label: "Clicks", kind: "count" },
+        ]}
+        rows={camps.map((c) => ({
+          ...c,
+          ...derive(c),
+          id: `${c.accountId}:${c.campaignId}`,
+          sub: mode === "agency" ? `${clientName.get(c.clientId ?? -1) ?? "Unassigned"} · ${c.accountName}` : c.accountName,
+        }))}
+      />
     </>
   );
 }
