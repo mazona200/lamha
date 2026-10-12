@@ -41,6 +41,7 @@ export default async function ClientPage({
               <span>/</span>
             </nav>
           )}
+          {session.role === "client" && <span className="eyebrow-line">Your dashboard</span>}
           <h1>{client.name}</h1>
           <p className="muted small">
             {accounts.length} ad account{accounts.length === 1 ? "" : "s"} · {org.currency}

@@ -7,7 +7,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getOrg, requireAdmin, requireSession } from "@/lib/auth";
-import { isHex, LOGO_MAX_BYTES, LOGO_TYPES } from "@/lib/branding";
+import { isHex, LOGO_MAX_BYTES, LOGO_TYPES, THEMES, type Theme } from "@/lib/branding";
 import { CURRENCIES, TIMEZONES } from "@/lib/config";
 import { removeConnection } from "@/lib/connections";
 import { hashPassword, randomPassword, verifyPassword } from "@/lib/crypto";
@@ -160,11 +160,13 @@ export async function updateWorkspace(_: Result | null, fd: FormData): Promise<R
   return { ok: true, message: currency !== org.currency ? `Saved. All amounts are now shown in ${currency}.` : "Saved." };
 }
 
-export async function updateBranding(_: Result | null, fd: FormData): Promise<Result> {
+export async function saveDesign(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireAdmin();
   const color = str(fd, "brandColor").toLowerCase();
-  if (color && !isHex(color)) return { ok: false, message: "Colour must look like #1f3465." };
-  const patch: { brandColor: string | null; logo?: string | null } = { brandColor: color || null };
+  const theme = str(fd, "theme") as Theme;
+  if (color && !isHex(color)) return { ok: false, message: "Colour must look like #5b4bf0." };
+  if (!(THEMES as readonly string[]).includes(theme)) return { ok: false, message: "Pick a theme." };
+  const patch: { brandColor: string | null; theme: Theme; logo?: string | null } = { brandColor: color || null, theme };
   const file = fd.get("logo");
   if (fd.get("removeLogo") === "on") patch.logo = null;
   else if (file instanceof File && file.size) {
@@ -174,7 +176,8 @@ export async function updateBranding(_: Result | null, fd: FormData): Promise<Re
   }
   await getDb().update(orgs).set(patch).where(eq(orgs.id, s.orgId));
   revalidatePath("/app", "layout");
-  return { ok: true, message: "Branding saved. Your team and client logins now see it." };
+  if (str(fd, "next") === "/app") redirect("/app");
+  return { ok: true, message: "Design saved. Your team and client logins now see it." };
 }
 
 export async function deleteWorkspace(_: Result | null, fd: FormData): Promise<Result> {

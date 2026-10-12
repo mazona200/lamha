@@ -25,6 +25,7 @@ export function AppShell({
   brand,
   workspace,
   logo,
+  theme = "",
   user,
   groups,
   logout,
@@ -34,6 +35,8 @@ export function AppShell({
   workspace: string;
   // Agency logo (white-label). When set it replaces the product mark.
   logo?: string | null;
+  // "theme-dark" | "theme-light" | "" (follow the device)
+  theme?: string;
   user: { name: string; email: string };
   groups: NavGroup[];
   logout: () => Promise<void>;
@@ -47,13 +50,13 @@ export function AppShell({
   const initials = user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
   return (
-    <div className="shell" data-nav={open ? "open" : "closed"}>
+    <div className={`shell backdrop ${theme}`} data-nav={open ? "open" : "closed"}>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <aside className="sidebar" aria-label="Main navigation">
         <Link href="/app" className="brand" aria-label={`${workspace} home`}>
           {logo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img className="brand-logo" src={logo} alt={workspace} />
+            <img className="brand-logo on-light" src={logo} alt={workspace} />
           ) : (
             <>
               <span className="brand-mark">{brand[0]}</span>
@@ -104,7 +107,7 @@ export function AppShell({
           </button>
           {logo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img className="brand-logo" src={logo} alt={workspace} style={{ maxHeight: 26 }} />
+            <img className="brand-logo on-light" src={logo} alt={workspace} style={{ maxHeight: 26 }} />
           ) : (
             <>
               <span className="brand-mark" style={{ width: 24, height: 24, fontSize: 12 }}>{brand[0]}</span>

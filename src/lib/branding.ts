@@ -30,7 +30,8 @@ function readable(color: string, surface: string, target: RGB, ratio = 4.5) {
 }
 
 const LIGHT_SURFACE = "#ffffff";
-const DARK_SURFACE = "#1a1a19";
+const DARK_SURFACE = "#12141c";
+const rgba = (hex: string, a: number) => `rgba(${toRgb(hex).join(", ")}, ${a})`;
 
 export function brandTokens(color: string | null | undefined) {
   if (!color || !isHex(color)) return null;
@@ -40,21 +41,38 @@ export function brandTokens(color: string | null | undefined) {
   const darkFill = readable(color, DARK_SURFACE, [255, 255, 255], 3);
   const darkText = readable(color, DARK_SURFACE, [255, 255, 255]);
   return {
-    light: { fill: color, ink: ink(color), text: lightText, soft: toHex(mix(toRgb(color), [255, 255, 255], 0.88)) },
-    dark: { fill: darkFill, ink: ink(darkFill), text: darkText, soft: toHex(mix(toRgb(color), toRgb(DARK_SURFACE), 0.78)) },
+    light: { fill: color, ink: ink(color), text: lightText, soft: rgba(color, 0.1), glow: rgba(color, 0.16) },
+    dark: { fill: darkFill, ink: ink(darkFill), text: darkText, soft: rgba(darkFill, 0.15), glow: rgba(darkFill, 0.24) },
   };
 }
 
-// CSS for the app shell. Values are generated from a validated hex, never raw input.
+// CSS for the app shell, mirroring the theme selectors in globals.css. Values
+// are generated from a validated hex, never from raw input.
 export function brandCss(color: string | null | undefined) {
   const t = brandTokens(color);
   if (!t) return "";
   const block = (v: typeof t.light) =>
-    `--accent:${v.fill};--accent-ink:${v.ink};--accent-text:${v.text};--accent-soft:${v.soft};`;
-  return `:root{${block(t.light)}}
+    `--accent:${v.fill};--accent-ink:${v.ink};--accent-text:${v.text};--accent-soft:${v.soft};--glow-1:${v.glow};`;
+  return `:root,.theme-light{${block(t.light)}}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){${block(t.dark)}}}
-:root[data-theme="dark"]{${block(t.dark)}}`;
+.theme-dark{${block(t.dark)}}`;
 }
+
+export const THEMES = ["dark", "light", "auto"] as const;
+export type Theme = (typeof THEMES)[number];
+export const themeClass = (t: string | null | undefined) => (t === "dark" ? "theme-dark" : t === "light" ? "theme-light" : "");
+
+// Curated accents for the design picker (all readable after brandTokens()).
+export const ACCENT_PRESETS = [
+  { name: "Electric violet", hex: "#5b4bf0" },
+  { name: "Ocean", hex: "#1f6feb" },
+  { name: "Cyan", hex: "#0891b2" },
+  { name: "Emerald", hex: "#059669" },
+  { name: "Sunset", hex: "#ea580c" },
+  { name: "Magenta", hex: "#c026d3" },
+  { name: "Rose", hex: "#e11d48" },
+  { name: "Navy", hex: "#1f3465" },
+];
 
 export const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"];
 export const LOGO_MAX_BYTES = 300_000;

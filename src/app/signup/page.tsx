@@ -37,7 +37,7 @@ async function signup(formData: FormData) {
     .values({ orgId: org.id, email, name, role: "owner", passwordHash: await hashPassword(password) })
     .returning();
   await startSession(user);
-  redirect("/app");
+  redirect("/app/welcome");
 }
 
 const ERRORS: Record<string, string> = {
@@ -52,13 +52,13 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   if (await getSession()) redirect("/app");
   const { error } = await searchParams;
   return (
-    <div className="public">
+    <div className="public backdrop theme-dark">
       <PublicHeader minimal />
       <div className="auth">
         <form action={signup} className="card">
           <div>
             <h1>Create your agency workspace</h1>
-            <p className="muted small" style={{ marginTop: 4 }}>Free during beta. No credit card.</p>
+            <p className="muted small" style={{ marginTop: 4 }}>Step 1 of 2 · Free during beta. No credit card.</p>
           </div>
           {error && <div className="notice err" role="alert">{ERRORS[error] ?? "Something went wrong."}</div>}
           <label className="field">

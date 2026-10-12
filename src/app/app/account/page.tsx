@@ -8,6 +8,7 @@ export default async function AccountPage() {
     <main className="page">
       <div className="page-head">
         <div className="titles">
+          <span className="eyebrow-line">You</span>
           <h1>Your account</h1>
           <p className="muted small">Signed in as {session.name}</p>
         </div>

@@ -29,6 +29,8 @@ export const orgs = pgTable("orgs", {
   plan: text("plan").$type<"beta">().notNull().default("beta"),
   // White-label: accent colour (#rrggbb) and a small logo stored as a data URL.
   brandColor: text("brand_color"),
+  // "dark" (futuristic default), "light", or "auto" (follow the device).
+  theme: text("theme").$type<"dark" | "light" | "auto">().notNull().default("auto"),
   logo: text("logo"),
   lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

@@ -38,6 +38,7 @@ export default async function Connections({ searchParams }: { searchParams: Prom
     <main className="page">
       <div className="page-head">
         <div className="titles">
+          <span className="eyebrow-line">Data</span>
           <h1>Connections</h1>
           <p className="muted small">Sign in once per platform. Every ad account you manage is found automatically and refreshed every day.</p>
         </div>

@@ -27,6 +27,7 @@ export default async function ManualData() {
     <main className="page">
       <div className="page-head">
         <div className="titles">
+          <span className="eyebrow-line">Data</span>
           <h1>Manual data</h1>
           <p className="muted small">
             For channels without an integration — influencers, LinkedIn, X, TV, print, events, or sales from your CRM. Entries show up in every report next to synced data.

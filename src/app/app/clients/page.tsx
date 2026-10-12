@@ -26,6 +26,7 @@ export default async function ClientsIndex({ searchParams }: { searchParams: Pro
     <main className="page">
       <div className="page-head">
         <div className="titles">
+          <span className="eyebrow-line">Portfolio</span>
           <h1>Clients</h1>
           <p className="muted small">{all.length} clients · {rows.length} active in {range.label.toLowerCase()}</p>
         </div>

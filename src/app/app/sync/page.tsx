@@ -25,6 +25,7 @@ export default async function SyncLog() {
     <main className="page">
       <div className="page-head">
         <div className="titles">
+          <span className="eyebrow-line">Data</span>
           <h1>Sync log</h1>
           <p className="muted small">Runs automatically every morning and re-checks the last 30 days, because platforms keep updating recent numbers.</p>
         </div>

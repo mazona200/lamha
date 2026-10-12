@@ -33,15 +33,22 @@ export default async function Overview({ searchParams }: { searchParams: Promise
     db.select({ n: count() }).from(users).where(and(eq(users.orgId, org.id), eq(users.role, "client"))),
   ]);
   const broken = conns.filter((c) => c.status !== "connected");
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: org.timezone }).format(new Date()));
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const firstName = session.name.split(/\s+/)[0];
+  const today = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: org.timezone }).format(new Date());
   const hasData = conns.length > 0 || manualCount > 0 || srcs.length > 0;
 
   return (
     <main className="page">
       <div className="page-head">
         <div className="titles">
-          <h1>Overview</h1>
+          <span className="eyebrow-line">{today}</span>
+          <h1>
+            {greeting}, <span className="gradient-text">{firstName}</span>
+          </h1>
           <p className="muted small">
-            {org.name} · {lastRun?.finishedAt ? `Last synced ${dateTime(lastRun.finishedAt, org.timezone)}` : "Not synced yet"}
+            Here’s how {org.name}’s clients are performing · {lastRun?.finishedAt ? `last synced ${dateTime(lastRun.finishedAt, org.timezone)}` : "not synced yet"}
           </p>
         </div>
       </div>

@@ -28,7 +28,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (await getSession()) redirect("/app");
   const { error } = await searchParams;
   return (
-    <div className="public">
+    <div className="public backdrop theme-dark">
       <PublicHeader minimal />
       <div className="auth">
         <form action={login} className="card">

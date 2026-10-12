@@ -24,10 +24,18 @@ export function Spark({ values, className = "spark" }: { values: number[]; class
   const x = (i: number) => (i / (pts.length - 1)) * w;
   const y = (v: number) => (max === min ? h / 2 : h - 2 - ((v - min) / (max - min)) * (h - 4));
   const d = pts.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  // Server-rendered, so a random id is stable (no hydration).
+  const id = `sp${Math.random().toString(36).slice(2, 9)}`;
   return (
     <svg className={className} viewBox={`0 0 ${w} ${h}`} aria-hidden preserveAspectRatio="none">
-      <path d={`${d}L${w},${h}L0,${h}Z`} fill="var(--accent)" opacity={0.08} />
-      <path d={d} fill="none" stroke="var(--accent)" strokeWidth={1.5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.35} />
+          <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      <path d={`${d}L${w},${h}L0,${h}Z`} fill={`url(#${id})`} />
+      <path d={d} fill="none" stroke="var(--accent)" strokeWidth={1.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -61,11 +69,17 @@ export function Kpis({ cur, prev, days, currency }: { cur: Metrics; prev: Metric
     { key: "cpm", label: "CPM", value: (m) => safeDiv(m.spend, m.impressions) * 1000, fmt: (n) => money(n, currency), lowerIsBetter: true },
   ];
 
+  const shown = defs.filter((d) => !d.optional || d.optional(cur) || d.optional(prev));
+  // Four headline numbers get full cards; everything else goes in a compact strip.
+  const fourth = shown.some((d) => d.key === "roas") ? "roas" : "ctr";
+  const headline = ["spend", "results", "cpr", fourth];
+  const big = headline.map((k) => shown.find((d) => d.key === k)!).filter(Boolean);
+  const rest = shown.filter((d) => !headline.includes(d.key));
+
   return (
-    <section className="kpis" aria-label="Key metrics">
-      {defs
-        .filter((d) => !d.optional || d.optional(cur) || d.optional(prev))
-        .map((d) => {
+    <section className="stack" style={{ gap: 14 }} aria-label="Key metrics">
+      <div className="kpis kpis-4">
+        {big.map((d) => {
           const v = d.value(cur);
           const p = d.value(prev);
           return (
@@ -82,6 +96,19 @@ export function Kpis({ cur, prev, days, currency }: { cur: Metrics; prev: Metric
             </div>
           );
         })}
+      </div>
+      <div className="metric-strip card">
+        {rest.map((d) => {
+          const v = d.value(cur);
+          return (
+            <div key={d.key} className="metric">
+              <span className="label">{d.label}</span>
+              <span className="value num">{d.fmt(v)}</span>
+              <Delta d={change(v, d.value(prev))} lowerIsBetter={d.lowerIsBetter} neutral={d.neutral} />
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 }

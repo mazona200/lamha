@@ -18,7 +18,7 @@ const FEATURES = [
 export default async function Landing() {
   if (await getSession()) redirect("/app");
   return (
-    <div className="public">
+    <div className="public backdrop theme-dark">
       <PublicHeader />
       <section className="hero">
         <span className="eyebrow">Free during beta</span>

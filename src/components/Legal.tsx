@@ -5,7 +5,7 @@ export const LEGAL_UPDATED = "12 October 2026";
 
 export function LegalPage({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="public">
+    <div className="public backdrop theme-dark">
       <PublicHeader />
       <article className="prose">
         <h1>{title}</h1>
