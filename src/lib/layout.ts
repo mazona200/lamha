@@ -79,8 +79,14 @@ export function sanitizeLayout(raw: unknown): Layout {
   const r = (raw && typeof raw === "object" ? raw : {}) as Partial<Record<keyof Layout, unknown>>;
   const keys = (v: unknown) => (Array.isArray(v) ? v.filter((x) => isIn(SECTION_KEYS, x)) : null) as SectionKey[] | null;
   const order = keys(r.order) ?? DEFAULT_LAYOUT.order;
-  // Any section missing from a saved order is appended, so new sections appear.
-  const fullOrder = [...new Set([...order, ...DEFAULT_LAYOUT.order])];
+  // Sections missing from a saved order (added after it was saved) are slotted
+  // in after the section that precedes them by default, not dumped at the end.
+  const fullOrder = [...new Set(order)];
+  DEFAULT_LAYOUT.order.forEach((k, i) => {
+    if (fullOrder.includes(k)) return;
+    const before = DEFAULT_LAYOUT.order.slice(0, i).reverse().find((x) => fullOrder.includes(x));
+    fullOrder.splice(before ? fullOrder.indexOf(before) + 1 : 0, 0, k);
+  });
   const headline = (Array.isArray(r.headline) ? r.headline.filter((x) => isIn(METRIC_KEYS, x)) : []) as MetricKey[];
   const uniqueHeadline = [...new Set(headline)];
   for (const k of DEFAULT_LAYOUT.headline) if (uniqueHeadline.length < 4 && !uniqueHeadline.includes(k)) uniqueHeadline.push(k);
