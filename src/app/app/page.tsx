@@ -1,17 +1,14 @@
 import { and, asc, count, desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CustomizePanel } from "@/components/CustomizePanel";
+import { CustomizeButton } from "@/components/CustomizeButton";
 import { FilterBar } from "@/components/FilterBar";
-import { IconSettings } from "@/components/icons";
-import { Modal } from "@/components/Tabs";
 import { Report } from "@/components/Report";
 import { getOrg, requireSession } from "@/lib/auth";
 import { adAccounts, clients, connections, getDb, manualEntries, syncRuns, users } from "@/lib/db";
 import { dateTime } from "@/lib/format";
-import { sanitizeLayout } from "@/lib/layout";
+import { resolveView } from "@/lib/layout";
 import { parseFilter, parseRange, RANGE_PRESETS } from "@/lib/queries";
-import { saveLayout } from "./actions";
 import { SOURCE_ORDER } from "@/lib/sources";
 
 export const dynamic = "force-dynamic";
@@ -26,8 +23,9 @@ export default async function Overview({ searchParams }: { searchParams: Promise
 
   const org = await getOrg(session.orgId);
   const sp = await searchParams;
-  const layout = sanitizeLayout(org.layout);
-  const range = parseRange(sp, org.timezone, layout.range);
+  const [me] = await db.select({ layout: users.layout }).from(users).where(eq(users.id, session.userId));
+  const view = resolveView(org.layout, me?.layout, session.role);
+  const range = parseRange(sp, org.timezone, view.range);
   const filter = parseFilter(sp, org.id);
 
   const [conns, [lastRun], clientList, srcs, [{ n: manualCount }], [{ n: loginCount }]] = await Promise.all([
@@ -58,9 +56,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           </p>
         </div>
         {hasData && (
-          <Modal wide trigger={<button type="button" className="btn secondary"><IconSettings />Customize</button>} title="Customize dashboard" subtitle="Applies to every dashboard in this workspace — overview and client pages.">
-            <CustomizePanel initial={layout} action={saveLayout} />
-          </Modal>
+          <CustomizeButton session={session} view={view} workspaceLayout={org.layout} />
         )}
       </div>
 
@@ -79,7 +75,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
               <Link href="/app/connections">Fix it →</Link>
             </div>
           )}
-          <Report range={range} filter={filter} currency={org.currency} mode="agency" layout={layout} role={session.role} />
+          <Report range={range} filter={filter} currency={org.currency} mode="agency" view={view} />
         </>
       )}
     </main>

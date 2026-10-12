@@ -9,7 +9,7 @@ import { buildInsights } from "@/lib/insights";
 import { Funnel, Insights } from "./Insights";
 import { Kpis } from "./Kpis";
 import { PerformanceChart } from "./PerformanceChart";
-import { visibleSections, type Layout, type SectionKey } from "@/lib/layout";
+import type { SectionKey, View } from "@/lib/layout";
 
 const derive = (m: Metrics) => ({
   cpr: safeDiv(m.spend, m.conversions),
@@ -30,16 +30,15 @@ export async function Report({
   filter,
   currency,
   mode,
-  layout,
-  role,
+  view,
 }: {
   range: Range;
   filter: Filter;
   currency: string;
   // "agency": all clients overview. "client": one client's page.
   mode: "agency" | "client";
-  layout: Layout;
-  role: "owner" | "admin" | "client";
+  // This person's resolved layout (lib/layout.ts resolveView).
+  view: View;
 }) {
   const [cur, prev, curDaily, prevDaily, srcDaily, sources, camps, clientRows, clientList, prevSources, prevCamps] = await Promise.all([
     totals(range.from, range.to, filter),
@@ -115,7 +114,7 @@ export async function Report({
     currency,
   });
 
-  const visible = visibleSections(layout, role).filter((k) => mode === "agency" || k !== "clients");
+  const visible = view.sections.filter((k) => mode === "agency" || k !== "clients");
   const show = new Set<SectionKey>(visible);
 
   const sourcesCard = (
@@ -174,7 +173,7 @@ export async function Report({
     chart: () => (
       <div key="chart" className={side.length ? "grid-main" : undefined}>
         <section className="card card-pad">
-          <PerformanceChart days={days} bySource={bySourceSeries} cur={totalsOf(curDays)} prev={totalsOf(prevDays)} currency={currency} initialMode={layout.chart} />
+          <PerformanceChart days={days} bySource={bySourceSeries} cur={totalsOf(curDays)} prev={totalsOf(prevDays)} currency={currency} initialMode={view.chart} />
         </section>
         {side.length > 0 && <div className="side-stack">{side}</div>}
       </div>
@@ -241,7 +240,7 @@ export async function Report({
     <>
       {visible.map((k, i) =>
         i === kpiAt ? (
-          <Kpis key="kpis" cur={cur} prev={prev} days={curDays} currency={currency} headline={layout.headline} showHeadline={show.has("headline")} showStrip={show.has("metrics")} />
+          <Kpis key="kpis" cur={cur} prev={prev} days={curDays} currency={currency} headline={view.headline} showHeadline={show.has("headline")} showStrip={show.has("metrics")} />
         ) : i === sideAt ? (
           <div key="side" className="grid-2" style={{ alignItems: "start" }}>{side}</div>
         ) : (

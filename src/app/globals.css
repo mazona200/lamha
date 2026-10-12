@@ -609,3 +609,4 @@ dialog.modal[open] { animation: pop-in 0.18s var(--ease); }
 .switch[aria-checked="true"] span { transform: translateX(18px); background: var(--accent-ink); }
 .switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 dialog.modal.wide { width: min(680px, calc(100vw - 32px)); }
+.switch:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }

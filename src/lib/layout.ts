@@ -93,8 +93,57 @@ export function sanitizeLayout(raw: unknown): Layout {
   };
 }
 
-// The sections a given viewer sees, in order.
-export function visibleSections(layout: Layout, role: "owner" | "admin" | "client") {
-  const allowed = new Set(role === "client" ? layout.clients : layout.team);
-  return layout.order.filter((k) => allowed.has(k));
+// A person's own view. Sections they hide are on top of what the workspace
+// allows for their role — a client can't re-enable something the agency hid.
+export type PersonalLayout = {
+  order: SectionKey[];
+  hidden: SectionKey[];
+  headline: MetricKey[];
+  range: Layout["range"];
+  chart: ChartMode;
+};
+
+export function sanitizePersonal(raw: unknown): PersonalLayout | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Partial<Record<keyof PersonalLayout, unknown>>;
+  const base = sanitizeLayout({ order: r.order, headline: r.headline, range: r.range, chart: r.chart });
+  const hidden = (Array.isArray(r.hidden) ? r.hidden.filter((x) => isIn(SECTION_KEYS, x)) : []) as SectionKey[];
+  return { order: base.order, hidden: [...new Set(hidden)], headline: base.headline, range: base.range, chart: base.chart };
+}
+
+export type View = {
+  sections: SectionKey[]; // what this person sees, in order
+  allowed: SectionKey[]; // what they may switch on (clients: only what the agency allows)
+  headline: MetricKey[];
+  range: Layout["range"];
+  chart: ChartMode;
+  personal: boolean; // true when they've saved their own layout
+  draft: PersonalLayout; // starting point for their "My view" editor
+};
+
+// Effective dashboard for one person. Without a personal layout they get the
+// workspace default for their role. With one, team members can show anything;
+// client logins stay limited to the sections the agency allows for clients.
+export function resolveView(workspace: unknown, personal: unknown, role: "owner" | "admin" | "client"): View {
+  const ws = sanitizeLayout(workspace);
+  const me = sanitizePersonal(personal);
+  const defaults = new Set(role === "client" ? ws.clients : ws.team);
+  const allowed = role === "client" ? defaults : new Set<SectionKey>(ws.order);
+  const draft: PersonalLayout = me ?? {
+    order: ws.order,
+    hidden: ws.order.filter((k) => !defaults.has(k)),
+    headline: ws.headline,
+    range: ws.range,
+    chart: ws.chart,
+  };
+  const hidden = new Set(draft.hidden);
+  return {
+    sections: draft.order.filter((k) => allowed.has(k) && !hidden.has(k)),
+    allowed: ws.order.filter((k) => allowed.has(k)),
+    headline: draft.headline,
+    range: draft.range,
+    chart: draft.chart,
+    personal: Boolean(me),
+    draft,
+  };
 }

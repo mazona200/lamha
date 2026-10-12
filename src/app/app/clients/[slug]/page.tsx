@@ -1,17 +1,15 @@
 import { and, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CustomizePanel } from "@/components/CustomizePanel";
+import { CustomizeButton } from "@/components/CustomizeButton";
 import { FilterBar } from "@/components/FilterBar";
-import { IconSettings } from "@/components/icons";
-import { Modal } from "@/components/Tabs";
 import { Report } from "@/components/Report";
 import { canSeeClient, getOrg, requireSession } from "@/lib/auth";
-import { adAccounts, clients, getDb } from "@/lib/db";
+import { adAccounts, clients, getDb, users } from "@/lib/db";
 import { dateTime } from "@/lib/format";
-import { RESULT_TYPES, sanitizeLayout } from "@/lib/layout";
+import { resolveView, RESULT_TYPES } from "@/lib/layout";
 import { parseFilter, parseRange, RANGE_PRESETS } from "@/lib/queries";
-import { saveLayout, updateClient } from "../../actions";
+import { updateClient } from "../../actions";
 import { SOURCE_ORDER, SourceChip } from "@/lib/sources";
 
 export const dynamic = "force-dynamic";
@@ -31,8 +29,9 @@ export default async function ClientPage({
   if (!client || !canSeeClient(session, client.id)) notFound();
 
   const sp = await searchParams;
-  const layout = sanitizeLayout(org.layout);
-  const range = parseRange(sp, org.timezone, layout.range);
+  const [me] = await db.select({ layout: users.layout }).from(users).where(eq(users.id, session.userId));
+  const view = resolveView(org.layout, me?.layout, session.role);
+  const range = parseRange(sp, org.timezone, view.range);
   const filter = { ...parseFilter(sp, org.id), clientIds: [client.id] };
   const accounts = await db.select().from(adAccounts).where(and(eq(adAccounts.orgId, org.id), eq(adAccounts.clientId, client.id)));
   const sources = SOURCE_ORDER.filter((s) => accounts.some((a) => a.platform === s));
@@ -66,14 +65,13 @@ export default async function ClientPage({
               </select>
               <button className="btn secondary sm" type="submit">Apply</button>
             </form>
-            <Modal wide trigger={<button type="button" className="btn secondary"><IconSettings />Customize</button>} title="Customize dashboard" subtitle="Applies to every dashboard in this workspace — overview and client pages.">
-              <CustomizePanel initial={layout} action={saveLayout} />
-            </Modal>
+            <CustomizeButton session={session} view={view} workspaceLayout={org.layout} />
           </div>
         )}
+        {session.role === "client" && <CustomizeButton session={session} view={view} workspaceLayout={org.layout} />}
       </div>
       <FilterBar range={range} presets={RANGE_PRESETS} clients={[]} sources={sources} showClients={false} />
-      <Report range={range} filter={filter} currency={org.currency} mode="client" layout={layout} role={session.role} />
+      <Report range={range} filter={filter} currency={org.currency} mode="client" view={view} />
 
       <section className="card">
         <div className="card-head">

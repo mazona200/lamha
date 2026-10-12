@@ -170,6 +170,8 @@ export const users = pgTable("users", {
   role: text("role").$type<Role>().notNull(),
   // Client logins see only this client.
   clientId: integer("client_id").references(() => clients.id, { onDelete: "cascade" }),
+  // This person's own dashboard layout (lib/layout.ts PersonalLayout); null = workspace default.
+  layout: jsonb("layout").$type<import("../layout").PersonalLayout>(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

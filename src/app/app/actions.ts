@@ -13,7 +13,7 @@ import { removeConnection } from "@/lib/connections";
 import { hashPassword, randomPassword, verifyPassword } from "@/lib/crypto";
 import { adAccounts, clients, getDb, orgs, PLATFORMS, users, type Platform } from "@/lib/db";
 import { addManualEntry, deleteManualEntry, importCsv, validate, type ManualInput } from "@/lib/manual";
-import { sanitizeLayout, RESULT_TYPES } from "@/lib/layout";
+import { sanitizeLayout, sanitizePersonal, RESULT_TYPES } from "@/lib/layout";
 import { slugify } from "@/lib/matching";
 import { SESSION_COOKIE } from "@/lib/session";
 import { reconvertOrg, runOrgSync } from "@/lib/sync";
@@ -195,7 +195,30 @@ export async function saveLayout(_: Result | null, fd: FormData): Promise<Result
   }
   await getDb().update(orgs).set({ layout: sanitizeLayout(raw) }).where(eq(orgs.id, s.orgId));
   revalidatePath("/app", "layout");
-  return { ok: true, message: "Layout saved for everyone in this workspace." };
+  return { ok: true, message: "Workspace default saved. It applies to everyone who hasn’t customised their own view." };
+}
+
+// Any signed-in person — including client logins — can arrange their own view.
+export async function savePersonalLayout(_: Result | null, fd: FormData): Promise<Result> {
+  const s = await requireSession();
+  let raw: unknown;
+  try {
+    raw = JSON.parse(str(fd, "layout"));
+  } catch {
+    return { ok: false, message: "Couldn't read that layout." };
+  }
+  const layout = sanitizePersonal(raw);
+  if (!layout) return { ok: false, message: "Couldn't read that layout." };
+  await getDb().update(users).set({ layout }).where(eq(users.id, s.userId));
+  revalidatePath("/app", "layout");
+  return { ok: true, message: "Saved — this is now your view. Nobody else’s changes." };
+}
+
+export async function resetPersonalLayout(): Promise<Result> {
+  const s = await requireSession();
+  await getDb().update(users).set({ layout: null }).where(eq(users.id, s.userId));
+  revalidatePath("/app", "layout");
+  return { ok: true, message: "Back to the workspace default. Reopen Customize to see it." };
 }
 
 export async function deleteWorkspace(_: Result | null, fd: FormData): Promise<Result> {
