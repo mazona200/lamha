@@ -264,6 +264,7 @@ export function CustomizePanel({
   saveWorkspace,
   saveClient,
   resetClient,
+  designTab,
 }: {
   draft: PersonalLayout;
   allowed: SectionKey[];
@@ -277,8 +278,10 @@ export function CustomizePanel({
   saveWorkspace?: Action;
   saveClient?: Action;
   resetClient?: Action;
+  // "My design" (theme + accent) editor, rendered by the server.
+  designTab?: React.ReactNode;
 }) {
-  const [tab, setTab] = useState<"me" | "client" | "ws">("me");
+  const [tab, setTab] = useState<"me" | "design" | "client" | "ws">("me");
   const mine = (
     <ViewEditor
       draft={draft}
@@ -292,12 +295,14 @@ export function CustomizePanel({
       showReset={personal}
     />
   );
-  if (!workspace || !saveWorkspace) return mine;
+  const admin = Boolean(workspace && saveWorkspace);
   const tabs: { key: typeof tab; label: string }[] = [
     { key: "me", label: "My view" },
-    ...(client && saveClient ? [{ key: "client" as const, label: `${client.name} default` }] : []),
-    { key: "ws", label: "Workspace default" },
+    ...(designTab ? [{ key: "design" as const, label: "My design" }] : []),
+    ...(admin && client && saveClient ? [{ key: "client" as const, label: `${client.name} default` }] : []),
+    ...(admin ? [{ key: "ws" as const, label: "Workspace default" }] : []),
   ];
+  if (tabs.length === 1) return mine;
   return (
     <div className="stack" style={{ gap: 18 }}>
       <div className="tabs" role="tablist" style={{ justifySelf: "start" }}>
@@ -308,7 +313,8 @@ export function CustomizePanel({
         ))}
       </div>
       <div hidden={tab !== "me"}>{mine}</div>
-      {client && saveClient && resetClient && (
+      {designTab && <div hidden={tab !== "design"}>{designTab}</div>}
+      {admin && client && saveClient && resetClient && (
         <div hidden={tab !== "client"}>
           <ViewEditor
             draft={client.draft}
@@ -324,9 +330,11 @@ export function CustomizePanel({
           />
         </div>
       )}
-      <div hidden={tab !== "ws"}>
-        <WorkspaceDefault initial={workspace} save={saveWorkspace} />
-      </div>
+      {admin && workspace && saveWorkspace && (
+        <div hidden={tab !== "ws"}>
+          <WorkspaceDefault initial={workspace} save={saveWorkspace} />
+        </div>
+      )}
     </div>
   );
 }

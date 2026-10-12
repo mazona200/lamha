@@ -1,7 +1,9 @@
-import { resetClientLayout, resetPersonalLayout, saveClientLayout, saveLayout, savePersonalLayout } from "@/app/app/actions";
+import { resetClientLayout, resetPersonalLayout, saveClientLayout, saveLayout, savePersonalDesign, savePersonalLayout } from "@/app/app/actions";
+import type { Theme } from "@/lib/branding";
 import { resolveView, sanitizeLayout, type View } from "@/lib/layout";
 import type { Session } from "@/lib/session";
 import { CustomizePanel } from "./CustomizePanel";
+import { PersonalDesign } from "./PersonalDesign";
 import { IconSettings } from "./icons";
 import { Modal } from "./Tabs";
 
@@ -12,11 +14,14 @@ export function CustomizeButton({
   view,
   workspaceLayout,
   client,
+  design,
 }: {
   session: Session;
   view: View;
   workspaceLayout: unknown;
   client?: { id: number; name: string; layout: unknown };
+  // Agency design + this person's own, for the "My design" tab.
+  design: { agencyTheme: Theme; agencyColor: string | null; logo: string | null; workspace: string; mine: { theme: Theme | null; color: string | null } | null };
 }) {
   const admin = session.role !== "client";
   // What a client login would see for this client (ignoring personal views).
@@ -49,6 +54,15 @@ export function CustomizeButton({
         saveWorkspace={admin ? saveLayout : undefined}
         saveClient={admin ? saveClientLayout : undefined}
         resetClient={admin ? resetClientLayout : undefined}
+        designTab={
+          <PersonalDesign
+            initial={design.mine ?? { theme: null, color: null }}
+            agency={{ theme: design.agencyTheme, color: design.agencyColor }}
+            workspace={design.workspace}
+            logo={design.logo}
+            action={savePersonalDesign}
+          />
+        }
       />
     </Modal>
   );

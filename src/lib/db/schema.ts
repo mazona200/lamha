@@ -174,6 +174,8 @@ export const users = pgTable("users", {
   clientId: integer("client_id").references(() => clients.id, { onDelete: "cascade" }),
   // This person's own dashboard layout (lib/layout.ts PersonalLayout); null = workspace default.
   layout: jsonb("layout").$type<import("../layout").PersonalLayout>(),
+  // This person's own look; any field left null follows the workspace design.
+  design: jsonb("design").$type<{ theme: "dark" | "light" | "auto" | null; color: string | null }>(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

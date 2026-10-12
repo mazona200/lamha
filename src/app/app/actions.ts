@@ -252,6 +252,19 @@ export async function resetPersonalLayout(): Promise<Result> {
   return { ok: true, message: "Back to the workspace default. Reopen Customize to see it." };
 }
 
+// Each person's own theme/accent; empty means "use the agency's design".
+export async function savePersonalDesign(_: Result | null, fd: FormData): Promise<Result> {
+  const s = await requireSession();
+  const theme = str(fd, "theme");
+  const color = str(fd, "color").toLowerCase();
+  if (theme && !(THEMES as readonly string[]).includes(theme)) return { ok: false, message: "Pick a theme." };
+  if (color && !isHex(color)) return { ok: false, message: "Colour must look like #5b4bf0." };
+  const design = theme || color ? { theme: (theme || null) as Theme | null, color: color || null } : null;
+  await getDb().update(users).set({ design }).where(eq(users.id, s.userId));
+  revalidatePath("/app", "layout");
+  return { ok: true, message: design ? "Saved — this is your design. Nobody else’s changes." : "Back to the agency’s design." };
+}
+
 export async function deleteWorkspace(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireSession();
   if (s.role !== "owner") return { ok: false, message: "Only the workspace owner can delete it." };

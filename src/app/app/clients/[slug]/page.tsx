@@ -29,7 +29,8 @@ export default async function ClientPage({
   if (!client || !canSeeClient(session, client.id)) notFound();
 
   const sp = await searchParams;
-  const [me] = await db.select({ layout: users.layout }).from(users).where(eq(users.id, session.userId));
+  const [me] = await db.select({ layout: users.layout, design: users.design }).from(users).where(eq(users.id, session.userId));
+  const design = { agencyTheme: org.theme, agencyColor: org.brandColor, logo: org.logo, workspace: org.name, mine: me?.design ?? null };
   const view = resolveView(org.layout, me?.layout, session.role, client.layout);
   const range = parseRange(sp, org.timezone, view.range);
   const filter = { ...parseFilter(sp, org.id), clientIds: [client.id] };
@@ -65,10 +66,10 @@ export default async function ClientPage({
               </select>
               <button className="btn secondary sm" type="submit">Apply</button>
             </form>
-            <CustomizeButton session={session} view={view} workspaceLayout={org.layout} client={{ id: client.id, name: client.name, layout: client.layout }} />
+            <CustomizeButton session={session} view={view} workspaceLayout={org.layout} client={{ id: client.id, name: client.name, layout: client.layout }} design={design} />
           </div>
         )}
-        {session.role === "client" && <CustomizeButton session={session} view={view} workspaceLayout={org.layout} />}
+        {session.role === "client" && <CustomizeButton session={session} view={view} workspaceLayout={org.layout} design={design} />}
       </div>
       <FilterBar range={range} presets={RANGE_PRESETS} clients={[]} sources={sources} showClients={false} />
       <Report range={range} filter={filter} currency={org.currency} mode="client" view={view} />

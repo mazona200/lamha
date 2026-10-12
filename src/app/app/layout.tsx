@@ -18,7 +18,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const session = await requireSession();
   const org = await getOrg(session.orgId);
   const db = getDb();
-  const [me] = await db.select({ email: users.email }).from(users).where(eq(users.id, session.userId));
+  const [me] = await db.select({ email: users.email, design: users.design }).from(users).where(eq(users.id, session.userId));
+  // A person's own design wins; anything they haven't set follows the agency.
+  const theme = me?.design?.theme ?? org.theme;
+  const color = me?.design?.color ?? org.brandColor;
 
   let groups: NavGroup[];
   if (session.role === "client") {
@@ -59,9 +62,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <AppShell brand={BRAND.name} workspace={org.name} logo={org.logo} theme={themeClass(org.theme)} user={{ name: session.name, email: me?.email ?? "" }} groups={groups} logout={logout}>
+    <AppShell brand={BRAND.name} workspace={org.name} logo={org.logo} theme={themeClass(theme)} user={{ name: session.name, email: me?.email ?? "" }} groups={groups} logout={logout}>
       {/* Agency brand colour; generated from a validated hex only. */}
-      {org.brandColor && <style dangerouslySetInnerHTML={{ __html: brandCss(org.brandColor) }} />}
+      {color && <style dangerouslySetInnerHTML={{ __html: brandCss(color) }} />}
       {children}
       <footer className="app-foot">
         Amounts in {org.currency}; other currencies converted at daily rates.{" "}

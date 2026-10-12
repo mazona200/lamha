@@ -1,9 +1,16 @@
+import { eq } from "drizzle-orm";
 import { ActionForm } from "@/components/ActionForm";
-import { requireSession } from "@/lib/auth";
-import { changePassword } from "../actions";
+import { PersonalDesign } from "@/components/PersonalDesign";
+import { getOrg, requireSession } from "@/lib/auth";
+import { getDb, users } from "@/lib/db";
+import { changePassword, savePersonalDesign } from "../actions";
+
+export const dynamic = "force-dynamic";
 
 export default async function AccountPage() {
   const session = await requireSession();
+  const org = await getOrg(session.orgId);
+  const [me] = await getDb().select({ design: users.design }).from(users).where(eq(users.id, session.userId));
   return (
     <main className="page">
       <div className="page-head">
@@ -13,6 +20,25 @@ export default async function AccountPage() {
           <p className="muted small">Signed in as {session.name}</p>
         </div>
       </div>
+
+      <section className="card">
+        <div className="card-head">
+          <div>
+            <h2>Appearance</h2>
+            <div className="sub">Your own theme and colour. Pick “Agency default” to follow {org.name}’s design.</div>
+          </div>
+        </div>
+        <div className="card-body">
+          <PersonalDesign
+            initial={me?.design ?? { theme: null, color: null }}
+            agency={{ theme: org.theme, color: org.brandColor }}
+            workspace={org.name}
+            logo={org.logo}
+            action={savePersonalDesign}
+          />
+        </div>
+      </section>
+
       <section className="card" style={{ maxWidth: 480 }}>
         <div className="card-head">
           <h2>Change password</h2>

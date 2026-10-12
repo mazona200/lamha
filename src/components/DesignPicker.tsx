@@ -141,7 +141,7 @@ export function DesignPicker({
   );
 }
 
-function MiniPreview({ accent, dark, split }: { accent: string; dark: boolean; split: boolean }) {
+export function MiniPreview({ accent, dark, split }: { accent: string; dark: boolean; split: boolean }) {
   const card = dark ? "rgba(255,255,255,.07)" : "rgba(16,18,40,.06)";
   return (
     <span style={{ position: "absolute", inset: 8, display: "grid", gridTemplateColumns: "18% 1fr", gap: 6 }}>
@@ -154,7 +154,7 @@ function MiniPreview({ accent, dark, split }: { accent: string; dark: boolean; s
   );
 }
 
-function PreviewDashboard({ workspace, logo }: { workspace: string; logo: string | null }) {
+export function PreviewDashboard({ workspace, logo }: { workspace: string; logo: string | null }) {
   const bars = [38, 52, 45, 61, 57, 72, 66, 80, 74, 88];
   return (
     <div style={{ display: "grid", gridTemplateColumns: "120px 1fr", minHeight: 300 }}>
@@ -177,7 +177,7 @@ function PreviewDashboard({ workspace, logo }: { workspace: string; logo: string
           {[["Spend", "EGP 1.4M"], ["Results", "18,940"], ["CPR", "EGP 74"]].map(([l, v], i) => (
             <div key={l} className={`kpi${i === 0 ? " primary" : ""}`} style={{ padding: 8, gap: 2 }}>
               <span className="label" style={{ fontSize: 10 }}>{l}</span>
-              <span className="value" style={{ fontSize: 14 }}>{v}</span>
+              <span className="value" style={{ fontSize: 12, whiteSpace: "nowrap" }}>{v}</span>
             </div>
           ))}
         </div>
