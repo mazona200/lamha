@@ -610,3 +610,11 @@ dialog.modal[open] { animation: pop-in 0.18s var(--ease); }
 .switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 dialog.modal.wide { width: min(680px, calc(100vw - 32px)); }
 .switch:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+.presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.preset { all: unset; cursor: pointer; display: grid; gap: 3px; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); transition: border-color 0.15s, box-shadow 0.15s; }
+.preset b { font-size: 13px; font-weight: 600; }
+.preset span { font-size: 11.5px; color: var(--text-3); line-height: 1.35; }
+.preset:hover { border-color: var(--border-strong); }
+.preset[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.preset:focus-visible { outline: 2px solid var(--focus); }
+dialog.modal { max-height: min(88vh, 900px); overflow-y: auto; }

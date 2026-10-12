@@ -214,6 +214,37 @@ export async function savePersonalLayout(_: Result | null, fd: FormData): Promis
   return { ok: true, message: "Saved — this is now your view. Nobody else’s changes." };
 }
 
+// Agency sets what a client's page (and that client's logins) show by default.
+export async function saveClientLayout(_: Result | null, fd: FormData): Promise<Result> {
+  const s = await requireAdmin();
+  let raw: unknown;
+  try {
+    raw = JSON.parse(str(fd, "layout"));
+  } catch {
+    return { ok: false, message: "Couldn't read that layout." };
+  }
+  const layout = sanitizePersonal(raw);
+  if (!layout) return { ok: false, message: "Couldn't read that layout." };
+  const [c] = await getDb()
+    .update(clients)
+    .set({ layout })
+    .where(and(eq(clients.id, Number(fd.get("clientId"))), eq(clients.orgId, s.orgId)))
+    .returning();
+  if (!c) return { ok: false, message: "Client not found." };
+  revalidatePath("/app", "layout");
+  return { ok: true, message: `Saved as ${c.name}’s default. Their logins see it unless they’ve saved their own view.` };
+}
+
+export async function resetClientLayout(_: Result | null, fd: FormData): Promise<Result> {
+  const s = await requireAdmin();
+  await getDb()
+    .update(clients)
+    .set({ layout: null })
+    .where(and(eq(clients.id, Number(fd.get("clientId"))), eq(clients.orgId, s.orgId)));
+  revalidatePath("/app", "layout");
+  return { ok: true, message: "This client now uses the workspace default." };
+}
+
 export async function resetPersonalLayout(): Promise<Result> {
   const s = await requireSession();
   await getDb().update(users).set({ layout: null }).where(eq(users.id, s.userId));

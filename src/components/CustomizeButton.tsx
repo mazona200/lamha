@@ -1,13 +1,26 @@
-import { resetPersonalLayout, saveLayout, savePersonalLayout } from "@/app/app/actions";
-import { sanitizeLayout, type View } from "@/lib/layout";
+import { resetClientLayout, resetPersonalLayout, saveClientLayout, saveLayout, savePersonalLayout } from "@/app/app/actions";
+import { resolveView, sanitizeLayout, type View } from "@/lib/layout";
 import type { Session } from "@/lib/session";
 import { CustomizePanel } from "./CustomizePanel";
 import { IconSettings } from "./icons";
 import { Modal } from "./Tabs";
 
-// "Customize" for any signed-in person. Owners/admins also get the workspace-default tab.
-export function CustomizeButton({ session, view, workspaceLayout }: { session: Session; view: View; workspaceLayout: unknown }) {
+// "Customize" for any signed-in person. Owners/admins also get the workspace
+// default tab, and — on a client page — that client's default tab.
+export function CustomizeButton({
+  session,
+  view,
+  workspaceLayout,
+  client,
+}: {
+  session: Session;
+  view: View;
+  workspaceLayout: unknown;
+  client?: { id: number; name: string; layout: unknown };
+}) {
   const admin = session.role !== "client";
+  // What a client login would see for this client (ignoring personal views).
+  const clientView = client ? resolveView(workspaceLayout, null, "client", client.layout) : null;
   return (
     <Modal
       wide
@@ -18,7 +31,7 @@ export function CustomizeButton({ session, view, workspaceLayout }: { session: S
         </button>
       }
       title="Customize your dashboard"
-      subtitle={admin ? "Arrange your own view, or set the default for the whole workspace." : "Arrange the dashboard the way you like it."}
+      subtitle={admin ? "Arrange your own view, or set the defaults your team and clients see." : "Arrange the dashboard the way you like it."}
     >
       <CustomizePanel
         draft={view.draft}
@@ -26,9 +39,16 @@ export function CustomizeButton({ session, view, workspaceLayout }: { session: S
         personal={view.personal}
         isClient={!admin}
         workspace={admin ? sanitizeLayout(workspaceLayout) : undefined}
+        client={
+          admin && client && clientView
+            ? { id: client.id, name: client.name, draft: clientView.draft, allowed: clientView.allowed, custom: Boolean(client.layout) }
+            : undefined
+        }
         savePersonal={savePersonalLayout}
         resetPersonal={resetPersonalLayout}
         saveWorkspace={admin ? saveLayout : undefined}
+        saveClient={admin ? saveClientLayout : undefined}
+        resetClient={admin ? resetClientLayout : undefined}
       />
     </Modal>
   );

@@ -49,6 +49,8 @@ export const clients = pgTable(
     matchKeywords: text("match_keywords").notNull().default(""),
     // What a "result" means for this client: every conversion, or one kind.
     resultType: text("result_type").$type<"all" | "leads" | "purchases" | "messages">().notNull().default("all"),
+    // Default dashboard for this client's page and logins (PersonalLayout); null = workspace default.
+    layout: jsonb("layout").$type<import("../layout").PersonalLayout>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("clients_org_slug").on(t.orgId, t.slug)],

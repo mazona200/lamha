@@ -30,7 +30,7 @@ export default async function ClientPage({
 
   const sp = await searchParams;
   const [me] = await db.select({ layout: users.layout }).from(users).where(eq(users.id, session.userId));
-  const view = resolveView(org.layout, me?.layout, session.role);
+  const view = resolveView(org.layout, me?.layout, session.role, client.layout);
   const range = parseRange(sp, org.timezone, view.range);
   const filter = { ...parseFilter(sp, org.id), clientIds: [client.id] };
   const accounts = await db.select().from(adAccounts).where(and(eq(adAccounts.orgId, org.id), eq(adAccounts.clientId, client.id)));
@@ -65,7 +65,7 @@ export default async function ClientPage({
               </select>
               <button className="btn secondary sm" type="submit">Apply</button>
             </form>
-            <CustomizeButton session={session} view={view} workspaceLayout={org.layout} />
+            <CustomizeButton session={session} view={view} workspaceLayout={org.layout} client={{ id: client.id, name: client.name, layout: client.layout }} />
           </div>
         )}
         {session.role === "client" && <CustomizeButton session={session} view={view} workspaceLayout={org.layout} />}

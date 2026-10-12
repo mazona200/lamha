@@ -93,6 +93,49 @@ export function sanitizeLayout(raw: unknown): Layout {
   };
 }
 
+// One-click starting points offered in every Customize tab.
+const ALL = SECTIONS.map((s) => s.key) as SectionKey[];
+const orderFrom = (first: SectionKey[]) => [...first, ...ALL.filter((k) => !first.includes(k))];
+
+export const PRESETS: { key: string; label: string; hint: string; layout: Omit<PersonalLayout, never> }[] = [
+  {
+    key: "standard",
+    label: "Standard",
+    hint: "Everything, in the default order",
+    layout: { order: ALL, hidden: [], headline: ["spend", "results", "cpr", "roas"], range: "30d", chart: "spend" },
+  },
+  {
+    key: "ecommerce",
+    label: "E-commerce",
+    hint: "Revenue, ROAS and purchases first",
+    layout: { order: orderFrom(["headline", "insights", "chart", "sources", "campaigns"]), hidden: [], headline: ["spend", "revenue", "roas", "purchases"], range: "30d", chart: "roas" },
+  },
+  {
+    key: "leads",
+    label: "Lead generation",
+    hint: "Leads, cost per lead and the funnel",
+    layout: { order: orderFrom(["headline", "insights", "chart", "funnel", "sources"]), hidden: [], headline: ["spend", "leads", "cpr", "ctr"], range: "30d", chart: "cpr" },
+  },
+  {
+    key: "messaging",
+    label: "Messaging",
+    hint: "Conversations and cost per conversation",
+    layout: { order: orderFrom(["headline", "insights", "chart", "sources"]), hidden: [], headline: ["spend", "messages", "cpr", "cpc"], range: "30d", chart: "results" },
+  },
+  {
+    key: "executive",
+    label: "Executive summary",
+    hint: "Just the headline, highlights and chart",
+    layout: { order: orderFrom(["headline", "insights", "chart"]), hidden: ["metrics", "sources", "funnel", "clients", "campaigns"], headline: ["spend", "results", "cpr", "roas"], range: "mtd", chart: "spend" },
+  },
+  {
+    key: "analyst",
+    label: "Analyst",
+    hint: "Every metric and the tables up top",
+    layout: { order: orderFrom(["headline", "metrics", "campaigns", "clients", "chart"]), hidden: [], headline: ["spend", "cpr", "ctr", "cpm"], range: "30d", chart: "ctr" },
+  },
+];
+
 // A person's own view. Sections they hide are on top of what the workspace
 // allows for their role — a client can't re-enable something the agency hid.
 export type PersonalLayout = {
@@ -122,14 +165,16 @@ export type View = {
 };
 
 // Effective dashboard for one person. Without a personal layout they get the
-// workspace default for their role. With one, team members can show anything;
+// client's default (on a client page) or the workspace default for their role. With one, team members can show anything;
 // client logins stay limited to the sections the agency allows for clients.
-export function resolveView(workspace: unknown, personal: unknown, role: "owner" | "admin" | "client"): View {
+export function resolveView(workspace: unknown, personal: unknown, role: "owner" | "admin" | "client", clientDefault?: unknown): View {
   const ws = sanitizeLayout(workspace);
   const me = sanitizePersonal(personal);
+  const forClient = sanitizePersonal(clientDefault);
   const defaults = new Set(role === "client" ? ws.clients : ws.team);
   const allowed = role === "client" ? defaults : new Set<SectionKey>(ws.order);
-  const draft: PersonalLayout = me ?? {
+  // Priority: the person's own view → this client's default → workspace default.
+  const draft: PersonalLayout = me ?? forClient ?? {
     order: ws.order,
     hidden: ws.order.filter((k) => !defaults.has(k)),
     headline: ws.headline,
