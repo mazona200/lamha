@@ -1,12 +1,17 @@
 import { and, asc, count, desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { CustomizePanel } from "@/components/CustomizePanel";
 import { FilterBar } from "@/components/FilterBar";
+import { IconSettings } from "@/components/icons";
+import { Modal } from "@/components/Tabs";
 import { Report } from "@/components/Report";
 import { getOrg, requireSession } from "@/lib/auth";
 import { adAccounts, clients, connections, getDb, manualEntries, syncRuns, users } from "@/lib/db";
 import { dateTime } from "@/lib/format";
+import { sanitizeLayout } from "@/lib/layout";
 import { parseFilter, parseRange, RANGE_PRESETS } from "@/lib/queries";
+import { saveLayout } from "./actions";
 import { SOURCE_ORDER } from "@/lib/sources";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +26,8 @@ export default async function Overview({ searchParams }: { searchParams: Promise
 
   const org = await getOrg(session.orgId);
   const sp = await searchParams;
-  const range = parseRange(sp, org.timezone);
+  const layout = sanitizeLayout(org.layout);
+  const range = parseRange(sp, org.timezone, layout.range);
   const filter = parseFilter(sp, org.id);
 
   const [conns, [lastRun], clientList, srcs, [{ n: manualCount }], [{ n: loginCount }]] = await Promise.all([
@@ -51,6 +57,11 @@ export default async function Overview({ searchParams }: { searchParams: Promise
             Here’s how {org.name}’s clients are performing · {lastRun?.finishedAt ? `last synced ${dateTime(lastRun.finishedAt, org.timezone)}` : "not synced yet"}
           </p>
         </div>
+        {hasData && (
+          <Modal wide trigger={<button type="button" className="btn secondary"><IconSettings />Customize</button>} title="Customize dashboard" subtitle="Applies to every dashboard in this workspace — overview and client pages.">
+            <CustomizePanel initial={layout} action={saveLayout} />
+          </Modal>
+        )}
       </div>
 
       {!hasData ? (
@@ -68,7 +79,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
               <Link href="/app/connections">Fix it →</Link>
             </div>
           )}
-          <Report range={range} filter={filter} currency={org.currency} mode="agency" />
+          <Report range={range} filter={filter} currency={org.currency} mode="agency" layout={layout} role={session.role} />
         </>
       )}
     </main>

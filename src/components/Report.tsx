@@ -9,6 +9,7 @@ import { buildInsights } from "@/lib/insights";
 import { Funnel, Insights } from "./Insights";
 import { Kpis } from "./Kpis";
 import { PerformanceChart } from "./PerformanceChart";
+import { visibleSections, type Layout, type SectionKey } from "@/lib/layout";
 
 const derive = (m: Metrics) => ({
   cpr: safeDiv(m.spend, m.conversions),
@@ -29,12 +30,16 @@ export async function Report({
   filter,
   currency,
   mode,
+  layout,
+  role,
 }: {
   range: Range;
   filter: Filter;
   currency: string;
   // "agency": all clients overview. "client": one client's page.
   mode: "agency" | "client";
+  layout: Layout;
+  role: "owner" | "admin" | "client";
 }) {
   const [cur, prev, curDaily, prevDaily, srcDaily, sources, camps, clientRows, clientList, prevSources, prevCamps] = await Promise.all([
     totals(range.from, range.to, filter),
@@ -110,93 +115,104 @@ export async function Report({
     currency,
   });
 
-  return (
-    <>
-      <Kpis cur={cur} prev={prev} days={curDays} currency={currency} />
-      <Insights items={insights} />
+  const visible = visibleSections(layout, role).filter((k) => mode === "agency" || k !== "clients");
+  const show = new Set<SectionKey>(visible);
 
-      <div className="grid-main">
-        <section className="card card-pad">
-          <PerformanceChart days={days} bySource={bySourceSeries} cur={totalsOf(curDays)} prev={totalsOf(prevDays)} currency={currency} />
-        </section>
-
-        <div className="side-stack">
-        <section className="card">
-          <div className="card-head">
-            <div>
-              <h2>By source</h2>
-              <div className="sub">Share of spend and efficiency</div>
-            </div>
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Source</th>
-                  <th scope="col" className="r">Spend</th>
-                  <th scope="col" className="r">Share</th>
-                  <th scope="col" className="r">CPR</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sources.map((s) => (
-                  <tr key={s.source}>
-                    <td>
-                      <span className="chip">
-                        <i style={{ background: SOURCE_COLOR[s.source] }} />
-                        {SOURCE_LABEL[s.source]}
-                      </span>
-                    </td>
-                    <td className="r">{money(s.spend, currency, { compact: true })}</td>
-                    <td className="r">
-                      <span className="share">
-                        {Math.round(safeDiv(s.spend, cur.spend) * 100) || 0}%
-                        <span className="bar" aria-hidden>
-                          <span style={{ width: `${Math.round(safeDiv(s.spend, cur.spend) * 100) || 0}%`, background: SOURCE_COLOR[s.source] }} />
-                        </span>
-                      </span>
-                    </td>
-                    <td className="r">{money(safeDiv(s.spend, s.conversions), currency)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-        <Funnel impressions={cur.impressions} clicks={cur.clicks} results={cur.conversions} />
+  const sourcesCard = (
+    <section className="card" key="sources">
+      <div className="card-head">
+        <div>
+          <h2>By source</h2>
+          <div className="sub">Share of spend and efficiency</div>
         </div>
       </div>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Source</th>
+              <th scope="col" className="r">Spend</th>
+              <th scope="col" className="r">Share</th>
+              <th scope="col" className="r">CPR</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sources.map((s) => (
+              <tr key={s.source}>
+                <td>
+                  <span className="chip">
+                    <i style={{ background: SOURCE_COLOR[s.source] }} />
+                    {SOURCE_LABEL[s.source]}
+                  </span>
+                </td>
+                <td className="r">{money(s.spend, currency, { compact: true })}</td>
+                <td className="r">
+                  <span className="share">
+                    {Math.round(safeDiv(s.spend, cur.spend) * 100) || 0}%
+                    <span className="bar" aria-hidden>
+                      <span style={{ width: `${Math.round(safeDiv(s.spend, cur.spend) * 100) || 0}%`, background: SOURCE_COLOR[s.source] }} />
+                    </span>
+                  </span>
+                </td>
+                <td className="r">{money(safeDiv(s.spend, s.conversions), currency)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+  const funnelCard = <Funnel key="funnel" impressions={cur.impressions} clicks={cur.clicks} results={cur.conversions} />;
+  const side = [show.has("sources") && sourcesCard, show.has("funnel") && funnelCard].filter(Boolean);
 
-      {mode === "agency" && (
-        <DataTable
-          title="Clients"
-          subtitle={`${clientRows.length} with activity in this period`}
-          currency={currency}
-          defaultSort={{ key: "spend", dir: "desc" }}
-          exportName={`clients-${range.from}-${range.to}`}
-          cols={[
-            { key: "name", label: "Client", kind: "text", hrefKey: "href" },
-            { key: "sources", label: "Sources", kind: "sources" },
-            { key: "trend", label: "Daily spend", kind: "spark" },
-            { key: "spend", label: "Spend", kind: "money" },
-            { key: "share", label: "Share", kind: "share" },
-            { key: "spendChange", label: "vs prev.", kind: "delta" },
-            ...metricCols.slice(1),
-          ]}
-          rows={clientRows.map((c) => ({
-            ...c,
-            ...derive(c),
-            id: c.clientId ?? "none",
-            href: c.slug ? `/app/clients/${c.slug}${q({})}` : "/app/team",
-            share: safeDiv(c.spend, cur.spend),
-            spendChange: change(c.spend, c.prevSpend),
-          }))}
-          footer={{ name: "Total", ...cur, ...derive(cur), share: 1, spendChange: change(cur.spend, prev.spend) }}
-        />
-      )}
-
+  // Each section renders at its place in the saved order. "By source" and
+  // "Funnel" sit beside the chart when it's shown, otherwise side by side.
+  const render: Record<SectionKey, () => React.ReactNode> = {
+    headline: () => null, // rendered together with "metrics" by <Kpis>
+    metrics: () => null,
+    insights: () => <Insights key="insights" items={insights} />,
+    chart: () => (
+      <div key="chart" className={side.length ? "grid-main" : undefined}>
+        <section className="card card-pad">
+          <PerformanceChart days={days} bySource={bySourceSeries} cur={totalsOf(curDays)} prev={totalsOf(prevDays)} currency={currency} initialMode={layout.chart} />
+        </section>
+        {side.length > 0 && <div className="side-stack">{side}</div>}
+      </div>
+    ),
+    sources: () => null, // placed with the chart, or at sideAt below
+    funnel: () => null,
+    clients: () => (
       <DataTable
-        title={mode === "agency" ? "Campaigns" : "Campaigns"}
+        key="clients"
+        title="Clients"
+        subtitle={`${clientRows.length} with activity in this period`}
+        currency={currency}
+        defaultSort={{ key: "spend", dir: "desc" }}
+        exportName={`clients-${range.from}-${range.to}`}
+        cols={[
+          { key: "name", label: "Client", kind: "text", hrefKey: "href" },
+          { key: "sources", label: "Sources", kind: "sources" },
+          { key: "trend", label: "Daily spend", kind: "spark" },
+          { key: "spend", label: "Spend", kind: "money" },
+          { key: "share", label: "Share", kind: "share" },
+          { key: "spendChange", label: "vs prev.", kind: "delta" },
+          ...metricCols.slice(1),
+        ]}
+        rows={clientRows.map((c) => ({
+          ...c,
+          ...derive(c),
+          id: c.clientId ?? "none",
+          href: c.slug ? `/app/clients/${c.slug}${q({})}` : "/app/team",
+          share: safeDiv(c.spend, cur.spend),
+          spendChange: change(c.spend, c.prevSpend),
+        }))}
+        footer={{ name: "Total", ...cur, ...derive(cur), share: 1, spendChange: change(cur.spend, prev.spend) }}
+      />
+    ),
+    campaigns: () => (
+      <DataTable
+        key="campaigns"
+        title="Campaigns"
         subtitle="Every campaign with activity in this period"
         currency={currency}
         defaultSort={{ key: "spend", dir: "desc" }}
@@ -215,6 +231,29 @@ export async function Report({
           sub: mode === "agency" ? `${clientName.get(c.clientId ?? -1) ?? "Unassigned"} · ${c.accountName}` : c.accountName,
         }))}
       />
+    ),
+  };
+
+  // Headline + metric strip render once, where the first of the two appears.
+  const kpiAt = visible.findIndex((k) => k === "headline" || k === "metrics");
+  const sideAt = show.has("chart") ? -1 : visible.findIndex((k) => k === "sources" || k === "funnel");
+  return (
+    <>
+      {visible.map((k, i) =>
+        i === kpiAt ? (
+          <Kpis key="kpis" cur={cur} prev={prev} days={curDays} currency={currency} headline={layout.headline} showHeadline={show.has("headline")} showStrip={show.has("metrics")} />
+        ) : i === sideAt ? (
+          <div key="side" className="grid-2" style={{ alignItems: "start" }}>{side}</div>
+        ) : (
+          render[k]()
+        ),
+      )}
+      {visible.length === 0 && (
+        <div className="card empty">
+          <h2>Every section is hidden</h2>
+          <p>Use “Customize” to choose what this dashboard shows.</p>
+        </div>
+      )}
     </>
   );
 }

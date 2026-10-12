@@ -50,12 +50,12 @@ export function Tabs({ tabs }: { tabs: { id: string; label: string; count?: numb
   );
 }
 
-export function Modal({ trigger, title, subtitle, children }: { trigger: React.ReactNode; title: string; subtitle?: string; children: React.ReactNode }) {
+export function Modal({ trigger, title, subtitle, children, wide = false }: { trigger: React.ReactNode; title: string; subtitle?: string; children: React.ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   return (
     <>
       <span onClick={() => ref.current?.showModal()}>{trigger}</span>
-      <dialog ref={ref} className="modal" aria-label={title} onClick={(e) => e.target === ref.current && ref.current?.close()}>
+      <dialog ref={ref} className={`modal${wide ? " wide" : ""}`} aria-label={title} onClick={(e) => e.target === ref.current && ref.current?.close()}>
         <div className="modal-head">
           <div>
             <h2 style={{ fontSize: 18 }}>{title}</h2>

@@ -22,9 +22,9 @@ function dayCount(from: string, to: string) {
   return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
 }
 
-export function parseRange(sp: SP, timeZone: string): Range {
+export function parseRange(sp: SP, timeZone: string, defaultKey = "30d"): Range {
   const today = todayISO(timeZone);
-  const key = str(sp.range) ?? "30d";
+  const key = str(sp.range) ?? defaultKey;
   const iso = /^\d{4}-\d{2}-\d{2}$/;
   const from0 = str(sp.from);
   const to0 = str(sp.to);
@@ -77,7 +77,8 @@ const metricCols = {
   revenue: sumF(dailyStats.revenueBase),
   impressions: sumF(dailyStats.impressions),
   clicks: sumF(dailyStats.clicks),
-  conversions: sumF(dailyStats.conversions),
+  // "Results" follow each client's chosen definition (all conversions by default).
+  conversions: sql<number>`coalesce(sum(case ${clients.resultType} when 'leads' then ${dailyStats.leads} when 'purchases' then ${dailyStats.purchases} when 'messages' then ${dailyStats.messages} else ${dailyStats.conversions} end), 0)::float8`,
   leads: sumF(dailyStats.leads),
   purchases: sumF(dailyStats.purchases),
   messages: sumF(dailyStats.messages),
@@ -85,7 +86,8 @@ const metricCols = {
 export type Metrics = { [K in keyof typeof metricCols]: number };
 export const EMPTY_METRICS: Metrics = { spend: 0, revenue: 0, impressions: 0, clicks: 0, conversions: 0, leads: 0, purchases: 0, messages: 0 };
 
-const base = () => getDb().select(metricCols).from(dailyStats).innerJoin(adAccounts, eq(adAccounts.id, dailyStats.accountId));
+const base = () => getDb().select(metricCols).from(dailyStats).innerJoin(adAccounts, eq(adAccounts.id, dailyStats.accountId))
+    .leftJoin(clients, eq(clients.id, adAccounts.clientId));
 
 export async function totals(from: string, to: string, f: Filter): Promise<Metrics> {
   const [row] = await base().where(where(from, to, f));
@@ -97,6 +99,7 @@ export async function daily(from: string, to: string, f: Filter) {
     .select({ date: dailyStats.date, ...metricCols })
     .from(dailyStats)
     .innerJoin(adAccounts, eq(adAccounts.id, dailyStats.accountId))
+    .leftJoin(clients, eq(clients.id, adAccounts.clientId))
     .where(where(from, to, f))
     .groupBy(dailyStats.date)
     .orderBy(dailyStats.date);
@@ -107,6 +110,7 @@ export async function dailyBySource(from: string, to: string, f: Filter) {
     .select({ date: dailyStats.date, source: adAccounts.platform, spend: metricCols.spend, conversions: metricCols.conversions })
     .from(dailyStats)
     .innerJoin(adAccounts, eq(adAccounts.id, dailyStats.accountId))
+    .leftJoin(clients, eq(clients.id, adAccounts.clientId))
     .where(where(from, to, f))
     .groupBy(dailyStats.date, adAccounts.platform);
 }
@@ -116,6 +120,7 @@ export async function bySource(from: string, to: string, f: Filter) {
     .select({ source: adAccounts.platform, ...metricCols })
     .from(dailyStats)
     .innerJoin(adAccounts, eq(adAccounts.id, dailyStats.accountId))
+    .leftJoin(clients, eq(clients.id, adAccounts.clientId))
     .where(where(from, to, f))
     .groupBy(adAccounts.platform)
     .orderBy(desc(metricCols.spend));
@@ -133,7 +138,8 @@ export type ClientRow = Metrics & {
 
 export async function byClient(range: Range, f: Filter): Promise<ClientRow[]> {
   const db = getDb();
-  const join = (q: any) => q.from(dailyStats).innerJoin(adAccounts, eq(adAccounts.id, dailyStats.accountId));
+  const join = (q: any) => q.from(dailyStats).innerJoin(adAccounts, eq(adAccounts.id, dailyStats.accountId))
+    .leftJoin(clients, eq(clients.id, adAccounts.clientId));
   const [cur, prev, srcs, trend, all] = await Promise.all([
     join(db.select({ clientId: adAccounts.clientId, ...metricCols })).where(where(range.from, range.to, f)).groupBy(adAccounts.clientId),
     join(db.select({ clientId: adAccounts.clientId, spend: metricCols.spend, conversions: metricCols.conversions }))
@@ -178,6 +184,7 @@ export async function campaigns(from: string, to: string, f: Filter, limit = 500
     })
     .from(dailyStats)
     .innerJoin(adAccounts, eq(adAccounts.id, dailyStats.accountId))
+    .leftJoin(clients, eq(clients.id, adAccounts.clientId))
     .where(where(from, to, f))
     .groupBy(dailyStats.accountId, dailyStats.campaignId, adAccounts.name, adAccounts.platform, adAccounts.clientId)
     .orderBy(desc(metricCols.spend))

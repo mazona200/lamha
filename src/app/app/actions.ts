@@ -13,6 +13,7 @@ import { removeConnection } from "@/lib/connections";
 import { hashPassword, randomPassword, verifyPassword } from "@/lib/crypto";
 import { adAccounts, clients, getDb, orgs, PLATFORMS, users, type Platform } from "@/lib/db";
 import { addManualEntry, deleteManualEntry, importCsv, validate, type ManualInput } from "@/lib/manual";
+import { sanitizeLayout, RESULT_TYPES } from "@/lib/layout";
 import { slugify } from "@/lib/matching";
 import { SESSION_COOKIE } from "@/lib/session";
 import { reconvertOrg, runOrgSync } from "@/lib/sync";
@@ -47,7 +48,9 @@ export async function createClient(fd: FormData) {
   let slug = slugify(name);
   const [taken] = await db.select().from(clients).where(and(eq(clients.orgId, s.orgId), eq(clients.slug, slug)));
   if (taken) slug = `${slug}-${Date.now().toString(36)}`;
-  await db.insert(clients).values({ orgId: s.orgId, name, slug, matchKeywords: str(fd, "keywords") });
+  const rt = str(fd, "resultType");
+  const resultType = RESULT_TYPES.some((r) => r.key === rt) ? (rt as (typeof RESULT_TYPES)[number]["key"]) : "all";
+  await db.insert(clients).values({ orgId: s.orgId, name, slug, matchKeywords: str(fd, "keywords"), resultType });
   revalidatePath("/app/team");
 }
 
@@ -55,9 +58,11 @@ export async function updateClient(fd: FormData) {
   const s = await requireAdmin();
   const name = str(fd, "name");
   if (!name) return;
+  const rt = str(fd, "resultType");
+  const resultType = RESULT_TYPES.some((r) => r.key === rt) ? (rt as (typeof RESULT_TYPES)[number]["key"]) : "all";
   await getDb()
     .update(clients)
-    .set({ name, matchKeywords: str(fd, "keywords") })
+    .set({ name, matchKeywords: str(fd, "keywords"), resultType })
     .where(and(eq(clients.id, Number(fd.get("id"))), eq(clients.orgId, s.orgId)));
   revalidatePath("/app/team");
 }
@@ -178,6 +183,19 @@ export async function saveDesign(_: Result | null, fd: FormData): Promise<Result
   revalidatePath("/app", "layout");
   if (str(fd, "next") === "/app") redirect("/app");
   return { ok: true, message: "Design saved. Your team and client logins now see it." };
+}
+
+export async function saveLayout(_: Result | null, fd: FormData): Promise<Result> {
+  const s = await requireAdmin();
+  let raw: unknown;
+  try {
+    raw = JSON.parse(str(fd, "layout"));
+  } catch {
+    return { ok: false, message: "Couldn't read that layout." };
+  }
+  await getDb().update(orgs).set({ layout: sanitizeLayout(raw) }).where(eq(orgs.id, s.orgId));
+  revalidatePath("/app", "layout");
+  return { ok: true, message: "Layout saved for everyone in this workspace." };
 }
 
 export async function deleteWorkspace(_: Result | null, fd: FormData): Promise<Result> {

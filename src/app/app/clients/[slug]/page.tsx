@@ -1,12 +1,17 @@
 import { and, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CustomizePanel } from "@/components/CustomizePanel";
 import { FilterBar } from "@/components/FilterBar";
+import { IconSettings } from "@/components/icons";
+import { Modal } from "@/components/Tabs";
 import { Report } from "@/components/Report";
 import { canSeeClient, getOrg, requireSession } from "@/lib/auth";
 import { adAccounts, clients, getDb } from "@/lib/db";
 import { dateTime } from "@/lib/format";
+import { RESULT_TYPES, sanitizeLayout } from "@/lib/layout";
 import { parseFilter, parseRange, RANGE_PRESETS } from "@/lib/queries";
+import { saveLayout, updateClient } from "../../actions";
 import { SOURCE_ORDER, SourceChip } from "@/lib/sources";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +31,8 @@ export default async function ClientPage({
   if (!client || !canSeeClient(session, client.id)) notFound();
 
   const sp = await searchParams;
-  const range = parseRange(sp, org.timezone);
+  const layout = sanitizeLayout(org.layout);
+  const range = parseRange(sp, org.timezone, layout.range);
   const filter = { ...parseFilter(sp, org.id), clientIds: [client.id] };
   const accounts = await db.select().from(adAccounts).where(and(eq(adAccounts.orgId, org.id), eq(adAccounts.clientId, client.id)));
   const sources = SOURCE_ORDER.filter((s) => accounts.some((a) => a.platform === s));
@@ -44,12 +50,30 @@ export default async function ClientPage({
           {session.role === "client" && <span className="eyebrow-line">Your dashboard</span>}
           <h1>{client.name}</h1>
           <p className="muted small">
-            {accounts.length} ad account{accounts.length === 1 ? "" : "s"} · {org.currency}
+            {accounts.length} ad account{accounts.length === 1 ? "" : "s"} · {org.currency} · results count{" "}
+            {RESULT_TYPES.find((r) => r.key === client.resultType)?.label.toLowerCase()}
           </p>
         </div>
+        {session.role !== "client" && (
+          <div className="row">
+            <form action={updateClient} className="row" style={{ gap: 6, alignItems: "center" }}>
+              <input type="hidden" name="id" value={client.id} />
+              <input type="hidden" name="name" value={client.name} />
+              <input type="hidden" name="keywords" value={client.matchKeywords} />
+              <label className="small muted" htmlFor="resultType">Results =</label>
+              <select id="resultType" name="resultType" defaultValue={client.resultType}>
+                {RESULT_TYPES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+              </select>
+              <button className="btn secondary sm" type="submit">Apply</button>
+            </form>
+            <Modal wide trigger={<button type="button" className="btn secondary"><IconSettings />Customize</button>} title="Customize dashboard" subtitle="Applies to every dashboard in this workspace — overview and client pages.">
+              <CustomizePanel initial={layout} action={saveLayout} />
+            </Modal>
+          </div>
+        )}
       </div>
       <FilterBar range={range} presets={RANGE_PRESETS} clients={[]} sources={sources} showClients={false} />
-      <Report range={range} filter={filter} currency={org.currency} mode="client" />
+      <Report range={range} filter={filter} currency={org.currency} mode="client" layout={layout} role={session.role} />
 
       <section className="card">
         <div className="card-head">

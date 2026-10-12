@@ -69,7 +69,7 @@ async function load(org: typeof orgs.$inferSelect) {
   for (const spec of CLIENTS) {
     const slug = slugify(spec.name);
     let [client] = await db.select().from(clients).where(and(eq(clients.orgId, org.id), eq(clients.slug, slug)));
-    if (!client) [client] = await db.insert(clients).values({ orgId: org.id, name: spec.name, slug }).returning();
+    if (!client) [client] = await db.insert(clients).values({ orgId: org.id, name: spec.name, slug, resultType: spec.goal }).returning();
 
     // SAR accounts: benchmarks are in EGP, so scale CPM into the account currency.
     const egpPerUnit = toEgp(1, spec.currency, today);

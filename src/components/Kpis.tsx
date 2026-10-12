@@ -52,7 +52,23 @@ function Delta({ d, lowerIsBetter, neutral }: { d: number | null; lowerIsBetter?
   );
 }
 
-export function Kpis({ cur, prev, days, currency }: { cur: Metrics; prev: Metrics; days: Metrics[]; currency: string }) {
+export function Kpis({
+  cur,
+  prev,
+  days,
+  currency,
+  headline: chosen = ["spend", "results", "cpr", "roas"],
+  showHeadline = true,
+  showStrip = true,
+}: {
+  cur: Metrics;
+  prev: Metrics;
+  days: Metrics[];
+  currency: string;
+  headline?: string[];
+  showHeadline?: boolean;
+  showStrip?: boolean;
+}) {
   const defs: Def[] = [
     { key: "spend", label: "Ad spend", value: (m) => m.spend, fmt: (n) => money(n, currency, { compact: true }), primary: true, neutral: true },
     { key: "results", label: "Results", value: (m) => m.conversions, fmt: count },
@@ -70,15 +86,20 @@ export function Kpis({ cur, prev, days, currency }: { cur: Metrics; prev: Metric
   ];
 
   const shown = defs.filter((d) => !d.optional || d.optional(cur) || d.optional(prev));
-  // Four headline numbers get full cards; everything else goes in a compact strip.
-  const fourth = shown.some((d) => d.key === "roas") ? "roas" : "ctr";
-  const headline = ["spend", "results", "cpr", fourth];
-  const big = headline.map((k) => shown.find((d) => d.key === k)!).filter(Boolean);
+  // The workspace's four headline metrics get full cards; a chosen metric this
+  // data doesn't track (e.g. ROAS with no revenue) is swapped for the next one.
+  const fallback = ["spend", "results", "cpr", "ctr", "clicks", "impr", "cpc", "cpm"];
+  const headline: string[] = [];
+  for (const k of [...chosen, ...fallback]) {
+    if (headline.length === 4) break;
+    if (!headline.includes(k) && shown.some((d) => d.key === k)) headline.push(k);
+  }
+  const big = headline.map((k) => shown.find((d) => d.key === k)!);
   const rest = shown.filter((d) => !headline.includes(d.key));
 
   return (
     <section className="stack" style={{ gap: 14 }} aria-label="Key metrics">
-      <div className="kpis kpis-4">
+      {showHeadline && <div className="kpis kpis-4">
         {big.map((d) => {
           const v = d.value(cur);
           const p = d.value(prev);
@@ -96,8 +117,8 @@ export function Kpis({ cur, prev, days, currency }: { cur: Metrics; prev: Metric
             </div>
           );
         })}
-      </div>
-      <div className="metric-strip card">
+      </div>}
+      {showStrip && rest.length > 0 && <div className="metric-strip card">
         {rest.map((d) => {
           const v = d.value(cur);
           return (
@@ -108,7 +129,7 @@ export function Kpis({ cur, prev, days, currency }: { cur: Metrics; prev: Metric
             </div>
           );
         })}
-      </div>
+      </div>}
     </section>
   );
 }

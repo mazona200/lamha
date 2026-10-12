@@ -31,6 +31,8 @@ export const orgs = pgTable("orgs", {
   brandColor: text("brand_color"),
   // "dark" (futuristic default), "light", or "auto" (follow the device).
   theme: text("theme").$type<"dark" | "light" | "auto">().notNull().default("auto"),
+  // Dashboard layout chosen under "Customize" (see lib/layout.ts); null = defaults.
+  layout: jsonb("layout").$type<import("../layout").Layout>(),
   logo: text("logo"),
   lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -45,6 +47,8 @@ export const clients = pgTable(
     slug: text("slug").notNull(),
     // Comma-separated words used to auto-match new ad accounts to this client.
     matchKeywords: text("match_keywords").notNull().default(""),
+    // What a "result" means for this client: every conversion, or one kind.
+    resultType: text("result_type").$type<"all" | "leads" | "purchases" | "messages">().notNull().default("all"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("clients_org_slug").on(t.orgId, t.slug)],

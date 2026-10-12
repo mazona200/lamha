@@ -5,6 +5,7 @@ import { Modal, Tabs } from "@/components/Tabs";
 import { requireAdmin } from "@/lib/auth";
 import { adAccounts, clients, getDb, users } from "@/lib/db";
 import { SOURCE_COLOR, SOURCE_LABEL, SOURCE_ORDER, SourceChip } from "@/lib/sources";
+import { RESULT_TYPES } from "@/lib/layout";
 import { assignAccount, createClient, createLogin, deleteClient, deleteLogin, resetPassword, updateClient } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -136,6 +137,12 @@ export default async function Team() {
                     <label className="field">
                       <span>Other names in their ad accounts <span className="hint">(comma-separated)</span></span>
                       <input name="keywords" defaultValue={c.matchKeywords} />
+                    </label>
+                    <label className="field">
+                      <span>A “result” for this client is <span className="hint">(drives cost per result)</span></span>
+                      <select name="resultType" defaultValue={c.resultType}>
+                        {RESULT_TYPES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+                      </select>
                     </label>
                     <div>
                       <button className="btn" type="submit">Save</button>

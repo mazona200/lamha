@@ -11,6 +11,7 @@ type Props = {
   cur: Totals;
   prev: Totals;
   currency: string;
+  initialMode?: "spend" | "results" | "cpr" | "roas" | "ctr";
 };
 
 type Mode = "spend" | "results" | "cpr" | "roas" | "ctr";
@@ -36,12 +37,12 @@ function topRounded(x: number, y: number, w: number, h: number, r: number) {
   return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
 }
 
-export function PerformanceChart({ days, bySource, cur, prev, currency }: Props) {
+export function PerformanceChart({ days, bySource, cur, prev, currency, initialMode = "spend" }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(720);
   const [active, setActive] = useState<number | null>(null);
   const hasRevenue = cur.revenue.some((v) => v > 0);
-  const [mode, setMode] = useState<Mode>("spend");
+  const [mode, setMode] = useState<Mode>(initialMode === "roas" && !hasRevenue ? "spend" : initialMode);
 
   useEffect(() => {
     const el = wrap.current;
