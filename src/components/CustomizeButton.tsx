@@ -39,6 +39,8 @@ export function CustomizeButton({
       subtitle={admin ? "Arrange your own view, or set the defaults your team and clients see." : "Arrange the dashboard the way you like it."}
     >
       <CustomizePanel
+        // Remount with fresh state whenever the saved layouts change (save/reset).
+        key={JSON.stringify([view.draft, view.personal, clientView?.draft, client?.layout ?? null, workspaceLayout ?? null, design.mine])}
         draft={view.draft}
         allowed={view.allowed}
         personal={view.personal}

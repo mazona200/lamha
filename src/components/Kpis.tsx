@@ -85,17 +85,13 @@ export function Kpis({
     { key: "cpm", label: "CPM", value: (m) => safeDiv(m.spend, m.impressions) * 1000, fmt: (n) => money(n, currency), lowerIsBetter: true },
   ];
 
-  const shown = defs.filter((d) => !d.optional || d.optional(cur) || d.optional(prev));
-  // The workspace's four headline metrics get full cards; a chosen metric this
-  // data doesn't track (e.g. ROAS with no revenue) is swapped for the next one.
-  const fallback = ["spend", "results", "cpr", "ctr", "clicks", "impr", "cpc", "cpm"];
-  const headline: string[] = [];
-  for (const k of [...chosen, ...fallback]) {
-    if (headline.length === 4) break;
-    if (!headline.includes(k) && shown.some((d) => d.key === k)) headline.push(k);
-  }
-  const big = headline.map((k) => shown.find((d) => d.key === k)!);
-  const rest = shown.filter((d) => !headline.includes(d.key));
+  const tracked = (d: Def) => !d.optional || Boolean(d.optional(cur) || d.optional(prev));
+  // The four chosen headline metrics always get the big cards — exactly as
+  // picked. One this data doesn't track shows "Not tracked" instead of being
+  // silently replaced.
+  const headline = [...new Set(chosen)].filter((k) => defs.some((d) => d.key === k)).slice(0, 4);
+  const big = headline.map((k) => defs.find((d) => d.key === k)!);
+  const rest = defs.filter((d) => tracked(d) && !headline.includes(d.key));
 
   return (
     <section className="stack" style={{ gap: 14 }} aria-label="Key metrics">
@@ -103,6 +99,19 @@ export function Kpis({
         {big.map((d) => {
           const v = d.value(cur);
           const p = d.value(prev);
+          if (!tracked(d)) {
+            return (
+              <div key={d.key} className="kpi">
+                <div className="top">
+                  <span className="label">{d.label}</span>
+                </div>
+                <div className="value num subtle">–</div>
+                <div className="foot">
+                  <span className="prev">Not tracked here</span>
+                </div>
+              </div>
+            );
+          }
           return (
             <div key={d.key} className={`kpi${d.primary ? " primary" : ""}`}>
               <div className="top">

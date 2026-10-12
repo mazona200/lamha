@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import type { Result } from "@/app/app/actions";
+import { useClosingAction } from "./Tabs";
 import { CHART_MODES, DEFAULT_LAYOUT, METRICS, PRESETS, SECTIONS, type Layout, type PersonalLayout, type SectionKey } from "@/lib/layout";
 
 type Action = (prev: Result | null, fd: FormData) => Promise<Result>;
@@ -123,6 +124,7 @@ function ViewEditor({
   resetLabel,
   showReset,
   hidden = {},
+  omit = [],
 }: {
   draft: PersonalLayout;
   allowed: SectionKey[];
@@ -134,9 +136,11 @@ function ViewEditor({
   resetLabel: string;
   showReset: boolean;
   hidden?: Record<string, string>;
+  // Sections that don't apply here (e.g. "Clients table" on a client's page).
+  omit?: SectionKey[];
 }) {
-  const [state, act, pending] = useActionState(save, null);
-  const [resetState, resetAct, resetting] = useActionState(reset, null);
+  const [state, act, pending] = useActionState(useClosingAction(save), null);
+  const [resetState, resetAct, resetting] = useActionState(useClosingAction(reset), null);
   const [v, setV] = useState<PersonalLayout>(draft);
   const can = new Set(allowed);
   const msg = resetState ?? state;
@@ -156,11 +160,24 @@ function ViewEditor({
           </div>
           <ol className="section-list">
             {v.order.map((k, i) => {
+              if (omit.includes(k)) return null;
               const s = sectionInfo(k);
               const locked = !can.has(k);
+              const shown = v.order.filter((x) => !omit.includes(x));
+              const vi = shown.indexOf(k);
+              // Swap with the neighbouring *visible* row, skipping omitted ones.
+              const onMove = (d: -1 | 1) => {
+                const target = shown[vi + d];
+                if (!target) return;
+                const order = [...v.order];
+                const a = order.indexOf(k);
+                const b = order.indexOf(target);
+                [order[a], order[b]] = [order[b], order[a]];
+                setV({ ...v, order });
+              };
               return (
                 <li key={k} style={locked ? { opacity: 0.55 } : undefined}>
-                  <Movers i={i} n={v.order.length} name={s.label} onMove={(d) => setV({ ...v, order: move(v.order, i, d) })} />
+                  <Movers i={vi} n={shown.length} name={s.label} onMove={onMove} />
                   <span className="what">
                     <b>{s.label}</b>
                     <span className="small subtle">{locked ? lockedHint : s.hint}</span>
@@ -195,7 +212,7 @@ function ViewEditor({
 }
 
 function WorkspaceDefault({ initial, save }: { initial: Layout; save: Action }) {
-  const [state, act, pending] = useActionState(save, null);
+  const [state, act, pending] = useActionState(useClosingAction(save), null);
   const [v, setV] = useState<Layout>(initial);
   const toggle = (who: "team" | "clients", k: SectionKey, on: boolean) => {
     const set = new Set(v[who]);
@@ -293,6 +310,7 @@ export function CustomizePanel({
       reset={resetPersonal}
       resetLabel="Reset to the default"
       showReset={personal}
+      omit={isClient ? ["clients"] : []}
     />
   );
   const admin = Boolean(workspace && saveWorkspace);
@@ -327,6 +345,7 @@ export function CustomizePanel({
             resetLabel="Use the workspace default for this client"
             showReset={client.custom}
             hidden={{ clientId: String(client.id) }}
+            omit={["clients"]}
           />
         </div>
       )}

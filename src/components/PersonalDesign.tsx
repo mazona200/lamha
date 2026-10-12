@@ -4,6 +4,7 @@ import { useActionState, useEffect, useMemo, useState } from "react";
 import type { Result } from "@/app/app/actions";
 import { ACCENT_PRESETS, brandTokens, isHex, themeClass, type Theme } from "@/lib/branding";
 import { MiniPreview, PreviewDashboard } from "./DesignPicker";
+import { useClosingAction } from "./Tabs";
 
 const DEFAULT_ACCENT = "#5b4bf0";
 const THEME_LABEL: Record<Theme, string> = { dark: "Aurora (dark)", light: "Daylight", auto: "Match device" };
@@ -22,7 +23,7 @@ export function PersonalDesign({
   logo: string | null;
   action: (prev: Result | null, fd: FormData) => Promise<Result>;
 }) {
-  const [state, formAction, pending] = useActionState(action, null);
+  const [state, formAction, pending] = useActionState(useClosingAction(action), null);
   const [theme, setTheme] = useState<Theme | null>(initial.theme);
   const [color, setColor] = useState<string | null>(initial.color);
   const [custom, setCustom] = useState(initial.color ?? "");
