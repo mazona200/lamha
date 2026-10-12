@@ -29,6 +29,8 @@ export const orgs = pgTable("orgs", {
   plan: text("plan").$type<"beta">().notNull().default("beta"),
   // White-label: accent colour (#rrggbb) and a small logo stored as a data URL.
   brandColor: text("brand_color"),
+  // Font, corners, density, effects, background, numbers, sidebar (lib/branding.ts).
+  style: jsonb("style").$type<Partial<import("../branding").DesignStyle>>(),
   // "dark" (futuristic default), "light", or "auto" (follow the device).
   theme: text("theme").$type<"dark" | "light" | "auto">().notNull().default("auto"),
   // Dashboard layout chosen under "Customize" (see lib/layout.ts); null = defaults.
@@ -175,7 +177,7 @@ export const users = pgTable("users", {
   // This person's own dashboard layout (lib/layout.ts PersonalLayout); null = workspace default.
   layout: jsonb("layout").$type<import("../layout").PersonalLayout>(),
   // This person's own look; any field left null follows the workspace design.
-  design: jsonb("design").$type<{ theme: "dark" | "light" | "auto" | null; color: string | null }>(),
+  design: jsonb("design").$type<{ theme: "dark" | "light" | "auto" | null; color: string | null; style?: Partial<import("../branding").DesignStyle> }>(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

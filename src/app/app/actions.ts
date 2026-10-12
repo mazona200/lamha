@@ -7,7 +7,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getOrg, requireAdmin, requireSession } from "@/lib/auth";
-import { isHex, LOGO_MAX_BYTES, LOGO_TYPES, THEMES, type Theme } from "@/lib/branding";
+import { isHex, LOGO_MAX_BYTES, LOGO_TYPES, sanitizeStyle, STYLE_KEYS, THEMES, type Theme } from "@/lib/branding";
 import { CURRENCIES, TIMEZONES } from "@/lib/config";
 import { removeConnection } from "@/lib/connections";
 import { hashPassword, randomPassword, verifyPassword } from "@/lib/crypto";
@@ -21,6 +21,16 @@ import { reconvertOrg, runOrgSync } from "@/lib/sync";
 export type Result = { ok: boolean; message: string; email?: string; password?: string; details?: string[] };
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+
+// Style fields arrive as style.<key>; empty means "use the default".
+function styleFrom(fd: FormData) {
+  const raw: Record<string, string> = {};
+  for (const k of STYLE_KEYS) {
+    const v = str(fd, `style.${k}`);
+    if (v) raw[k] = v;
+  }
+  return sanitizeStyle(raw);
+}
 
 // ---------- connections & sync ----------
 
@@ -171,7 +181,8 @@ export async function saveDesign(_: Result | null, fd: FormData): Promise<Result
   const theme = str(fd, "theme") as Theme;
   if (color && !isHex(color)) return { ok: false, message: "Colour must look like #5b4bf0." };
   if (!(THEMES as readonly string[]).includes(theme)) return { ok: false, message: "Pick a theme." };
-  const patch: { brandColor: string | null; theme: Theme; logo?: string | null } = { brandColor: color || null, theme };
+  const style = styleFrom(fd);
+  const patch: { brandColor: string | null; theme: Theme; style: typeof style; logo?: string | null } = { brandColor: color || null, theme, style };
   const file = fd.get("logo");
   if (fd.get("removeLogo") === "on") patch.logo = null;
   else if (file instanceof File && file.size) {
@@ -259,7 +270,8 @@ export async function savePersonalDesign(_: Result | null, fd: FormData): Promis
   const color = str(fd, "color").toLowerCase();
   if (theme && !(THEMES as readonly string[]).includes(theme)) return { ok: false, message: "Pick a theme." };
   if (color && !isHex(color)) return { ok: false, message: "Colour must look like #5b4bf0." };
-  const design = theme || color ? { theme: (theme || null) as Theme | null, color: color || null } : null;
+  const style = styleFrom(fd);
+  const design = theme || color || Object.keys(style).length ? { theme: (theme || null) as Theme | null, color: color || null, style } : null;
   await getDb().update(users).set({ design }).where(eq(users.id, s.userId));
   revalidatePath("/app", "layout");
   return { ok: true, message: design ? "Saved — this is your design. Nobody else’s changes." : "Back to the agency’s design." };

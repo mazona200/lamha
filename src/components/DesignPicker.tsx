@@ -2,7 +2,8 @@
 
 import { useActionState, useEffect, useMemo, useState } from "react";
 import type { Result } from "@/app/app/actions";
-import { ACCENT_PRESETS, brandTokens, isHex, themeClass, type Theme } from "@/lib/branding";
+import { ACCENT_PRESETS, brandTokens, isHex, resolveStyle, styleClasses, themeClass, type DesignStyle, type Theme } from "@/lib/branding";
+import { StyleOptions } from "./StyleOptions";
 
 const THEME_OPTIONS: { key: Theme; label: string; hint: string }[] = [
   { key: "dark", label: "Aurora (dark)", hint: "Futuristic glow" },
@@ -20,7 +21,7 @@ export function DesignPicker({
   next,
 }: {
   action: (prev: Result | null, fd: FormData) => Promise<Result>;
-  initial: { theme: Theme; color: string | null; logo: string | null };
+  initial: { theme: Theme; color: string | null; logo: string | null; style?: Partial<DesignStyle> | null };
   workspace: string;
   submitLabel: string;
   next?: string;
@@ -29,6 +30,7 @@ export function DesignPicker({
   const [theme, setTheme] = useState<Theme>(initial.theme);
   const [color, setColor] = useState(initial.color ?? ACCENT_PRESETS[0].hex);
   const [logo, setLogo] = useState<string | null>(initial.logo);
+  const [style, setStyle] = useState<Partial<DesignStyle>>(resolveStyle(initial.style));
   const [removeLogo, setRemoveLogo] = useState(false);
   const [deviceDark, setDeviceDark] = useState(true);
 
@@ -50,6 +52,8 @@ export function DesignPicker({
     "--accent-text": t.text,
     "--accent-soft": t.soft,
     "--glow-1": t.glow,
+    "--brand": valid ? color : ACCENT_PRESETS[0].hex,
+    "--brand-ink": tokens.light.ink,
   } as React.CSSProperties;
 
   const onLogo = (file: File | undefined) => {
@@ -112,6 +116,11 @@ export function DesignPicker({
         </div>
 
         <div className="stack">
+          <h3>Style</h3>
+          <StyleOptions value={style} onChange={setStyle} />
+        </div>
+
+        <div className="stack">
           <h3>Logo <span className="subtle small" style={{ fontWeight: 400 }}>(optional)</span></h3>
           <label className="field">
             <span>PNG, JPG, WebP or SVG under 300 KB. A wide logo works best.</span>
@@ -133,7 +142,7 @@ export function DesignPicker({
 
       <div className="stack" style={{ position: "sticky", top: 24 }}>
         <span className="small subtle">Live preview</span>
-        <div className={`preview-frame backdrop ${previewDark ? "theme-dark" : "theme-light"}`} style={{ ...previewStyle, background: undefined }}>
+        <div className={`preview-frame backdrop ${previewDark ? "theme-dark" : "theme-light"} ${styleClasses(resolveStyle(style))}`} style={{ ...previewStyle, background: undefined }}>
           <PreviewDashboard workspace={workspace} logo={logo} />
         </div>
       </div>
@@ -158,7 +167,7 @@ export function PreviewDashboard({ workspace, logo }: { workspace: string; logo:
   const bars = [38, 52, 45, 61, 57, 72, 66, 80, 74, 88];
   return (
     <div style={{ display: "grid", gridTemplateColumns: "120px 1fr", minHeight: 300 }}>
-      <div style={{ borderRight: "1px solid var(--border)", padding: 12, display: "grid", alignContent: "start", gap: 6, background: "var(--surface)" }}>
+      <div className="sidebar">
         {logo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={logo} alt="" className="brand-logo on-light" style={{ maxWidth: 96, maxHeight: 26 }} />

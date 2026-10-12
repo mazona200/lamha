@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AppShell, type NavGroup } from "@/components/AppShell";
 import { getOrg, requireSession } from "@/lib/auth";
-import { brandCss, themeClass } from "@/lib/branding";
+import { brandCss, resolveStyle, styleClasses, themeClass } from "@/lib/branding";
 import { BRAND } from "@/lib/config";
 import { clients, connections, getDb, users } from "@/lib/db";
 import { SESSION_COOKIE } from "@/lib/session";
@@ -22,6 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // A person's own design wins; anything they haven't set follows the agency.
   const theme = me?.design?.theme ?? org.theme;
   const color = me?.design?.color ?? org.brandColor;
+  const style = resolveStyle(org.style, me?.design?.style);
 
   let groups: NavGroup[];
   if (session.role === "client") {
@@ -62,7 +63,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <AppShell brand={BRAND.name} workspace={org.name} logo={org.logo} theme={themeClass(theme)} user={{ name: session.name, email: me?.email ?? "" }} groups={groups} logout={logout}>
+    <AppShell brand={BRAND.name} workspace={org.name} logo={org.logo} theme={`${themeClass(theme)} ${styleClasses(style)}`} user={{ name: session.name, email: me?.email ?? "" }} groups={groups} logout={logout}>
       {/* Agency brand colour; generated from a validated hex only. */}
       {color && <style dangerouslySetInnerHTML={{ __html: brandCss(color) }} />}
       {children}

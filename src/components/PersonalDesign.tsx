@@ -2,7 +2,8 @@
 
 import { useActionState, useEffect, useMemo, useState } from "react";
 import type { Result } from "@/app/app/actions";
-import { ACCENT_PRESETS, brandTokens, isHex, themeClass, type Theme } from "@/lib/branding";
+import { ACCENT_PRESETS, brandTokens, isHex, resolveStyle, styleClasses, themeClass, type DesignStyle, type Theme } from "@/lib/branding";
+import { StyleOptions } from "./StyleOptions";
 import { MiniPreview, PreviewDashboard } from "./DesignPicker";
 import { useClosingAction } from "./Tabs";
 
@@ -17,8 +18,8 @@ export function PersonalDesign({
   logo,
   action,
 }: {
-  initial: { theme: Theme | null; color: string | null };
-  agency: { theme: Theme; color: string | null };
+  initial: { theme: Theme | null; color: string | null; style?: Partial<DesignStyle> | null };
+  agency: { theme: Theme; color: string | null; style?: Partial<DesignStyle> | null };
   workspace: string;
   logo: string | null;
   action: (prev: Result | null, fd: FormData) => Promise<Result>;
@@ -27,6 +28,8 @@ export function PersonalDesign({
   const [theme, setTheme] = useState<Theme | null>(initial.theme);
   const [color, setColor] = useState<string | null>(initial.color);
   const [custom, setCustom] = useState(initial.color ?? "");
+  const [style, setStyle] = useState<Partial<DesignStyle>>(initial.style ?? {});
+  const agencyStyle = resolveStyle(agency.style);
   const [deviceDark, setDeviceDark] = useState(true);
 
   useEffect(() => {
@@ -42,7 +45,7 @@ export function PersonalDesign({
   const tokens = useMemo(() => brandTokens(isHex(effColor) ? effColor : DEFAULT_ACCENT)!, [effColor]);
   const dark = effTheme === "dark" || (effTheme === "auto" && deviceDark);
   const t = dark ? tokens.dark : tokens.light;
-  const previewStyle = { "--accent": t.fill, "--accent-ink": t.ink, "--accent-text": t.text, "--accent-soft": t.soft, "--glow-1": t.glow } as React.CSSProperties;
+  const previewStyle = { "--accent": t.fill, "--accent-ink": t.ink, "--accent-text": t.text, "--accent-soft": t.soft, "--glow-1": t.glow, "--brand": isHex(effColor) ? effColor : DEFAULT_ACCENT, "--brand-ink": tokens.light.ink } as React.CSSProperties;
   const agencyAccent = agency.color ?? DEFAULT_ACCENT;
 
   const themeOptions: { key: Theme | null; label: string; hint: string }[] = [
@@ -101,9 +104,14 @@ export function PersonalDesign({
           <span className="small subtle">The “A” swatch is your agency’s colour.</span>
         </div>
 
+        <div className="stack">
+          <h3>Style</h3>
+          <StyleOptions value={style} onChange={setStyle} inherit={agencyStyle} />
+        </div>
+
         {state && <div className={`notice ${state.ok ? "ok" : "err"}`} role="status">{state.message}</div>}
         <div className="row" style={{ justifyContent: "space-between" }}>
-          <button type="button" className="btn ghost" onClick={() => { setTheme(null); setColor(null); }}>
+          <button type="button" className="btn ghost" onClick={() => { setTheme(null); setColor(null); setStyle({}); }}>
             Back to agency default
           </button>
           <button className="btn" type="submit">{pending ? "Saving…" : "Save my design"}</button>
@@ -112,7 +120,7 @@ export function PersonalDesign({
 
       <div className="stack" style={{ position: "sticky", top: 0 }}>
         <span className="small subtle">Live preview</span>
-        <div className={`preview-frame backdrop ${themeClass(dark ? "dark" : "light")}`} style={previewStyle}>
+        <div className={`preview-frame backdrop ${themeClass(dark ? "dark" : "light")} ${styleClasses(resolveStyle(agency.style, style))}`} style={previewStyle}>
           <PreviewDashboard workspace={workspace} logo={logo} />
         </div>
       </div>

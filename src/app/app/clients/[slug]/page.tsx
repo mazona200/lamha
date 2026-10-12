@@ -30,7 +30,7 @@ export default async function ClientPage({
 
   const sp = await searchParams;
   const [me] = await db.select({ layout: users.layout, design: users.design }).from(users).where(eq(users.id, session.userId));
-  const design = { agencyTheme: org.theme, agencyColor: org.brandColor, logo: org.logo, workspace: org.name, mine: me?.design ?? null };
+  const design = { agencyTheme: org.theme, agencyColor: org.brandColor, agencyStyle: org.style ?? null, logo: org.logo, workspace: org.name, mine: me?.design ?? null };
   const view = resolveView(org.layout, me?.layout, session.role, client.layout);
   const range = parseRange(sp, org.timezone, view.range);
   const filter = { ...parseFilter(sp, org.id), clientIds: [client.id] };

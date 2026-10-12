@@ -27,11 +27,11 @@ export default async function Settings() {
         <div className="card-head">
           <div>
             <h2>Design</h2>
-            <div className="sub">Theme, colour and logo — your team and every client login see this.</div>
+            <div className="sub">Theme, colour, logo and style — your team and every client login see this unless they pick their own.</div>
           </div>
         </div>
         <div className="card-body">
-          <DesignPicker action={saveDesign} initial={{ theme: org.theme, color: org.brandColor, logo: org.logo }} workspace={org.name} submitLabel="Save design" />
+          <DesignPicker action={saveDesign} initial={{ theme: org.theme, color: org.brandColor, logo: org.logo, style: org.style }} workspace={org.name} submitLabel="Save design" />
         </div>
       </section>
 

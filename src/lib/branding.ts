@@ -53,7 +53,10 @@ export function brandCss(color: string | null | undefined) {
   if (!t) return "";
   const block = (v: typeof t.light) =>
     `--accent:${v.fill};--accent-ink:${v.ink};--accent-text:${v.text};--accent-soft:${v.soft};--glow-1:${v.glow};`;
-  return `:root,.theme-light{${block(t.light)}}
+  // The exact brand colour (not lightened for dark mode), for brand surfaces like the sidebar.
+  const brand = `--brand:${color};--brand-ink:${t.light.ink};`;
+  return `:root,.theme-light,.theme-dark{${brand}}
+:root,.theme-light{${block(t.light)}}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){${block(t.dark)}}}
 .theme-dark{${block(t.dark)}}`;
 }
@@ -76,3 +79,45 @@ export const ACCENT_PRESETS = [
 
 export const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"];
 export const LOGO_MAX_BYTES = 300_000;
+
+// ---------- style (beyond colour) ----------
+// Each option maps to a class on the app shell (see globals.css).
+export const STYLE_OPTIONS = {
+  font: { label: "Font", choices: [["geist", "Geist"], ["inter", "Inter"], ["grotesk", "Space Grotesk"], ["plex", "IBM Plex Sans"]] },
+  radius: { label: "Corners", choices: [["sharp", "Sharp"], ["rounded", "Rounded"], ["round", "Extra round"]] },
+  density: { label: "Density", choices: [["comfortable", "Comfortable"], ["compact", "Compact"]] },
+  effects: { label: "Effects", choices: [["glow", "Glow & glass"], ["subtle", "Subtle"], ["flat", "Flat"]] },
+  background: { label: "Background", choices: [["grid", "Aurora + grid"], ["aurora", "Aurora"], ["plain", "Plain"]] },
+  numbers: { label: "Numbers", choices: [["mono", "Monospace"], ["sans", "Same as text"]] },
+  sidebar: { label: "Sidebar", choices: [["glass", "Glass"], ["solid", "Solid"], ["brand", "Brand colour"]] },
+} as const;
+export type StyleKey = keyof typeof STYLE_OPTIONS;
+export type DesignStyle = { [K in StyleKey]: (typeof STYLE_OPTIONS)[K]["choices"][number][0] };
+export const STYLE_KEYS = Object.keys(STYLE_OPTIONS) as StyleKey[];
+
+export const DEFAULT_STYLE: DesignStyle = {
+  font: "geist",
+  radius: "rounded",
+  density: "comfortable",
+  effects: "glow",
+  background: "grid",
+  numbers: "mono",
+  sidebar: "glass",
+};
+
+const validChoice = (k: StyleKey, v: unknown) => (STYLE_OPTIONS[k].choices as readonly (readonly [string, string])[]).some(([c]) => c === v);
+
+// Keeps only known keys with known values (others dropped → fall through to defaults).
+export function sanitizeStyle(raw: unknown): Partial<DesignStyle> {
+  const out: Partial<Record<StyleKey, string>> = {};
+  if (raw && typeof raw === "object") for (const k of STYLE_KEYS) if (validChoice(k, (raw as Record<string, unknown>)[k])) out[k] = (raw as Record<string, string>)[k];
+  return out as Partial<DesignStyle>;
+}
+
+export function resolveStyle(...layers: unknown[]): DesignStyle {
+  return Object.assign({}, DEFAULT_STYLE, ...layers.map(sanitizeStyle));
+}
+
+export function styleClasses(s: DesignStyle) {
+  return STYLE_KEYS.map((k) => `${k}-${s[k]}`).join(" ");
+}

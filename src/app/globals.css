@@ -115,6 +115,8 @@
 }
 
 :root {
+  --brand: #5b4bf0;
+  --brand-ink: #ffffff;
   --radius: 16px;
   --radius-sm: 10px;
   --sidebar-w: 256px;
@@ -624,3 +626,77 @@ dialog.modal { max-height: min(88vh, 900px); overflow-y: auto; }
 .swatch.agency span { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
 dialog.modal .grid-2 { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
 @media (max-width: 760px) { dialog.modal .grid-2 { grid-template-columns: minmax(0, 1fr); } }
+
+/* ============ style options (lib/branding.ts STYLE_OPTIONS) ============ */
+.font-inter { font-family: var(--ff-inter), system-ui, sans-serif; }
+.font-grotesk { font-family: var(--ff-grotesk), system-ui, sans-serif; }
+.font-plex { font-family: var(--ff-plex), system-ui, sans-serif; }
+
+.radius-sharp { --radius: 6px; --radius-sm: 4px; }
+.radius-round { --radius: 26px; --radius-sm: 14px; }
+
+.density-compact main.page { gap: 14px; padding-top: 22px; }
+.density-compact .card-head { padding: 12px 16px; }
+.density-compact .card-body, .density-compact .card-pad { padding: 14px 16px; }
+.density-compact th, .density-compact td { padding: 7px 12px; }
+.density-compact .kpi { padding: 12px 14px 10px; gap: 5px; }
+.density-compact .kpis-4 .kpi .value { font-size: 24px; }
+.density-compact .kpis-4 .kpi.primary .value { font-size: 26px; }
+.density-compact .metric { padding: 9px 12px; }
+.density-compact .insight { padding: 11px 14px; }
+.density-compact .kpis, .density-compact .insights, .density-compact .grid-main, .density-compact .side-stack { gap: 12px; }
+
+.effects-subtle { --glow-1: transparent; --glow-2: transparent; }
+.effects-subtle .btn, .effects-subtle .brand-mark { box-shadow: none; }
+.effects-subtle .nav-link[aria-current="page"]::before, .effects-subtle .badge::before,
+.effects-subtle .insight.good::after, .effects-subtle .insight.bad::after, .effects-subtle .switch[aria-checked="true"] { box-shadow: none; }
+.effects-flat { --glow-1: transparent; --glow-2: transparent; --surface: var(--surface-solid); }
+.effects-flat .card, .effects-flat .kpi, .effects-flat .insight, .effects-flat .sidebar, .effects-flat .pop-btn, .effects-flat .chip-toggle, .effects-flat .mobile-bar {
+  backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none;
+}
+.effects-flat .btn { background: var(--accent); box-shadow: none; }
+.effects-flat .btn.secondary, .effects-flat .btn.ghost, .effects-flat .btn.danger { background: transparent; }
+.effects-flat .btn:hover { transform: none; }
+.effects-flat .brand-mark { background: var(--accent); box-shadow: none; }
+.effects-flat .kpi.primary { background: var(--surface); }
+.effects-flat .nav-link[aria-current="page"]::before, .effects-flat .badge::before, .effects-flat .insight.good::after,
+.effects-flat .insight.bad::after, .effects-flat .switch[aria-checked="true"], .effects-flat .shot { box-shadow: none; }
+.effects-flat a.card:hover { transform: none; box-shadow: none; }
+.effects-flat .gradient-text { background: none; color: var(--accent-text); }
+
+.background-aurora::before { display: none; }
+.background-plain { background: var(--bg); }
+.background-plain::before { display: none; }
+
+.numbers-sans .kpi .value, .numbers-sans .funnel-step b, .numbers-sans .metric .value { font-family: inherit; letter-spacing: -0.03em; }
+
+.sidebar-solid .sidebar { background: var(--surface-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* Brand-coloured sidebar: every colour inside is derived from the accent and
+   its readable ink, so it works for light and dark brand colours alike. */
+.sidebar-brand .sidebar {
+  background: var(--brand); backdrop-filter: none; -webkit-backdrop-filter: none; border-right-color: transparent;
+  --text: var(--brand-ink);
+  --text-2: color-mix(in oklab, var(--brand-ink) 82%, transparent);
+  --text-3: color-mix(in oklab, var(--brand-ink) 62%, transparent);
+  --border: color-mix(in oklab, var(--brand-ink) 16%, transparent);
+  --surface-2: color-mix(in oklab, var(--brand-ink) 10%, transparent);
+  --surface-3: color-mix(in oklab, var(--brand-ink) 18%, transparent);
+  --accent-text: var(--brand-ink);
+  color: var(--brand-ink);
+}
+.sidebar-brand .sidebar .nav-link[aria-current="page"] { background: color-mix(in oklab, var(--brand-ink) 16%, transparent); }
+.sidebar-brand .sidebar .nav-link[aria-current="page"]::before { background: var(--brand-ink); box-shadow: none; }
+.sidebar-brand .sidebar .brand-mark { background: var(--brand-ink); color: var(--brand); box-shadow: none; }
+.sidebar-brand .sidebar .avatar { background: color-mix(in oklab, var(--brand-ink) 18%, transparent); }
+.sidebar-brand .mobile-bar { background: var(--brand); color: var(--brand-ink); }
+.sidebar-brand .brand-logo.on-light { background: #fff; padding: 4px 8px; border-radius: 8px; }
+.style-options { display: grid; gap: 10px; }
+.style-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: center; }
+.style-label { font-size: 12.5px; color: var(--text-2); font-weight: 500; }
+.seg-group { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg-group button { all: unset; cursor: pointer; padding: 6px 11px; border-radius: 8px; font-size: 12.5px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); transition: all 0.12s; }
+.seg-group button:hover { color: var(--text); border-color: var(--border-strong); }
+.seg-group button[aria-pressed="true"] { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+.seg-group button:focus-visible { outline: 2px solid var(--focus); }
+@media (max-width: 560px) { .style-row { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+.preview-frame .sidebar { position: static; height: auto; padding: 12px; gap: 6px; border-right: 1px solid var(--border); }

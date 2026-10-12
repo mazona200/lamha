@@ -25,7 +25,7 @@ export default async function Welcome() {
       <section className="card card-pad">
         <DesignPicker
           action={saveDesign}
-          initial={{ theme: org.theme === "auto" ? "dark" : org.theme, color: org.brandColor, logo: org.logo }}
+          initial={{ theme: org.theme === "auto" ? "dark" : org.theme, color: org.brandColor, logo: org.logo, style: org.style }}
           workspace={org.name}
           submitLabel="Save and open my dashboard"
           next="/app"

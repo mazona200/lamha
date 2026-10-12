@@ -25,13 +25,13 @@ export default async function AccountPage() {
         <div className="card-head">
           <div>
             <h2>Appearance</h2>
-            <div className="sub">Your own theme and colour. Pick “Agency default” to follow {org.name}’s design.</div>
+            <div className="sub">Your own theme, colour and style. Anything left on “Default” follows {org.name}’s design.</div>
           </div>
         </div>
         <div className="card-body">
           <PersonalDesign
             initial={me?.design ?? { theme: null, color: null }}
-            agency={{ theme: org.theme, color: org.brandColor }}
+            agency={{ theme: org.theme, color: org.brandColor, style: org.style }}
             workspace={org.name}
             logo={org.logo}
             action={savePersonalDesign}
