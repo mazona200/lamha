@@ -63,7 +63,7 @@ export function DesignPicker({
   };
 
   return (
-    <form action={formAction} className="grid-2" style={{ alignItems: "start" }} encType="multipart/form-data">
+    <form action={formAction} className="grid-2" style={{ alignItems: "start" }}>
       <input type="hidden" name="theme" value={theme} />
       <input type="hidden" name="brandColor" value={valid ? color : ""} />
       {next && <input type="hidden" name="next" value={next} />}

@@ -10,13 +10,11 @@ export function ActionForm({
   children,
   className = "row",
   resetOnSuccess = false,
-  encType,
 }: {
   action: (prev: Result | null, fd: FormData) => Promise<Result>;
   children: React.ReactNode;
   className?: string;
   resetOnSuccess?: boolean;
-  encType?: "multipart/form-data";
 }) {
   const [state, formAction, pending] = useActionState(action, null);
   const form = useRef<HTMLFormElement>(null);
@@ -25,7 +23,7 @@ export function ActionForm({
   }, [state, resetOnSuccess]);
 
   return (
-    <form ref={form} action={formAction} className="stack" style={{ gap: 10 }} encType={encType}>
+    <form ref={form} action={formAction} className="stack" style={{ gap: 10 }}>
       <fieldset disabled={pending} className={className} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }} aria-busy={pending}>
         {children}
       </fieldset>

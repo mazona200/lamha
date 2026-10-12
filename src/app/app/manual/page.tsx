@@ -135,7 +135,7 @@ export default async function ManualData() {
               <p className="small muted">
                 Columns: <code className="copy">{CSV_COLUMNS.join(", ")}</code>. Only <b>date</b>, <b>client</b> and <b>channel</b> are required. Use <b>end_date</b> to spread a row over several days. Dates are YYYY-MM-DD.
               </p>
-              <ActionForm action={importManualCsv} className="row" encType="multipart/form-data" resetOnSuccess>
+              <ActionForm action={importManualCsv} className="row" resetOnSuccess>
                 <input type="file" name="file" accept=".csv,text/csv" required style={{ flex: 1 }} />
                 <button className="btn" type="submit">Import</button>
               </ActionForm>
