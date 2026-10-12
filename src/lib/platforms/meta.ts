@@ -1,4 +1,4 @@
-import { AuthError, fetchJson, num, type Connector, type DailyRow } from "./types";
+import { AuthError, env, fetchJson, num, type Connector, type DailyRow, type Secrets } from "./types";
 
 const VERSION = process.env.META_API_VERSION ?? "v26.0";
 const BASE = `https://graph.facebook.com/${VERSION}`;
@@ -42,18 +42,47 @@ async function graphGet(url: string) {
   }
 }
 
+async function exchangeToken(params: Record<string, string>) {
+  return fetchJson<{ access_token: string; expires_in?: number }>(
+    `${BASE}/oauth/access_token?${new URLSearchParams({ client_id: env("META_APP_ID"), client_secret: env("META_APP_SECRET"), ...params })}`,
+  );
+}
+
 export const meta: Connector = {
   platform: "meta",
   label: "Meta (Facebook & Instagram)",
-  setupFields: [
-    {
-      key: "accessToken",
-      label: "System user access token",
-      secret: true,
-      help: "Business Settings → Users → System users → Generate token (ads_read, business_management, read_insights). Assign every client ad account to the system user.",
-    },
-  ],
+  requiredEnv: ["META_APP_ID", "META_APP_SECRET"],
   isReady: (s) => Boolean(s.accessToken),
+
+  oauth: {
+    authorizeUrl(redirectUri, state) {
+      const q: Record<string, string> = { client_id: env("META_APP_ID"), redirect_uri: redirectUri, state, response_type: "code" };
+      // Facebook Login for Business: a configuration that issues a non-expiring
+      // system-user token for the business's ad accounts. Falls back to scopes.
+      if (process.env.META_LOGIN_CONFIG_ID) {
+        q.config_id = process.env.META_LOGIN_CONFIG_ID;
+        q.override_default_response_type = "true";
+      } else q.scope = "ads_read,business_management";
+      return `https://www.facebook.com/${VERSION}/dialog/oauth?${new URLSearchParams(q)}`;
+    },
+    async exchange(params, redirectUri) {
+      const short = await exchangeToken({ redirect_uri: redirectUri, code: params.get("code") ?? "" });
+      const out: Secrets = { accessToken: short.access_token };
+      if (short.expires_in) out.expiresAt = Date.now() + short.expires_in * 1000;
+      // User tokens: swap for a ~60-day token. System-user tokens don't need it.
+      try {
+        const long = await exchangeToken({ grant_type: "fb_exchange_token", fb_exchange_token: short.access_token });
+        out.accessToken = long.access_token;
+        out.expiresAt = long.expires_in ? Date.now() + long.expires_in * 1000 : undefined;
+      } catch {}
+      return out;
+    },
+  },
+
+  async prepare(s) {
+    if (s.expiresAt && Number(s.expiresAt) < Date.now()) throw new AuthError("Meta access expired. Reconnect Meta.");
+    return s;
+  },
 
   async listAccounts(s) {
     const url = `${BASE}/me/adaccounts?fields=account_id,name,currency,timezone_name&limit=200&access_token=${encodeURIComponent(String(s.accessToken))}`;

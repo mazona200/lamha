@@ -1,7 +1,10 @@
 import "server-only";
+import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { readSession, SESSION_COOKIE, type Session } from "./session";
+import { cache } from "react";
+import { getDb, orgs, users } from "./db";
+import { readSession, SESSION_COOKIE, sessionCookieOptions, signSession, type Session } from "./session";
 
 export async function getSession() {
   const jar = await cookies();
@@ -14,12 +17,30 @@ export async function requireSession(): Promise<Session> {
   return s;
 }
 
+// Owners and admins run the workspace; client logins only see their client.
 export async function requireAdmin(): Promise<Session> {
   const s = await requireSession();
-  if (s.role !== "admin") notFound();
+  if (s.role === "client") notFound();
   return s;
 }
 
 export function canSeeClient(s: Session, clientId: number) {
-  return s.role === "admin" || s.clientId === clientId;
+  return s.role !== "client" || s.clientId === clientId;
+}
+
+export const getOrg = cache(async (orgId: number) => {
+  const [org] = await getDb().select().from(orgs).where(eq(orgs.id, orgId));
+  if (!org) redirect("/login");
+  return org;
+});
+
+export async function startSession(user: typeof users.$inferSelect) {
+  const token = await signSession({
+    userId: user.id,
+    orgId: user.orgId,
+    role: user.role,
+    clientId: user.clientId,
+    name: user.name,
+  });
+  (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions);
 }

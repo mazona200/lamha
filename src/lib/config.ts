@@ -1,11 +1,29 @@
-// Everything is reported in this currency; spend in other currencies is
-// converted at the daily rate.
-export const REPORT_CURRENCY = (process.env.REPORT_CURRENCY ?? "EGP").toUpperCase();
+// Product branding. Set these in Vercel once the name is final.
+export const BRAND = {
+  name: process.env.NEXT_PUBLIC_BRAND_NAME ?? "Ads Dashboard",
+  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "",
+  // Legal entity named in the Terms and Privacy Policy.
+  company: process.env.NEXT_PUBLIC_COMPANY_NAME ?? "",
+};
 
-// Dates ("today", "last 30 days") are computed in the agency's timezone.
-export const REPORT_TIMEZONE = process.env.REPORT_TIMEZONE ?? "Africa/Cairo";
+// Reporting currencies an org can pick (MENA first).
+export const CURRENCIES = ["EGP", "SAR", "AED", "KWD", "QAR", "BHD", "OMR", "JOD", "MAD", "USD", "EUR", "GBP"] as const;
 
-export function todayISO(timeZone = REPORT_TIMEZONE) {
+export const TIMEZONES = [
+  "Africa/Cairo",
+  "Asia/Riyadh",
+  "Asia/Dubai",
+  "Asia/Kuwait",
+  "Asia/Qatar",
+  "Asia/Bahrain",
+  "Asia/Muscat",
+  "Asia/Amman",
+  "Africa/Casablanca",
+  "Europe/London",
+  "UTC",
+] as const;
+
+export function todayISO(timeZone: string) {
   return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 

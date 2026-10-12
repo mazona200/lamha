@@ -2,6 +2,7 @@ import {
   bigint,
   date,
   doublePrecision,
+  index,
   integer,
   jsonb,
   pgTable,
@@ -9,49 +10,76 @@ import {
   serial,
   text,
   timestamp,
-  index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 export const PLATFORMS = ["meta", "google", "tiktok", "snapchat"] as const;
 export type Platform = (typeof PLATFORMS)[number];
 
-export const clients = pgTable("clients", {
+// An agency workspace. Everything below belongs to exactly one org.
+export const orgs = pgTable("orgs", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
-  slug: text("slug").notNull().unique(),
-  // Comma-separated words used to auto-match new ad accounts to this client.
-  matchKeywords: text("match_keywords").notNull().default(""),
+  // Reporting currency and the timezone "today" is computed in.
+  currency: text("currency").notNull().default("EGP"),
+  timezone: text("timezone").notNull().default("Africa/Cairo"),
+  plan: text("plan").$type<"beta">().notNull().default("beta"),
+  lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-// One row per platform. Holds the app credentials and the OAuth/system-user
-// tokens, encrypted with APP_SECRET (see lib/crypto.ts).
-export const connections = pgTable("connections", {
-  platform: text("platform").$type<Platform>().primaryKey(),
-  secrets: text("secrets").notNull(),
-  status: text("status").$type<"connected" | "needs_auth" | "error">().notNull(),
-  lastError: text("last_error"),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const clients = pgTable(
+  "clients",
+  {
+    id: serial("id").primaryKey(),
+    orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    slug: text("slug").notNull(),
+    // Comma-separated words used to auto-match new ad accounts to this client.
+    matchKeywords: text("match_keywords").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("clients_org_slug").on(t.orgId, t.slug)],
+);
 
-export const adAccounts = pgTable("ad_accounts", {
-  // `${platform}:${externalId}`
-  id: text("id").primaryKey(),
-  platform: text("platform").$type<Platform>().notNull(),
-  externalId: text("external_id").notNull(),
-  name: text("name").notNull(),
-  currency: text("currency").notNull(),
-  timezone: text("timezone"),
-  // Platform-specific extras, e.g. the Google Ads manager ID to log in through.
-  extra: jsonb("extra").$type<Record<string, string>>().notNull().default({}),
-  clientId: integer("client_id").references(() => clients.id, { onDelete: "set null" }),
-  firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
-  lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
-  lastError: text("last_error"),
-});
+// One row per org and platform: that org's OAuth tokens, encrypted with
+// APP_SECRET (see lib/crypto.ts). The platform apps themselves are ours (env).
+export const connections = pgTable(
+  "connections",
+  {
+    orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
+    platform: text("platform").$type<Platform>().notNull(),
+    secrets: text("secrets").notNull(),
+    status: text("status").$type<"connected" | "needs_auth" | "error">().notNull(),
+    lastError: text("last_error"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.orgId, t.platform] })],
+);
 
-// Daily, campaign-level performance. Money is stored both in the account's own
-// currency and converted to the reporting currency at that day's rate.
+export const adAccounts = pgTable(
+  "ad_accounts",
+  {
+    // `${orgId}:${platform}:${externalId}` — two agencies can share an ad account.
+    id: text("id").primaryKey(),
+    orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
+    platform: text("platform").$type<Platform>().notNull(),
+    externalId: text("external_id").notNull(),
+    name: text("name").notNull(),
+    currency: text("currency").notNull(),
+    timezone: text("timezone"),
+    // Platform-specific extras, e.g. the Google Ads manager ID to log in through.
+    extra: jsonb("extra").$type<Record<string, string>>().notNull().default({}),
+    clientId: integer("client_id").references(() => clients.id, { onDelete: "set null" }),
+    firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    lastError: text("last_error"),
+  },
+  (t) => [index("ad_accounts_org_idx").on(t.orgId)],
+);
+
+// Daily, campaign-level performance. Money is stored in the account's own
+// currency and converted to the org's reporting currency at that day's rate.
 export const dailyStats = pgTable(
   "daily_stats",
   {
@@ -79,23 +107,27 @@ export const dailyStats = pgTable(
   ],
 );
 
-// Units of `currency` per 1 unit of the reporting currency, as of `date`.
+// Units of `currency` per 1 USD, as of `date`. Shared by all orgs.
 export const fxRates = pgTable(
   "fx_rates",
   {
     date: date("date").notNull(),
     currency: text("currency").notNull(),
-    perBase: doublePrecision("per_base").notNull(),
+    perUsd: doublePrecision("per_usd").notNull(),
   },
   (t) => [primaryKey({ columns: [t.date, t.currency] })],
 );
 
+export type Role = "owner" | "admin" | "client";
+
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
+  orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
-  role: text("role").$type<"admin" | "client">().notNull(),
+  role: text("role").$type<Role>().notNull(),
+  // Client logins see only this client.
   clientId: integer("client_id").references(() => clients.id, { onDelete: "cascade" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -106,11 +138,16 @@ export type SyncSummary = {
   skipped: number;
 };
 
-export const syncRuns = pgTable("sync_runs", {
-  id: serial("id").primaryKey(),
-  trigger: text("trigger").$type<"cron" | "manual">().notNull(),
-  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
-  finishedAt: timestamp("finished_at", { withTimezone: true }),
-  status: text("status").$type<"running" | "ok" | "partial" | "failed">().notNull(),
-  summary: jsonb("summary").$type<SyncSummary>(),
-});
+export const syncRuns = pgTable(
+  "sync_runs",
+  {
+    id: serial("id").primaryKey(),
+    orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
+    trigger: text("trigger").$type<"cron" | "manual">().notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    status: text("status").$type<"running" | "ok" | "partial" | "failed">().notNull(),
+    summary: jsonb("summary").$type<SyncSummary>(),
+  },
+  (t) => [index("sync_runs_org_idx").on(t.orgId, t.startedAt)],
+);

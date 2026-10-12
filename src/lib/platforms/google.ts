@@ -1,4 +1,4 @@
-import { AuthError, fetchJson, num, type Connector, type DiscoveredAccount, type Secrets } from "./types";
+import { AuthError, env, fetchJson, num, type Connector, type DiscoveredAccount, type Secrets } from "./types";
 
 const VERSION = process.env.GOOGLE_ADS_API_VERSION ?? "v25";
 const BASE = `https://googleads.googleapis.com/${VERSION}`;
@@ -9,8 +9,8 @@ async function accessToken(s: Secrets) {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
-        client_id: String(s.clientId),
-        client_secret: String(s.clientSecret),
+        client_id: env("GOOGLE_CLIENT_ID"),
+        client_secret: env("GOOGLE_CLIENT_SECRET"),
         refresh_token: String(s.refreshToken),
         grant_type: "refresh_token",
       }),
@@ -21,10 +21,10 @@ async function accessToken(s: Secrets) {
   }
 }
 
-function headers(s: Secrets, token: string, loginCustomerId?: string) {
+function headers(token: string, loginCustomerId?: string) {
   const h: Record<string, string> = {
     authorization: `Bearer ${token}`,
-    "developer-token": String(s.developerToken),
+    "developer-token": env("GOOGLE_ADS_DEVELOPER_TOKEN"),
     "content-type": "application/json",
   };
   if (loginCustomerId) h["login-customer-id"] = loginCustomerId;
@@ -35,7 +35,7 @@ function headers(s: Secrets, token: string, loginCustomerId?: string) {
 async function gaql(s: Secrets, token: string, customerId: string, loginCustomerId: string, query: string) {
   const batches = await fetchJson<{ results?: any[] }[]>(`${BASE}/customers/${customerId}/googleAds:searchStream`, {
     method: "POST",
-    headers: headers(s, token, loginCustomerId),
+    headers: headers(token, loginCustomerId),
     body: JSON.stringify({ query }),
   });
   return batches.flatMap((b) => b.results ?? []);
@@ -44,17 +44,13 @@ async function gaql(s: Secrets, token: string, customerId: string, loginCustomer
 export const google: Connector = {
   platform: "google",
   label: "Google Ads",
-  setupFields: [
-    { key: "developerToken", label: "Developer token", secret: true, help: "Manager (MCC) account → Tools → API Center. Needs Basic access." },
-    { key: "clientId", label: "OAuth client ID", help: "Google Cloud console → APIs & Services → Credentials → OAuth client (Web application)." },
-    { key: "clientSecret", label: "OAuth client secret", secret: true },
-  ],
-  isReady: (s) => Boolean(s.developerToken && s.clientId && s.clientSecret && s.refreshToken),
+  requiredEnv: ["GOOGLE_ADS_DEVELOPER_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
+  isReady: (s) => Boolean(s.refreshToken),
 
   oauth: {
-    authorizeUrl(s, redirectUri, state) {
+    authorizeUrl(redirectUri, state) {
       return `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({
-        client_id: String(s.clientId),
+        client_id: env("GOOGLE_CLIENT_ID"),
         redirect_uri: redirectUri,
         response_type: "code",
         scope: "https://www.googleapis.com/auth/adwords",
@@ -63,19 +59,19 @@ export const google: Connector = {
         state,
       })}`;
     },
-    async exchange(s, params, redirectUri) {
+    async exchange(params, redirectUri) {
       const res = await fetchJson<{ refresh_token?: string }>("https://oauth2.googleapis.com/token", {
         method: "POST",
         headers: { "content-type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({
           code: params.get("code") ?? "",
-          client_id: String(s.clientId),
-          client_secret: String(s.clientSecret),
+          client_id: env("GOOGLE_CLIENT_ID"),
+          client_secret: env("GOOGLE_CLIENT_SECRET"),
           redirect_uri: redirectUri,
           grant_type: "authorization_code",
         }),
       });
-      if (!res.refresh_token) throw new Error("Google did not return a refresh token. Remove the app's access in your Google account and connect again.");
+      if (!res.refresh_token) throw new Error("Google did not return a refresh token. Remove this app under myaccount.google.com → Security → Third-party access, then connect again.");
       return { refreshToken: res.refresh_token };
     },
   },
@@ -84,7 +80,7 @@ export const google: Connector = {
     const token = await accessToken(s);
     const { resourceNames = [] } = await fetchJson<{ resourceNames?: string[] }>(
       `${BASE}/customers:listAccessibleCustomers`,
-      { headers: headers(s, token) },
+      { headers: headers(token) },
     );
     const found = new Map<string, DiscoveredAccount>();
     for (const rn of resourceNames) {

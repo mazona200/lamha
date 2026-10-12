@@ -1,4 +1,4 @@
-import { AuthError, dateWindows, fetchJson, num, type Connector, type Secrets } from "./types";
+import { AuthError, dateWindows, env, fetchJson, num, type Connector, type Secrets } from "./types";
 
 const BASE = "https://business-api.tiktok.com/open_api/v1.3";
 
@@ -22,27 +22,24 @@ const BASIC_METRICS = ["campaign_name", "spend", "impressions", "clicks", "conve
 export const tiktok: Connector = {
   platform: "tiktok",
   label: "TikTok Ads",
-  setupFields: [
-    { key: "appId", label: "App ID", help: "business-api.tiktok.com → My Apps → your approved app." },
-    { key: "appSecret", label: "App secret", secret: true },
-  ],
-  isReady: (s) => Boolean(s.appId && s.appSecret && s.accessToken),
+  requiredEnv: ["TIKTOK_APP_ID", "TIKTOK_APP_SECRET"],
+  isReady: (s) => Boolean(s.accessToken),
 
   oauth: {
-    authorizeUrl(s, redirectUri, state) {
-      return `https://business-api.tiktok.com/portal/auth?${new URLSearchParams({ app_id: String(s.appId), state, redirect_uri: redirectUri })}`;
+    authorizeUrl(redirectUri, state) {
+      return `https://business-api.tiktok.com/portal/auth?${new URLSearchParams({ app_id: env("TIKTOK_APP_ID"), state, redirect_uri: redirectUri })}`;
     },
-    async exchange(s, params) {
-      const data = await tt<{ access_token: string }>("/oauth2/access_token/", s, {
+    async exchange(params) {
+      const data = await tt<{ access_token: string }>("/oauth2/access_token/", {}, {
         method: "POST",
-        body: JSON.stringify({ app_id: s.appId, secret: s.appSecret, auth_code: params.get("auth_code") ?? params.get("code") }),
+        body: JSON.stringify({ app_id: env("TIKTOK_APP_ID"), secret: env("TIKTOK_APP_SECRET"), auth_code: params.get("auth_code") ?? params.get("code") }),
       });
       return { accessToken: data.access_token };
     },
   },
 
   async listAccounts(s) {
-    const q = new URLSearchParams({ app_id: String(s.appId), secret: String(s.appSecret) });
+    const q = new URLSearchParams({ app_id: env("TIKTOK_APP_ID"), secret: env("TIKTOK_APP_SECRET") });
     const { list } = await tt<{ list: { advertiser_id: string; advertiser_name: string }[] }>(`/oauth2/advertiser/get/?${q}`, s);
     const out = [];
     for (let i = 0; i < list.length; i += 100) {

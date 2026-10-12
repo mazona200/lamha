@@ -1,13 +1,13 @@
-import { AuthError, dateWindows, fetchJson, num, type Connector, type Secrets } from "./types";
+import { AuthError, dateWindows, env, fetchJson, num, type Connector, type Secrets } from "./types";
 
 const API = "https://adsapi.snapchat.com/v1";
 const TOKEN_URL = "https://accounts.snapchat.com/login/oauth2/access_token";
 
-async function token(s: Secrets, body: Record<string, string>) {
+async function token(body: Record<string, string>) {
   return fetchJson<{ access_token: string; refresh_token?: string; expires_in: number }>(TOKEN_URL, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ client_id: String(s.clientId), client_secret: String(s.clientSecret), ...body }),
+    body: new URLSearchParams({ client_id: env("SNAP_CLIENT_ID"), client_secret: env("SNAP_CLIENT_SECRET"), ...body }),
   });
 }
 
@@ -34,24 +34,21 @@ function nextDay(date: string) {
 export const snapchat: Connector = {
   platform: "snapchat",
   label: "Snapchat Ads",
-  setupFields: [
-    { key: "clientId", label: "OAuth client ID", help: "business.snapchat.com → Business Details → OAuth Apps." },
-    { key: "clientSecret", label: "OAuth client secret", secret: true },
-  ],
-  isReady: (s) => Boolean(s.clientId && s.clientSecret && s.refreshToken),
+  requiredEnv: ["SNAP_CLIENT_ID", "SNAP_CLIENT_SECRET"],
+  isReady: (s) => Boolean(s.refreshToken),
 
   oauth: {
-    authorizeUrl(s, redirectUri, state) {
+    authorizeUrl(redirectUri, state) {
       return `https://accounts.snapchat.com/login/oauth2/authorize?${new URLSearchParams({
-        client_id: String(s.clientId),
+        client_id: env("SNAP_CLIENT_ID"),
         redirect_uri: redirectUri,
         response_type: "code",
         scope: "snapchat-marketing-api",
         state,
       })}`;
     },
-    async exchange(s, params, redirectUri) {
-      const t = await token(s, { grant_type: "authorization_code", code: params.get("code") ?? "", redirect_uri: redirectUri });
+    async exchange(params, redirectUri) {
+      const t = await token({ grant_type: "authorization_code", code: params.get("code") ?? "", redirect_uri: redirectUri });
       return { accessToken: t.access_token, refreshToken: t.refresh_token, expiresAt: Date.now() + t.expires_in * 1000 };
     },
   },
@@ -60,7 +57,7 @@ export const snapchat: Connector = {
   async prepare(s) {
     if (s.accessToken && num(s.expiresAt) - Date.now() > 5 * 60 * 1000) return s;
     try {
-      const t = await token(s, { grant_type: "refresh_token", refresh_token: String(s.refreshToken) });
+      const t = await token({ grant_type: "refresh_token", refresh_token: String(s.refreshToken) });
       return { ...s, accessToken: t.access_token, refreshToken: t.refresh_token ?? s.refreshToken, expiresAt: Date.now() + t.expires_in * 1000 };
     } catch (e: any) {
       throw new AuthError(`Snapchat sign-in expired or was revoked: ${e.message}`);

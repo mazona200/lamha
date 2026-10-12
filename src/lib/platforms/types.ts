@@ -28,18 +28,19 @@ export type AccountRef = {
   extra: Record<string, string>;
 };
 
-// Every field is optional on the stored secrets; each connector says which it needs.
+// An org's tokens for one platform (access/refresh tokens, expiry).
 export type Secrets = Record<string, string | number | undefined>;
 
+// The platform apps (client IDs, secrets, developer token) are the product's
+// own and live in env vars; each org only grants access through OAuth.
 export type Connector = {
   platform: Platform;
   label: string;
-  // Fields the admin fills in on the Connections page (app credentials).
-  setupFields: { key: string; label: string; secret?: boolean; help?: string }[];
-  // OAuth platforms send the admin to the platform to approve access.
-  oauth?: {
-    authorizeUrl(secrets: Secrets, redirectUri: string, state: string): string;
-    exchange(secrets: Secrets, params: URLSearchParams, redirectUri: string): Promise<Secrets>;
+  // Env vars this platform needs before agencies can connect it.
+  requiredEnv: string[];
+  oauth: {
+    authorizeUrl(redirectUri: string, state: string): string;
+    exchange(params: URLSearchParams, redirectUri: string): Promise<Secrets>;
   };
   isReady(secrets: Secrets): boolean;
   // May return updated secrets (refreshed tokens) to persist.
@@ -49,6 +50,16 @@ export type Connector = {
 };
 
 export class AuthError extends Error {}
+
+export function env(name: string) {
+  const v = process.env[name];
+  if (!v) throw new Error(`${name} is not configured`);
+  return v;
+}
+
+export function appConfigured(c: Connector) {
+  return c.requiredEnv.every((k) => Boolean(process.env[k]));
+}
 
 export function num(v: unknown): number {
   const n = typeof v === "number" ? v : parseFloat(String(v ?? "0"));

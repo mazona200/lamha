@@ -7,7 +7,8 @@ const MAX_AGE_DAYS = 30;
 
 export type Session = {
   userId: number;
-  role: "admin" | "client";
+  orgId: number;
+  role: "owner" | "admin" | "client";
   clientId: number | null;
   name: string;
 };
@@ -28,8 +29,11 @@ export async function readSession(token: string | undefined): Promise<Session | 
   if (!token || !process.env.APP_SECRET) return null;
   try {
     const { payload } = await jwtVerify(token, secretKey());
+    // Sessions from before workspaces existed have no org; make them sign in again.
+    if (typeof payload.orgId !== "number") return null;
     return {
       userId: payload.userId as number,
+      orgId: payload.orgId as number,
       role: payload.role as Session["role"],
       clientId: (payload.clientId as number | null) ?? null,
       name: payload.name as string,
