@@ -27,6 +27,9 @@ export const orgs = pgTable("orgs", {
   currency: text("currency").notNull().default("EGP"),
   timezone: text("timezone").notNull().default("Africa/Cairo"),
   plan: text("plan").$type<"beta">().notNull().default("beta"),
+  // White-label: accent colour (#rrggbb) and a small logo stored as a data URL.
+  brandColor: text("brand_color"),
+  logo: text("logo"),
   lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

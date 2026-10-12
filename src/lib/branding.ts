@@ -1,0 +1,60 @@
+// Turns an agency's brand colour into accent tokens that stay readable: text
+// uses of the accent are darkened (light mode) or lightened (dark mode) until
+// they reach 4.5:1 against the surface, and button ink flips black/white.
+
+const HEX = /^#[0-9a-f]{6}$/i;
+export const isHex = (v: string) => HEX.test(v);
+
+type RGB = [number, number, number];
+const toRgb = (hex: string): RGB => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as RGB;
+const toHex = (c: RGB) => `#${c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("")}`;
+const mix = (a: RGB, b: RGB, t: number): RGB => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * t) as RGB;
+
+function luminance([r, g, b]: RGB) {
+  const ch = (v: number) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+}
+export function contrast(a: string, b: string) {
+  const [x, y] = [luminance(toRgb(a)), luminance(toRgb(b))].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
+
+// Step toward `target` until `color` reaches `ratio` against `surface`.
+function readable(color: string, surface: string, target: RGB, ratio = 4.5) {
+  let c = toRgb(color);
+  for (let i = 0; i < 20 && contrast(toHex(c), surface) < ratio; i++) c = mix(c, target, 0.1);
+  return toHex(c);
+}
+
+const LIGHT_SURFACE = "#ffffff";
+const DARK_SURFACE = "#1a1a19";
+
+export function brandTokens(color: string | null | undefined) {
+  if (!color || !isHex(color)) return null;
+  const ink = (bg: string) => (contrast(bg, "#ffffff") >= 4.5 ? "#ffffff" : "#0b0b0b");
+  // Buttons keep the exact brand colour; text/links use the readable variant.
+  const lightText = readable(color, LIGHT_SURFACE, [0, 0, 0]);
+  const darkFill = readable(color, DARK_SURFACE, [255, 255, 255], 3);
+  const darkText = readable(color, DARK_SURFACE, [255, 255, 255]);
+  return {
+    light: { fill: color, ink: ink(color), text: lightText, soft: toHex(mix(toRgb(color), [255, 255, 255], 0.88)) },
+    dark: { fill: darkFill, ink: ink(darkFill), text: darkText, soft: toHex(mix(toRgb(color), toRgb(DARK_SURFACE), 0.78)) },
+  };
+}
+
+// CSS for the app shell. Values are generated from a validated hex, never raw input.
+export function brandCss(color: string | null | undefined) {
+  const t = brandTokens(color);
+  if (!t) return "";
+  const block = (v: typeof t.light) =>
+    `--accent:${v.fill};--accent-ink:${v.ink};--accent-text:${v.text};--accent-soft:${v.soft};`;
+  return `:root{${block(t.light)}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){${block(t.dark)}}}
+:root[data-theme="dark"]{${block(t.dark)}}`;
+}
+
+export const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"];
+export const LOGO_MAX_BYTES = 300_000;

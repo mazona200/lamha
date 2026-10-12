@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
+import { ColorField } from "@/components/ColorField";
 import { getOrg, requireAdmin } from "@/lib/auth";
 import { CURRENCIES, TIMEZONES } from "@/lib/config";
-import { deleteWorkspace, updateWorkspace } from "../actions";
+import { deleteWorkspace, updateBranding, updateWorkspace } from "../actions";
 
 export const dynamic = "force-dynamic";
 // Changing currency re-converts every stored amount.
@@ -36,7 +37,7 @@ export default async function Settings() {
             </label>
             <div className="row">
               <label className="field" style={{ flex: "1 1 180px" }}>
-                <span>Reporting currency <span className="hint">— every amount is converted to this</span></span>
+                <span>Reporting currency <span className="hint">(all amounts)</span></span>
                 <select name="currency" defaultValue={org.currency}>
                   {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
                 </select>
@@ -50,6 +51,43 @@ export default async function Settings() {
             </div>
             <div>
               <button className="btn" type="submit">Save changes</button>
+            </div>
+          </ActionForm>
+        </div>
+      </section>
+
+      <section className="card" style={{ maxWidth: 640 }}>
+        <div className="card-head">
+          <div>
+            <h2>Branding</h2>
+            <div className="sub">Your logo and colour replace ours across the app — including what your clients see.</div>
+          </div>
+        </div>
+        <div className="card-body">
+          <ActionForm action={updateBranding} className="stack" encType="multipart/form-data">
+            <div className="row" style={{ alignItems: "center" }}>
+              {org.logo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={org.logo} alt="Current logo" className="brand-logo" style={{ maxHeight: 44, background: "var(--surface-2)", padding: 6, borderRadius: 8 }} />
+              ) : (
+                <span className="subtle small">No logo yet</span>
+              )}
+            </div>
+            <label className="field">
+              <span>Logo <span className="hint">(PNG, JPG, WebP or SVG, under 300 KB; a wide logo works best)</span></span>
+              <input type="file" name="logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
+            </label>
+            {org.logo && (
+              <label className="small muted" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <input type="checkbox" name="removeLogo" /> Remove current logo
+              </label>
+            )}
+            <label className="field" style={{ maxWidth: 260 }}>
+              <span>Brand colour <span className="hint">(leave blank for default)</span></span>
+              <ColorField name="brandColor" defaultValue={org.brandColor ?? ""} fallback="#4a3aa7" />
+            </label>
+            <div>
+              <button className="btn" type="submit">Save branding</button>
             </div>
           </ActionForm>
         </div>

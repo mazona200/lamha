@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AppShell, type NavGroup } from "@/components/AppShell";
 import { getOrg, requireSession } from "@/lib/auth";
+import { brandCss } from "@/lib/branding";
 import { BRAND } from "@/lib/config";
 import { clients, connections, getDb, users } from "@/lib/db";
 import { SESSION_COOKIE } from "@/lib/session";
@@ -58,7 +59,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <AppShell brand={BRAND.name} workspace={org.name} user={{ name: session.name, email: me?.email ?? "" }} groups={groups} logout={logout}>
+    <AppShell brand={BRAND.name} workspace={org.name} logo={org.logo} user={{ name: session.name, email: me?.email ?? "" }} groups={groups} logout={logout}>
+      {/* Agency brand colour; generated from a validated hex only. */}
+      {org.brandColor && <style dangerouslySetInnerHTML={{ __html: brandCss(org.brandColor) }} />}
       {children}
       <footer className="app-foot">
         Amounts in {org.currency}; other currencies converted at daily rates.{" "}

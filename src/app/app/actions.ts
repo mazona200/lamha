@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getOrg, requireAdmin, requireSession } from "@/lib/auth";
+import { isHex, LOGO_MAX_BYTES, LOGO_TYPES } from "@/lib/branding";
 import { CURRENCIES, TIMEZONES } from "@/lib/config";
 import { removeConnection } from "@/lib/connections";
 import { hashPassword, randomPassword, verifyPassword } from "@/lib/crypto";
@@ -157,6 +158,23 @@ export async function updateWorkspace(_: Result | null, fd: FormData): Promise<R
   if (currency !== org.currency) await reconvertOrg(s.orgId, currency);
   revalidatePath("/app", "layout");
   return { ok: true, message: currency !== org.currency ? `Saved. All amounts are now shown in ${currency}.` : "Saved." };
+}
+
+export async function updateBranding(_: Result | null, fd: FormData): Promise<Result> {
+  const s = await requireAdmin();
+  const color = str(fd, "brandColor").toLowerCase();
+  if (color && !isHex(color)) return { ok: false, message: "Colour must look like #1f3465." };
+  const patch: { brandColor: string | null; logo?: string | null } = { brandColor: color || null };
+  const file = fd.get("logo");
+  if (fd.get("removeLogo") === "on") patch.logo = null;
+  else if (file instanceof File && file.size) {
+    if (!LOGO_TYPES.includes(file.type)) return { ok: false, message: "Logo must be PNG, JPG, WebP or SVG." };
+    if (file.size > LOGO_MAX_BYTES) return { ok: false, message: "Logo must be under 300 KB." };
+    patch.logo = `data:${file.type};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}`;
+  }
+  await getDb().update(orgs).set(patch).where(eq(orgs.id, s.orgId));
+  revalidatePath("/app", "layout");
+  return { ok: true, message: "Branding saved. Your team and client logins now see it." };
 }
 
 export async function deleteWorkspace(_: Result | null, fd: FormData): Promise<Result> {

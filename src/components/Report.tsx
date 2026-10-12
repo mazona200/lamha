@@ -5,6 +5,8 @@ import { change, money, safeDiv } from "@/lib/format";
 import { allDays, byClient, bySource, campaigns, daily, dailyBySource, EMPTY_METRICS, totals, type Filter, type Metrics, type Range } from "@/lib/queries";
 import { SOURCE_COLOR, SOURCE_LABEL, SOURCE_ORDER } from "@/lib/sources";
 import { DataTable, type Col } from "./DataTable";
+import { buildInsights } from "@/lib/insights";
+import { Funnel, Insights } from "./Insights";
 import { Kpis } from "./Kpis";
 import { PerformanceChart } from "./PerformanceChart";
 
@@ -34,7 +36,7 @@ export async function Report({
   // "agency": all clients overview. "client": one client's page.
   mode: "agency" | "client";
 }) {
-  const [cur, prev, curDaily, prevDaily, srcDaily, sources, camps, clientRows, clientList] = await Promise.all([
+  const [cur, prev, curDaily, prevDaily, srcDaily, sources, camps, clientRows, clientList, prevSources, prevCamps] = await Promise.all([
     totals(range.from, range.to, filter),
     totals(range.prevFrom, range.prevTo, filter),
     daily(range.from, range.to, filter),
@@ -44,6 +46,8 @@ export async function Report({
     campaigns(range.from, range.to, filter),
     mode === "agency" ? byClient(range, filter) : Promise.resolve([]),
     getDb().select({ id: clients.id, name: clients.name }).from(clients).where(eq(clients.orgId, filter.orgId)).orderBy(asc(clients.name)),
+    bySource(range.prevFrom, range.prevTo, filter),
+    campaigns(range.prevFrom, range.prevTo, filter),
   ]);
 
   if (!cur.spend && !cur.impressions && !cur.conversions) {
@@ -95,15 +99,28 @@ export async function Report({
     ...(hasRevenue ? ([{ key: "revenue", label: "Revenue", kind: "money", blankZero: true }, { key: "roas", label: "ROAS", kind: "ratio" }] as Col[]) : []),
   ];
 
+  const insights = buildInsights({
+    cur,
+    prev,
+    sources,
+    prevSources,
+    camps,
+    prevCamps,
+    clients: mode === "agency" ? clientRows : undefined,
+    currency,
+  });
+
   return (
     <>
       <Kpis cur={cur} prev={prev} days={curDays} currency={currency} />
+      <Insights items={insights} />
 
       <div className="grid-main">
         <section className="card card-pad">
           <PerformanceChart days={days} bySource={bySourceSeries} cur={totalsOf(curDays)} prev={totalsOf(prevDays)} currency={currency} />
         </section>
 
+        <div className="side-stack">
         <section className="card">
           <div className="card-head">
             <div>
@@ -146,6 +163,8 @@ export async function Report({
             </table>
           </div>
         </section>
+        <Funnel impressions={cur.impressions} clicks={cur.clicks} results={cur.conversions} />
+        </div>
       </div>
 
       {mode === "agency" && (

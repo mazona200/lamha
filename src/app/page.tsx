@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { IconBolt, IconChart, IconEdit, IconGlobe, IconLock, IconUsers } from "@/components/icons";
+import { HeroPreview } from "@/components/HeroPreview";
 import { PublicFooter, PublicHeader } from "@/components/PublicChrome";
 import { getSession } from "@/lib/auth";
 import { BRAND } from "@/lib/config";
@@ -30,6 +31,7 @@ export default async function Landing() {
           <Link href="/login" className="btn secondary lg">Sign in</Link>
         </div>
         <p className="small subtle">No credit card. Set up in about five minutes.</p>
+        <HeroPreview />
       </section>
 
       <section className="section">

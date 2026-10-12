@@ -24,6 +24,7 @@ export type NavGroup = { label?: string; links: Link_[] };
 export function AppShell({
   brand,
   workspace,
+  logo,
   user,
   groups,
   logout,
@@ -31,6 +32,8 @@ export function AppShell({
 }: {
   brand: string;
   workspace: string;
+  // Agency logo (white-label). When set it replaces the product mark.
+  logo?: string | null;
   user: { name: string; email: string };
   groups: NavGroup[];
   logout: () => Promise<void>;
@@ -47,14 +50,23 @@ export function AppShell({
     <div className="shell" data-nav={open ? "open" : "closed"}>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <aside className="sidebar" aria-label="Main navigation">
-        <Link href="/app" className="brand">
-          <span className="brand-mark">{brand[0]}</span>
-          <span className="brand-name">{brand}</span>
+        <Link href="/app" className="brand" aria-label={`${workspace} home`}>
+          {logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="brand-logo" src={logo} alt={workspace} />
+          ) : (
+            <>
+              <span className="brand-mark">{brand[0]}</span>
+              <span className="brand-name">{brand}</span>
+            </>
+          )}
         </Link>
-        <div className="workspace">
-          <div className="subtle small">Workspace</div>
-          <div className="name" title={workspace}>{workspace}</div>
-        </div>
+        {!logo && (
+          <div className="workspace">
+            <div className="subtle small">Workspace</div>
+            <div className="name" title={workspace}>{workspace}</div>
+          </div>
+        )}
         {groups.map((g, i) => (
           <div key={i} className="nav-group">
             {g.label && <div className="label">{g.label}</div>}
@@ -71,6 +83,7 @@ export function AppShell({
           </div>
         ))}
         <div className="spacer" />
+        {logo && <div className="powered">Powered by {brand}</div>}
         <div className="user-box">
           <span className="avatar" aria-hidden>{initials}</span>
           <div className="who">
@@ -89,8 +102,15 @@ export function AppShell({
           <button className="icon-btn" onClick={() => setOpen(true)} aria-label="Open menu">
             <IconMenu />
           </button>
-          <span className="brand-mark" style={{ width: 24, height: 24, fontSize: 12 }}>{brand[0]}</span>
-          <strong>{workspace}</strong>
+          {logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="brand-logo" src={logo} alt={workspace} style={{ maxHeight: 26 }} />
+          ) : (
+            <>
+              <span className="brand-mark" style={{ width: 24, height: 24, fontSize: 12 }}>{brand[0]}</span>
+              <strong>{workspace}</strong>
+            </>
+          )}
         </div>
         {children}
       </div>
