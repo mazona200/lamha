@@ -77,7 +77,7 @@ export default async function ClientPage({
         </div>
         {session.role !== "client" && (
           <div className="row">
-            <ShareButton en={summary.en} ar={summary.ar} phone={client.whatsapp} />
+            <ShareButton en={summary.en} ar={summary.ar} phone={client.whatsapp} ai={{ clientSlug: client.slug, from: range.from, to: range.to }} />
             <NotesButton notes={chartNotes} clients={[]} fixedClient={{ id: client.id, name: client.name }} today={todayISO(org.timezone)} />
             <PlanButton client={client} currency={org.currency} />
             <CustomizeButton session={session} view={view} workspaceLayout={org.layout} client={{ id: client.id, name: client.name, layout: client.layout }} design={design} />

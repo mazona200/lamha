@@ -187,6 +187,19 @@ export const notes = pgTable(
   (t) => [index("notes_org_date_idx").on(t.orgId, t.date)],
 );
 
+// One row per AI request, for per-person rate limits and usage reporting.
+export const aiRequests = pgTable(
+  "ai_requests",
+  {
+    id: serial("id").primaryKey(),
+    orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
+    userId: integer("user_id").notNull(),
+    kind: text("kind").$type<"analyst" | "summary">().notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("ai_requests_user_at_idx").on(t.userId, t.at)],
+);
+
 export type Role = "owner" | "admin" | "client";
 
 export const users = pgTable("users", {

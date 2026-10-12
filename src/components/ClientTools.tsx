@@ -125,10 +125,10 @@ export function PlanButton({
   );
 }
 
-export function ShareButton({ en, ar, phone }: { en: string; ar: string; phone: string | null }) {
+export function ShareButton({ en, ar, phone, ai }: { en: string; ar: string; phone: string | null; ai?: { clientSlug: string; from: string; to: string } }) {
   return (
     <Modal wide trigger={<button type="button" className="btn wa">Share on WhatsApp</button>} title="Share report on WhatsApp" subtitle="A short summary of the selected dates, with a link to the live dashboard.">
-      <WhatsAppShare en={en} ar={ar} phone={phone} />
+      <WhatsAppShare en={en} ar={ar} phone={phone} ai={ai} />
     </Modal>
   );
 }

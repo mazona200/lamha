@@ -1,6 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { AnalystPanel } from "@/components/AnalystPanel";
 import { AppShell, type NavGroup } from "@/components/AppShell";
 import { getOrg, requireSession } from "@/lib/auth";
 import { brandCss, resolveStyle, styleClasses, themeClass } from "@/lib/branding";
@@ -23,6 +24,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const theme = me?.design?.theme ?? org.theme;
   const color = me?.design?.color ?? org.brandColor;
   const style = resolveStyle(org.style, me?.design?.style);
+
+  // Slug → name for the AI analyst (client logins only ever get their own).
+  const visibleClients = await db.select({ slug: clients.slug, name: clients.name, id: clients.id }).from(clients).where(eq(clients.orgId, session.orgId));
+  const clientNames = Object.fromEntries(
+    visibleClients.filter((c) => session.role !== "client" || c.id === session.clientId).map((c) => [c.slug, c.name]),
+  );
 
   let groups: NavGroup[];
   if (session.role === "client") {
@@ -68,6 +75,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {/* Agency brand colour; generated from a validated hex only. */}
       {color && <style dangerouslySetInnerHTML={{ __html: brandCss(color) }} />}
       {children}
+      <AnalystPanel isClient={session.role === "client"} clientNames={clientNames} />
       <footer className="app-foot">
         Amounts in {org.currency}; other currencies converted at daily rates.{" "}
         <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">
