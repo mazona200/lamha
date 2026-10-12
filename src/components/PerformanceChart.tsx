@@ -12,6 +12,9 @@ type Props = {
   prev: Totals;
   currency: string;
   initialMode?: "spend" | "results" | "cpr" | "roas" | "ctr";
+  // MENA calendar (Ramadan, Eid, White Friday…) and the agency's notes.
+  events?: { key: string; label: string; from: string; to: string; kind: "season" | "day" }[];
+  notes?: { id: number; date: string; text: string; client?: string | null }[];
 };
 
 type Mode = "spend" | "results" | "cpr" | "roas" | "ctr";
@@ -37,7 +40,8 @@ function topRounded(x: number, y: number, w: number, h: number, r: number) {
   return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
 }
 
-export function PerformanceChart({ days, bySource, cur, prev, currency, initialMode = "spend" }: Props) {
+export function PerformanceChart({ days, bySource, cur, prev, currency, initialMode = "spend", events = [], notes = [] }: Props) {
+  const [showCal, setShowCal] = useState(true);
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(720);
   const [active, setActive] = useState<number | null>(null);
@@ -142,6 +146,11 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
               {s.label}
             </span>
           ))}
+          {(events.length > 0 || notes.length > 0) && (
+            <button type="button" className="chip-toggle" aria-pressed={showCal} onClick={() => setShowCal((v) => !v)} title="Ramadan, Eid, White Friday and your notes">
+              ◆ Calendar & notes
+            </button>
+          )}
         </div>
       </div>
       <div className="chart" ref={wrap}>
@@ -158,6 +167,33 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
           onKeyDown={onKey}
           onBlur={() => setActive(null)}
         >
+          {showCal && (
+            <g className="events" aria-hidden>
+              {events.map((ev) => {
+                const i0 = days.indexOf(ev.from);
+                const i1 = days.indexOf(ev.to);
+                if (i0 < 0 || i1 < 0) return null;
+                const x0 = PAD.left + i0 * step;
+                const w = (i1 - i0 + 1) * step;
+                return ev.kind === "season" ? (
+                  <g key={ev.key}>
+                    <rect x={x0} y={PAD.top} width={w} height={innerH} className="ev-band" />
+                    {w > 44 && <text x={x0 + 6} y={PAD.top + 13} className="ev-label">{ev.label}</text>}
+                  </g>
+                ) : (
+                  <g key={ev.key}>
+                    <line x1={x0 + step / 2} x2={x0 + step / 2} y1={PAD.top} y2={PAD.top + innerH} className="ev-line" />
+                    <path d={`M${x0 + step / 2 - 4},${PAD.top} l4,5 l4,-5 Z`} className="ev-pin" />
+                  </g>
+                );
+              })}
+              {notes.map((n) => {
+                const i = days.indexOf(n.date);
+                if (i < 0) return null;
+                return <circle key={`n${n.id}`} cx={PAD.left + i * step + step / 2} cy={PAD.top + innerH + 6} r={4} className="note-dot" />;
+              })}
+            </g>
+          )}
           <g className="grid">
             {ticks.map((t) => (
               <line key={t} x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} />
@@ -228,6 +264,18 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
         {active != null && (
           <div className="tooltip" style={{ top: 8, left: flip ? undefined : tipX + 14, right: flip ? width - tipX + 14 : undefined }}>
             <div className="t">{label(days[active])}</div>
+            {showCal &&
+              events
+                .filter((e) => e.from <= days[active] && e.to >= days[active])
+                .map((e) => (
+                  <div key={e.key} className="tip-event">◆ {e.label}</div>
+                ))}
+            {showCal &&
+              notes
+                .filter((n) => n.date === days[active])
+                .map((n) => (
+                  <div key={n.id} className="tip-note">✎ {n.text}{n.client ? <span className="subtle"> · {n.client}</span> : null}</div>
+                ))}
             {series.map((s) => (
               <div key={s.key} className="r">
                 <span>

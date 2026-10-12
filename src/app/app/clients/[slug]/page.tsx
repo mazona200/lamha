@@ -1,15 +1,19 @@
 import { and, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { NotesButton, PlanButton, ShareButton } from "@/components/ClientTools";
 import { CustomizeButton } from "@/components/CustomizeButton";
+import { headers } from "next/headers";
+import { todayISO } from "@/lib/config";
+import { notesBetween } from "@/lib/pacing";
+import { clientSummary } from "@/lib/summary";
 import { FilterBar } from "@/components/FilterBar";
 import { Report } from "@/components/Report";
 import { canSeeClient, getOrg, requireSession } from "@/lib/auth";
 import { adAccounts, clients, getDb, users } from "@/lib/db";
 import { dateTime } from "@/lib/format";
 import { resolveView, RESULT_TYPES } from "@/lib/layout";
-import { parseFilter, parseRange, RANGE_PRESETS } from "@/lib/queries";
-import { updateClient } from "../../actions";
+import { campaigns, parseFilter, parseRange, RANGE_PRESETS, totals } from "@/lib/queries";
 import { SOURCE_ORDER, SourceChip } from "@/lib/sources";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +41,23 @@ export default async function ClientPage({
   const accounts = await db.select().from(adAccounts).where(and(eq(adAccounts.orgId, org.id), eq(adAccounts.clientId, client.id)));
   const sources = SOURCE_ORDER.filter((s) => accounts.some((a) => a.platform === s));
 
+  // Agency-only header tools: notes, WhatsApp summary.
+  const staff = session.role !== "client";
+  const [chartNotes, cur, prev, top] = staff
+    ? await Promise.all([
+        notesBetween(org.id, range.from, range.to, { clientId: client.id, isClient: false }),
+        totals(range.from, range.to, filter),
+        totals(range.prevFrom, range.prevTo, filter),
+        campaigns(range.from, range.to, filter, 1),
+      ])
+    : [[], null, null, []];
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
+  const summary =
+    cur && prev
+      ? clientSummary({ client: client.name, from: range.from, to: range.to, cur, prev, currency: org.currency, topCampaign: top[0]?.campaignName, url: `${origin}/app/clients/${client.slug}` })
+      : { en: "", ar: "" };
+
   return (
     <main className="page">
       <div className="page-head">
@@ -56,23 +77,16 @@ export default async function ClientPage({
         </div>
         {session.role !== "client" && (
           <div className="row">
-            <form action={updateClient} className="row" style={{ gap: 6, alignItems: "center" }}>
-              <input type="hidden" name="id" value={client.id} />
-              <input type="hidden" name="name" value={client.name} />
-              <input type="hidden" name="keywords" value={client.matchKeywords} />
-              <label className="small muted" htmlFor="resultType">Results =</label>
-              <select id="resultType" name="resultType" defaultValue={client.resultType}>
-                {RESULT_TYPES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
-              </select>
-              <button className="btn secondary sm" type="submit">Apply</button>
-            </form>
+            <ShareButton en={summary.en} ar={summary.ar} phone={client.whatsapp} />
+            <NotesButton notes={chartNotes} clients={[]} fixedClient={{ id: client.id, name: client.name }} today={todayISO(org.timezone)} />
+            <PlanButton client={client} currency={org.currency} />
             <CustomizeButton session={session} view={view} workspaceLayout={org.layout} client={{ id: client.id, name: client.name, layout: client.layout }} design={design} />
           </div>
         )}
         {session.role === "client" && <CustomizeButton session={session} view={view} workspaceLayout={org.layout} design={design} />}
       </div>
       <FilterBar range={range} presets={RANGE_PRESETS} clients={[]} sources={sources} showClients={false} />
-      <Report range={range} filter={filter} currency={org.currency} mode="client" view={view} />
+      <Report range={range} filter={filter} currency={org.currency} mode="client" view={view} timeZone={org.timezone} isClient={session.role === "client"} />
 
       <section className="card">
         <div className="card-head">

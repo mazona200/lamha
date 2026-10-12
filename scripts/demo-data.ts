@@ -5,7 +5,7 @@
 import { eq, like } from "drizzle-orm";
 import { addDays, todayISO } from "../src/lib/config";
 import { and } from "drizzle-orm";
-import { adAccounts, clients, dailyStats, getDb, orgs, users, type Platform } from "../src/lib/db";
+import { adAccounts, clients, dailyStats, getDb, notes, orgs, users, type Platform } from "../src/lib/db";
 import { loadConverter, refreshFxRates } from "../src/lib/fx";
 import { slugify } from "../src/lib/matching";
 
@@ -64,12 +64,21 @@ async function load(org: typeof orgs.$inferSelect) {
   await refreshFxRates();
   const convert = await loadConverter(org.currency);
   const toEgp = await loadConverter("EGP");
+  const toEgpToOrg = (await loadConverter(org.currency))(1, "EGP", todayISO(org.timezone));
   const today = todayISO(org.timezone);
 
   for (const spec of CLIENTS) {
     const slug = slugify(spec.name);
     let [client] = await db.select().from(clients).where(and(eq(clients.orgId, org.id), eq(clients.slug, slug)));
     if (!client) [client] = await db.insert(clients).values({ orgId: org.id, name: spec.name, slug, resultType: spec.goal }).returning();
+    // Budgets/fees for pacing and profit demos (a few deliberately off-pace).
+    const monthly = spec.accounts.reduce((a, [, b]) => a + b, 0) * 30 * toEgp(1, spec.currency, today) * toEgpToOrg;
+    const skew = spec.name === "Herbs India" ? 0.8 : spec.name === "Zeina" ? 1.4 : spec.name === "BEC" ? 0.85 : 1.08;
+    await db.update(clients).set({
+      monthlyBudget: Math.round(monthly * skew / 1000) * 1000,
+      monthlyFee: Math.round((15000 + monthly * 0.04) / 1000) * 1000,
+      feePercent: spec.name === "Herbs India" || spec.name === "Isis" ? 8 : null,
+    }).where(eq(clients.id, client.id));
 
     // SAR accounts: benchmarks are in EGP, so scale CPM into the account currency.
     const egpPerUnit = toEgp(1, spec.currency, today);
@@ -114,6 +123,15 @@ async function load(org: typeof orgs.$inferSelect) {
     }
     console.log(`✓ ${spec.name}`);
   }
+  // A few notes on the chart.
+  const all = await db.select().from(clients).where(eq(clients.orgId, org.id));
+  const id = (n: string) => all.find((c) => c.name === n)?.id ?? null;
+  await db.delete(notes).where(eq(notes.orgId, org.id));
+  await db.insert(notes).values([
+    { orgId: org.id, clientId: id("Herbs India"), date: addDays(today, -12), text: "Launched new UGC creatives", visibleToClient: true },
+    { orgId: org.id, clientId: id("BEC"), date: addDays(today, -20), text: "Lead form shortened to 3 fields", visibleToClient: true },
+    { orgId: org.id, clientId: null, date: addDays(today, -6), text: "Meta outage in the afternoon", visibleToClient: false },
+  ]);
 }
 
 const email = process.argv.slice(2).find((a) => a.includes("@"));

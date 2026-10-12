@@ -10,6 +10,9 @@ import { Funnel, Insights } from "./Insights";
 import { Kpis } from "./Kpis";
 import { PerformanceChart } from "./PerformanceChart";
 import type { SectionKey, View } from "@/lib/layout";
+import { eventsBetween } from "@/lib/events";
+import { notesBetween, pacing } from "@/lib/pacing";
+import { PacingCard } from "./PacingCard";
 
 const derive = (m: Metrics) => ({
   cpr: safeDiv(m.spend, m.conversions),
@@ -31,6 +34,8 @@ export async function Report({
   currency,
   mode,
   view,
+  timeZone,
+  isClient,
 }: {
   range: Range;
   filter: Filter;
@@ -39,6 +44,8 @@ export async function Report({
   mode: "agency" | "client";
   // This person's resolved layout (lib/layout.ts resolveView).
   view: View;
+  timeZone: string;
+  isClient: boolean;
 }) {
   const [cur, prev, curDaily, prevDaily, srcDaily, sources, camps, clientRows, clientList, prevSources, prevCamps] = await Promise.all([
     totals(range.from, range.to, filter),
@@ -53,6 +60,12 @@ export async function Report({
     bySource(range.prevFrom, range.prevTo, filter),
     campaigns(range.prevFrom, range.prevTo, filter),
   ]);
+  const singleClient = filter.clientIds?.length === 1 ? filter.clientIds[0] : undefined;
+  const [paceRows, chartNotes] = await Promise.all([
+    view.sections.includes("pacing") ? pacing(filter.orgId, timeZone, filter.clientIds) : Promise.resolve([]),
+    notesBetween(filter.orgId, range.from, range.to, { clientId: singleClient, isClient }),
+  ]);
+  const events = eventsBetween(range.from, range.to);
 
   if (!cur.spend && !cur.impressions && !cur.conversions) {
     return (
@@ -103,7 +116,7 @@ export async function Report({
     ...(hasRevenue ? ([{ key: "revenue", label: "Revenue", kind: "money", blankZero: true }, { key: "roas", label: "ROAS", kind: "ratio" }] as Col[]) : []),
   ];
 
-  const insights = buildInsights({
+  const insightsBase = buildInsights({
     cur,
     prev,
     sources,
@@ -113,6 +126,24 @@ export async function Report({
     clients: mode === "agency" ? clientRows : undefined,
     currency,
   });
+  // Budget alerts lead the highlights: they need action this month.
+  const paceAlerts = paceRows
+    .filter((p) => p.status !== "on-track")
+    .slice(0, 2)
+    .map((p) => ({
+      tone: "bad" as const,
+      label: "Budget",
+      title:
+        p.status === "over"
+          ? `${p.name}: on track to overspend by ${money(p.forecast - p.budget, currency, { compact: true })}`
+          : `${p.name}: on track to underspend by ${money(p.budget - p.forecast, currency, { compact: true })}`,
+      body: `${money(p.spent, currency, { compact: true })} of ${money(p.budget, currency, { compact: true })} spent, ${p.daysLeft} days left this month.`,
+    }));
+  const season = events.find((e) => e.kind === "season");
+  const seasonNote = season
+    ? [{ tone: "info" as const, label: "Calendar", title: `This period includes ${season.label}`, body: `${season.from} → ${season.to}. Compare with care — demand and costs shift around it.` }]
+    : [];
+  const insights = [...paceAlerts, ...insightsBase, ...seasonNote].slice(0, 4);
 
   const visible = view.sections.filter((k) => mode === "agency" || k !== "clients");
   const show = new Set<SectionKey>(visible);
@@ -170,10 +201,11 @@ export async function Report({
     headline: () => null, // rendered together with "metrics" by <Kpis>
     metrics: () => null,
     insights: () => <Insights key="insights" items={insights} />,
+    pacing: () => (paceRows.length ? <PacingCard key="pacing" rows={paceRows} currency={currency} single={mode === "client"} /> : null),
     chart: () => (
       <div key="chart" className={side.length ? "grid-main" : undefined}>
         <section className="card card-pad">
-          <PerformanceChart days={days} bySource={bySourceSeries} cur={totalsOf(curDays)} prev={totalsOf(prevDays)} currency={currency} initialMode={view.chart} />
+          <PerformanceChart days={days} bySource={bySourceSeries} cur={totalsOf(curDays)} prev={totalsOf(prevDays)} currency={currency} initialMode={view.chart} events={events} notes={chartNotes.map((n) => ({ id: n.id, date: n.date, text: n.text, client: mode === "agency" ? n.client : null }))} />
         </section>
         {side.length > 0 && <div className="side-stack">{side}</div>}
       </div>

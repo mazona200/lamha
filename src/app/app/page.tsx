@@ -1,7 +1,10 @@
 import { and, asc, count, desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { NotesButton } from "@/components/ClientTools";
 import { CustomizeButton } from "@/components/CustomizeButton";
+import { todayISO } from "@/lib/config";
+import { notesBetween } from "@/lib/pacing";
 import { FilterBar } from "@/components/FilterBar";
 import { Report } from "@/components/Report";
 import { getOrg, requireSession } from "@/lib/auth";
@@ -38,6 +41,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
     db.select({ n: count() }).from(users).where(and(eq(users.orgId, org.id), eq(users.role, "client"))),
   ]);
   const broken = conns.filter((c) => c.status !== "connected");
+  const chartNotes = await notesBetween(org.id, range.from, range.to, { isClient: false });
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: org.timezone }).format(new Date()));
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const firstName = session.name.split(/\s+/)[0];
@@ -57,7 +61,11 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           </p>
         </div>
         {hasData && (
-          <CustomizeButton session={session} view={view} workspaceLayout={org.layout} design={design} />
+          <div className="row">
+            <Link href="/tv" className="btn secondary" target="_blank">▣ Office TV</Link>
+            <NotesButton notes={chartNotes} clients={clientList} today={todayISO(org.timezone)} />
+            <CustomizeButton session={session} view={view} workspaceLayout={org.layout} design={design} />
+          </div>
         )}
       </div>
 
@@ -76,7 +84,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
               <Link href="/app/connections">Fix it →</Link>
             </div>
           )}
-          <Report range={range} filter={filter} currency={org.currency} mode="agency" view={view} />
+          <Report range={range} filter={filter} currency={org.currency} mode="agency" view={view} timeZone={org.timezone} isClient={false} />
         </>
       )}
     </main>

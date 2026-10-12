@@ -6,6 +6,7 @@ export const SECTIONS = [
   { key: "headline", label: "Headline numbers", hint: "Four big cards with trends" },
   { key: "metrics", label: "More metrics", hint: "Compact row with everything else" },
   { key: "insights", label: "Highlights", hint: "Plain-language changes worth knowing" },
+  { key: "pacing", label: "Budget pacing", hint: "Month-to-date spend vs monthly budget" },
   { key: "chart", label: "Performance chart", hint: "Daily spend, results, cost, ROAS, CTR" },
   { key: "sources", label: "By source", hint: "Spend share and cost per platform" },
   { key: "funnel", label: "Funnel", hint: "Impressions → clicks → results" },
@@ -62,7 +63,7 @@ export type Layout = {
 export const DEFAULT_LAYOUT: Layout = {
   order: SECTIONS.map((s) => s.key),
   team: SECTIONS.map((s) => s.key),
-  clients: ["headline", "metrics", "insights", "chart", "sources", "funnel", "campaigns"],
+  clients: ["headline", "metrics", "insights", "pacing", "chart", "sources", "funnel", "campaigns"],
   headline: ["spend", "results", "cpr", "roas"],
   range: "30d",
   chart: "spend",
@@ -83,10 +84,12 @@ export function sanitizeLayout(raw: unknown): Layout {
   const headline = (Array.isArray(r.headline) ? r.headline.filter((x) => isIn(METRIC_KEYS, x)) : []) as MetricKey[];
   const uniqueHeadline = [...new Set(headline)];
   for (const k of DEFAULT_LAYOUT.headline) if (uniqueHeadline.length < 4 && !uniqueHeadline.includes(k)) uniqueHeadline.push(k);
+  const added = fullOrder.filter((k) => !order.includes(k)); // sections introduced after this layout was saved
+  const withNew = (list: SectionKey[] | null, fallback: SectionKey[]) => (list ? [...new Set([...list, ...added])] : fallback);
   return {
     order: fullOrder,
-    team: keys(r.team) ?? DEFAULT_LAYOUT.team,
-    clients: keys(r.clients) ?? DEFAULT_LAYOUT.clients,
+    team: withNew(keys(r.team), DEFAULT_LAYOUT.team),
+    clients: withNew(keys(r.clients), DEFAULT_LAYOUT.clients),
     headline: uniqueHeadline.slice(0, 4),
     range: isIn(RANGE_SET, r.range) ? (r.range as Layout["range"]) : DEFAULT_LAYOUT.range,
     chart: isIn(CHART_KEYS, r.chart) ? (r.chart as ChartMode) : DEFAULT_LAYOUT.chart,

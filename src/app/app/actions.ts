@@ -11,7 +11,7 @@ import { isHex, LOGO_MAX_BYTES, LOGO_TYPES, sanitizeStyle, STYLE_KEYS, THEMES, t
 import { CURRENCIES, TIMEZONES } from "@/lib/config";
 import { removeConnection } from "@/lib/connections";
 import { hashPassword, randomPassword, verifyPassword } from "@/lib/crypto";
-import { adAccounts, clients, getDb, orgs, PLATFORMS, users, type Platform } from "@/lib/db";
+import { adAccounts, clients, getDb, notes, orgs, PLATFORMS, users, type Platform } from "@/lib/db";
 import { addManualEntry, deleteManualEntry, importCsv, validate, type ManualInput } from "@/lib/manual";
 import { sanitizeLayout, sanitizePersonal, RESULT_TYPES } from "@/lib/layout";
 import { slugify } from "@/lib/matching";
@@ -347,4 +347,59 @@ export async function importManualCsv(_: Result | null, fd: FormData): Promise<R
     message: `Imported ${imported} row${imported === 1 ? "" : "s"}${errors.length ? `, skipped ${errors.length}` : ""}.`,
     details: errors.slice(0, 10),
   };
+}
+
+// ---------- notes on charts ----------
+
+export async function addNote(_: Result | null, fd: FormData): Promise<Result> {
+  const s = await requireAdmin();
+  const date = str(fd, "date");
+  const text = str(fd, "text").slice(0, 280);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, message: "Pick a date." };
+  if (!text) return { ok: false, message: "Write the note." };
+  let clientId: number | null = null;
+  const raw = str(fd, "clientId");
+  if (raw) {
+    const [c] = await getDb().select().from(clients).where(and(eq(clients.id, Number(raw)), eq(clients.orgId, s.orgId)));
+    if (!c) return { ok: false, message: "Unknown client." };
+    clientId = c.id;
+  }
+  await getDb().insert(notes).values({ orgId: s.orgId, clientId, date, text, visibleToClient: fd.get("visibleToClient") === "on", createdBy: s.userId });
+  revalidatePath("/app", "layout");
+  return { ok: true, message: "Note added to the chart." };
+}
+
+export async function deleteNote(fd: FormData) {
+  const s = await requireAdmin();
+  await getDb().delete(notes).where(and(eq(notes.id, Number(fd.get("id"))), eq(notes.orgId, s.orgId)));
+  revalidatePath("/app", "layout");
+}
+
+// ---------- client money & contact ----------
+
+export async function updateClientPlan(_: Result | null, fd: FormData): Promise<Result> {
+  const s = await requireAdmin();
+  const num = (k: string) => {
+    const v = str(fd, k).replace(/,/g, "");
+    if (!v) return null;
+    const n = parseFloat(v);
+    return Number.isFinite(n) && n >= 0 ? n : NaN;
+  };
+  const monthlyBudget = num("monthlyBudget");
+  const monthlyFee = num("monthlyFee");
+  const feePercent = num("feePercent");
+  if ([monthlyBudget, monthlyFee, feePercent].some((n) => Number.isNaN(n))) return { ok: false, message: "Use positive numbers only." };
+  if (feePercent != null && feePercent > 100) return { ok: false, message: "Fee percent can’t be over 100." };
+  const whatsapp = str(fd, "whatsapp").replace(/[^\d]/g, "") || null;
+  if (whatsapp && (whatsapp.length < 8 || whatsapp.length > 15)) return { ok: false, message: "WhatsApp number: digits with country code, e.g. 201001234567." };
+  const rt = str(fd, "resultType");
+  const resultType = RESULT_TYPES.some((r) => r.key === rt) ? (rt as (typeof RESULT_TYPES)[number]["key"]) : undefined;
+  const [c] = await getDb()
+    .update(clients)
+    .set({ monthlyBudget, monthlyFee, feePercent, whatsapp, ...(resultType ? { resultType } : {}) })
+    .where(and(eq(clients.id, Number(fd.get("id"))), eq(clients.orgId, s.orgId)))
+    .returning();
+  if (!c) return { ok: false, message: "Client not found." };
+  revalidatePath("/app", "layout");
+  return { ok: true, message: `Saved ${c.name}’s settings.` };
 }

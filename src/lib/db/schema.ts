@@ -1,5 +1,6 @@
 import {
   bigint,
+  boolean,
   date,
   doublePrecision,
   index,
@@ -51,6 +52,12 @@ export const clients = pgTable(
     matchKeywords: text("match_keywords").notNull().default(""),
     // What a "result" means for this client: every conversion, or one kind.
     resultType: text("result_type").$type<"all" | "leads" | "purchases" | "messages">().notNull().default("all"),
+    // Monthly ad budget (reporting currency) for pacing; agency fee for profit view.
+    monthlyBudget: doublePrecision("monthly_budget"),
+    monthlyFee: doublePrecision("monthly_fee"),
+    feePercent: doublePrecision("fee_percent"),
+    // Client contact for WhatsApp sharing, digits with country code (e.g. 201001234567).
+    whatsapp: text("whatsapp"),
     // Default dashboard for this client's page and logins (PersonalLayout); null = workspace default.
     layout: jsonb("layout").$type<import("../layout").PersonalLayout>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -161,6 +168,23 @@ export const manualEntries = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("manual_entries_org_idx").on(t.orgId, t.startDate)],
+);
+
+// Notes pinned to a date on the charts ("new creative launched"). clientId null
+// = agency-wide. Client logins only see notes marked visibleToClient.
+export const notes = pgTable(
+  "notes",
+  {
+    id: serial("id").primaryKey(),
+    orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
+    clientId: integer("client_id").references(() => clients.id, { onDelete: "cascade" }),
+    date: date("date").notNull(),
+    text: text("text").notNull(),
+    visibleToClient: boolean("visible_to_client").notNull().default(true),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("notes_org_date_idx").on(t.orgId, t.date)],
 );
 
 export type Role = "owner" | "admin" | "client";
