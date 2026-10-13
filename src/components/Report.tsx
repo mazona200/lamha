@@ -1,6 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import type { Source } from "@/lib/db/schema";
 import { clients, getDb } from "@/lib/db";
+import { todayISO } from "@/lib/config";
 import { change, money, safeDiv } from "@/lib/format";
 import { allDays, byClient, bySource, campaigns, daily, dailyBySource, EMPTY_METRICS, totals, type Filter, type Metrics, type Range } from "@/lib/queries";
 import { SOURCE_COLOR, SOURCE_LABEL, SOURCE_ORDER } from "@/lib/sources";
@@ -210,6 +211,43 @@ export async function Report({
         {side.length > 0 && <div className="side-stack">{side}</div>}
       </div>
     ),
+    // Pointless for a one-day range: the cards above already are that day.
+    daily: () => {
+      if (range.days === 1) return null;
+      const today = todayISO(timeZone);
+      // Tapping a day narrows the whole dashboard to it, keeping the filters.
+      const keep: Record<string, string> = {};
+      if (mode === "agency" && filter.clientIds?.length) keep.client = filter.clientIds.join(",");
+      if (filter.sources?.length) keep.source = filter.sources.join(",");
+      const dayHref = (d: string) => `?${new URLSearchParams({ ...keep, range: "custom", from: d, to: d })}`;
+      const active = curDaily.filter((d) => d.spend || d.impressions || d.conversions);
+      return (
+        <DataTable
+          key="daily"
+          title="Daily breakdown"
+          subtitle={`${active.length} of ${range.days} days with activity · tap a day to see just that day`}
+          currency={currency}
+          defaultSort={{ key: "date", dir: "desc" }}
+          exportName={`daily-${range.from}-${range.to}`}
+          searchable={false}
+          cols={[
+            { key: "date", label: "Day", kind: "date", hrefKey: "href", subKey: "sub" },
+            ...metricCols,
+            { key: "cpm", label: "CPM", kind: "money" },
+            { key: "impressions", label: "Impr.", kind: "count" },
+            { key: "clicks", label: "Clicks", kind: "count" },
+          ]}
+          rows={active.map((d) => ({
+            ...d,
+            ...derive(d),
+            id: d.date,
+            href: dayHref(d.date),
+            sub: d.date === today ? "Today · still running" : undefined,
+          }))}
+          footer={{ date: "Total", ...cur, ...derive(cur) }}
+        />
+      );
+    },
     sources: () => null, // placed with the chart, or at sideAt below
     funnel: () => null,
     clients: () => (

@@ -6,6 +6,8 @@ import { adAccounts, clients, dailyStats, getDb, SOURCES, type Source } from "./
 export type Range = { key: string; label: string; from: string; to: string; prevFrom: string; prevTo: string; days: number };
 
 const PRESETS: Record<string, string> = {
+  today: "Today",
+  yesterday: "Yesterday",
   "7d": "Last 7 days",
   "14d": "Last 14 days",
   "30d": "Last 30 days",
@@ -17,6 +19,10 @@ export const RANGE_PRESETS = Object.entries(PRESETS).map(([key, label]) => ({ ke
 
 type SP = Record<string, string | string[] | undefined>;
 const str = (v: SP[string]) => (typeof v === "string" ? v : undefined);
+
+const dayName = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const shortDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const fmtDay = (d: string, f: Intl.DateTimeFormat) => f.format(new Date(`${d}T00:00:00Z`));
 
 function dayCount(from: string, to: string) {
   return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
@@ -37,8 +43,10 @@ export function parseRange(sp: SP, timeZone: string, defaultKey = "30d"): Range 
     from = from0;
     to = to0;
     k = "custom";
-    label = `${from} → ${to}`;
-  } else if (k === "7d") from = addDays(today, -6);
+    label = from === to ? fmtDay(from, dayName) : `${fmtDay(from, shortDay)} → ${fmtDay(to, shortDay)}`;
+  } else if (k === "today") from = today;
+  else if (k === "yesterday") from = to = addDays(today, -1);
+  else if (k === "7d") from = addDays(today, -6);
   else if (k === "14d") from = addDays(today, -13);
   else if (k === "90d") from = addDays(today, -89);
   else if (k === "mtd") from = `${today.slice(0, 8)}01`;

@@ -9,8 +9,8 @@ import { IconDownload, IconSearch } from "./icons";
 export type Col = {
   key: string;
   label: string;
-  kind: "text" | "money" | "count" | "pct" | "ratio" | "source" | "sources" | "spark" | "share" | "delta";
-  // For "text": link target and a muted second line.
+  kind: "text" | "date" | "money" | "count" | "pct" | "ratio" | "source" | "sources" | "spark" | "share" | "delta";
+  // For "text" and "date": link target and a muted second line.
   hrefKey?: string;
   subKey?: string;
   // For "delta": lower is better (costs).
@@ -24,6 +24,8 @@ type Row = Record<string, any>;
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const two = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const ok = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+// "2026-10-13" → "Tue 13 Oct". Values stay ISO so the column sorts by date.
+const dayLabel = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 function Spark({ values }: { values: number[] }) {
   if (!values?.length) return null;
@@ -93,12 +95,13 @@ function cell(col: Col, row: Row, currency: string) {
       return <Spark values={v} />;
     default: {
       const href = col.hrefKey ? row[col.hrefKey] : null;
+      const text = col.kind === "date" && /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? dayLabel.format(new Date(`${v}T00:00:00Z`)) : v;
       const main = href ? (
         <Link className="strong" href={href}>
-          {v}
+          {text}
         </Link>
       ) : (
-        v
+        text
       );
       return (
         <div className="truncate" title={String(v ?? "")}>
@@ -110,7 +113,7 @@ function cell(col: Col, row: Row, currency: string) {
   }
 }
 
-const numeric = (k: Col["kind"]) => !["text", "source", "sources", "spark"].includes(k);
+const numeric = (k: Col["kind"]) => !["text", "date", "source", "sources", "spark"].includes(k);
 
 export function DataTable({
   title,

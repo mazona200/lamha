@@ -8,6 +8,8 @@ import { CHART_MODES, DEFAULT_LAYOUT, METRICS, PRESETS, SECTIONS, type Layout, t
 type Action = (prev: Result | null, fd: FormData) => Promise<Result>;
 
 const RANGE_LABELS: Record<Layout["range"], string> = {
+  today: "Today",
+  yesterday: "Yesterday",
   "7d": "Last 7 days",
   "14d": "Last 14 days",
   "30d": "Last 30 days",

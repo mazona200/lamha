@@ -8,6 +8,7 @@ export const SECTIONS = [
   { key: "insights", label: "Highlights", hint: "Plain-language changes worth knowing" },
   { key: "pacing", label: "Budget pacing", hint: "Month-to-date spend vs monthly budget" },
   { key: "chart", label: "Performance chart", hint: "Daily spend, results, cost, ROAS, CTR" },
+  { key: "daily", label: "Daily breakdown", hint: "One row per day; tap a day to see just that day" },
   { key: "sources", label: "By source", hint: "Spend share and cost per platform" },
   { key: "funnel", label: "Funnel", hint: "Impressions → clicks → results" },
   { key: "clients", label: "Clients table", hint: "Agency overview only" },
@@ -41,7 +42,7 @@ export const CHART_MODES = [
 ] as const;
 export type ChartMode = (typeof CHART_MODES)[number]["key"];
 
-export const RANGE_KEYS = ["7d", "14d", "30d", "90d", "mtd", "lastmonth"] as const;
+export const RANGE_KEYS = ["today", "yesterday", "7d", "14d", "30d", "90d", "mtd", "lastmonth"] as const;
 
 export const RESULT_TYPES = [
   { key: "all", label: "All conversions" },
@@ -63,7 +64,7 @@ export type Layout = {
 export const DEFAULT_LAYOUT: Layout = {
   order: SECTIONS.map((s) => s.key),
   team: SECTIONS.map((s) => s.key),
-  clients: ["headline", "metrics", "insights", "pacing", "chart", "sources", "funnel", "campaigns"],
+  clients: ["headline", "metrics", "insights", "pacing", "chart", "daily", "sources", "funnel", "campaigns"],
   headline: ["spend", "results", "cpr", "roas"],
   range: "30d",
   chart: "spend",
@@ -135,7 +136,7 @@ export const PRESETS: { key: string; label: string; hint: string; layout: Omit<P
     key: "executive",
     label: "Executive summary",
     hint: "Just the headline, highlights and chart",
-    layout: { order: orderFrom(["headline", "insights", "chart"]), hidden: ["metrics", "sources", "funnel", "clients", "campaigns"], headline: ["spend", "results", "cpr", "roas"], range: "mtd", chart: "spend" },
+    layout: { order: orderFrom(["headline", "insights", "chart"]), hidden: ["metrics", "daily", "sources", "funnel", "clients", "campaigns"], headline: ["spend", "results", "cpr", "roas"], range: "mtd", chart: "spend" },
   },
   {
     key: "analyst",

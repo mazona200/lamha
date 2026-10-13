@@ -1,6 +1,6 @@
-// Product branding. Set these in Vercel once the name is final.
+// Product branding. Override with env vars if the name ever changes.
 export const BRAND = {
-  name: process.env.NEXT_PUBLIC_BRAND_NAME ?? "Ads Dashboard",
+  name: process.env.NEXT_PUBLIC_BRAND_NAME ?? "Lamha",
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "",
   // Legal entity named in the Terms and Privacy Policy.
   company: process.env.NEXT_PUBLIC_COMPANY_NAME ?? "",
