@@ -17,7 +17,8 @@ type Def = {
 
 export function Spark({ values, className = "spark" }: { values: number[]; className?: string }) {
   const pts = values.map((v) => (Number.isFinite(v) ? v : 0));
-  if (pts.length < 2) return null;
+  // A line through one or two active days reads as a misleading spike.
+  if (pts.filter((v) => v !== 0).length < 3) return null;
   const max = Math.max(...pts);
   const min = Math.min(...pts);
   const w = 96;
@@ -57,13 +58,14 @@ function Ring({ v, p, cls }: { v: number; p: number; cls: string }) {
     <svg className="kpi-ring-svg" viewBox="0 0 64 64" role="img" aria-label={share == null ? "No previous period" : `${Math.round(share * 100)}% of the previous period`}>
       <circle cx="32" cy="32" r={r} fill="none" stroke="var(--surface-3)" strokeWidth="7" />
       <circle cx="32" cy="32" r={r} fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" strokeDasharray={`${c * fill} ${c}`} transform="rotate(-90 32 32)" />
-      <text x="32" y="36" textAnchor="middle" className="kpi-ring-text">{share == null ? "New" : `${Math.round(share * 100)}%`}</text>
+      <text x="32" y="36" textAnchor="middle" className="kpi-ring-text">{share == null ? "–" : `${Math.round(share * 100)}%`}</text>
     </svg>
   );
 }
 
 function Delta({ d, lowerIsBetter, neutral }: { d: number | null; lowerIsBetter?: boolean; neutral?: boolean }) {
-  if (d == null) return <span className="delta">New</span>;
+  // Nothing to compare with (no earlier data): show no badge rather than "New".
+  if (d == null || !Number.isFinite(d)) return null;
   const cls = tone(d, lowerIsBetter, neutral);
   return (
     <span className={`delta ${cls}`} title="Change vs previous period">
@@ -72,6 +74,8 @@ function Delta({ d, lowerIsBetter, neutral }: { d: number | null; lowerIsBetter?
     </span>
   );
 }
+
+const hasPrev = (p: number) => Number.isFinite(p) && p !== 0;
 
 export function Kpis({
   cur,
@@ -150,7 +154,7 @@ export function Kpis({
                 <div className="kpi-ring-body">
                   {top}
                   <div className="value num">{d.fmt(v)}</div>
-                  <span className="prev num">of last period ({d.fmt(p)})</span>
+                  <span className="prev num">{hasPrev(p) ? `of last period (${d.fmt(p)})` : "No earlier data"}</span>
                 </div>
               </div>
             );
@@ -160,7 +164,7 @@ export function Kpis({
               <div key={d.key} className={cls}>
                 {top}
                 <div className="value num">{d.fmt(v)}</div>
-                <span className="prev num">Prev. {d.fmt(p)}</span>
+                <span className="prev num">{hasPrev(p) ? `Prev. ${d.fmt(p)}` : "No earlier data"}</span>
                 <Spark values={days.map(d.value)} className="spark-fill" />
               </div>
             );
@@ -187,7 +191,7 @@ export function Kpis({
               {top}
               <div className="value num">{d.fmt(v)}</div>
               <div className="foot">
-                <span className="prev num">Prev. {d.fmt(p)}</span>
+                <span className="prev num">{hasPrev(p) ? `Prev. ${d.fmt(p)}` : "No earlier data"}</span>
                 <Spark values={days.map(d.value)} />
               </div>
             </div>

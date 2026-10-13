@@ -236,7 +236,7 @@ function ViewEditor({
                   <Movers i={vi} n={shown.length} name={s.label} onMove={onMove} />
                   <span className="what">
                     <b>{s.label}</b>
-                    <span className="small subtle">{locked ? lockedHint : s.hint}</span>
+                    <span className="small subtle">{locked ? lockedHint : s.hint}{s.page === "details" && <span className="page-tag">Details page</span>}</span>
                   </span>
                   <span className="toggles">
                     <Switch
@@ -301,7 +301,7 @@ function WorkspaceDefault({ initial, save }: { initial: Layout; save: Action }) 
                   <Movers i={i} n={v.order.length} name={s.label} onMove={(d) => setV({ ...v, order: move(v.order, i, d) })} />
                   <span className="what">
                     <b>{s.label}</b>
-                    <span className="small subtle">{s.hint}</span>
+                    <span className="small subtle">{s.hint}{s.page === "details" && <span className="page-tag">Details page</span>}</span>
                   </span>
                   <span className="toggles">
                     <Switch checked={v.team.includes(k)} onChange={(on) => toggle("team", k, on)} label={`Show ${s.label} to the team by default`} />

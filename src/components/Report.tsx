@@ -1,4 +1,5 @@
 import { asc, eq } from "drizzle-orm";
+import Link from "next/link";
 import type { Source } from "@/lib/db/schema";
 import { clients, getDb } from "@/lib/db";
 import { todayISO } from "@/lib/config";
@@ -10,7 +11,7 @@ import { buildInsights } from "@/lib/insights";
 import { Funnel, Insights } from "./Insights";
 import { Kpis } from "./Kpis";
 import { PerformanceChart } from "./PerformanceChart";
-import type { SectionKey, View } from "@/lib/layout";
+import { SECTIONS, sectionPage, type ReportPage, type SectionKey, type View } from "@/lib/layout";
 import { eventsBetween } from "@/lib/events";
 import { notesBetween, pacing } from "@/lib/pacing";
 import { PacingCard } from "./PacingCard";
@@ -37,6 +38,8 @@ export async function Report({
   view,
   timeZone,
   isClient,
+  page = "overview",
+  detailsHref,
 }: {
   range: Range;
   filter: Filter;
@@ -47,6 +50,10 @@ export async function Report({
   view: View;
   timeZone: string;
   isClient: boolean;
+  // The overview keeps the essentials; "details" shows the deeper sections.
+  page?: ReportPage;
+  // Where the overview's "More details" link goes.
+  detailsHref?: string;
 }) {
   const [cur, prev, curDaily, prevDaily, srcDaily, sources, camps, clientRows, clientList, prevSources, prevCamps] = await Promise.all([
     totals(range.from, range.to, filter),
@@ -63,7 +70,8 @@ export async function Report({
   ]);
   const singleClient = filter.clientIds?.length === 1 ? filter.clientIds[0] : undefined;
   const [paceRows, chartNotes] = await Promise.all([
-    view.sections.includes("pacing") ? pacing(filter.orgId, timeZone, filter.clientIds) : Promise.resolve([]),
+    // Budget alerts in the highlights need pacing too.
+    view.sections.includes("pacing") || view.sections.includes("insights") ? pacing(filter.orgId, timeZone, filter.clientIds) : Promise.resolve([]),
     notesBetween(filter.orgId, range.from, range.to, { clientId: singleClient, isClient }),
   ]);
   const events = eventsBetween(range.from, range.to);
@@ -144,9 +152,13 @@ export async function Report({
   const seasonNote = season
     ? [{ tone: "info" as const, label: "Calendar", title: `This period includes ${season.label}`, body: `${season.from} → ${season.to}. Compare with care — demand and costs shift around it.` }]
     : [];
-  const insights = [...paceAlerts, ...insightsBase, ...seasonNote].slice(0, 4);
+  // The overview shows only the three most important highlights.
+  const insights = [...paceAlerts, ...insightsBase, ...seasonNote].slice(0, page === "overview" ? 3 : 4);
 
-  const visible = view.sections.filter((k) => mode === "agency" || k !== "clients");
+  const onPage = view.sections.filter((k) => mode === "agency" || k !== "clients");
+  // The clients table is on both: short on the overview, every column on Details.
+  const visible = onPage.filter((k) => sectionPage(k) === page || (k === "clients" && page === "details"));
+  const elsewhere = onPage.filter((k) => sectionPage(k) !== page);
   const show = new Set<SectionKey>(visible);
 
   const sourcesCard = (
@@ -261,11 +273,11 @@ export async function Report({
         cols={[
           { key: "name", label: "Client", kind: "text", hrefKey: "href" },
           { key: "sources", label: "Sources", kind: "sources" },
-          { key: "trend", label: "Daily spend", kind: "spark" },
+          ...(page === "details" ? ([{ key: "trend", label: "Daily spend", kind: "spark" }] as Col[]) : []),
           { key: "spend", label: "Spend", kind: "money" },
           { key: "share", label: "Share", kind: "share" },
           { key: "spendChange", label: "vs prev.", kind: "delta" },
-          ...metricCols.slice(1),
+          ...(page === "overview" ? metricCols.filter((c) => ["conversions", "cpr", "roas"].includes(c.key)) : metricCols.slice(1)),
         ]}
         rows={clientRows.map((c) => ({
           ...c,
@@ -317,10 +329,19 @@ export async function Report({
           render[k]()
         ),
       )}
+      {page === "overview" && detailsHref && elsewhere.length > 0 && (
+        <Link href={detailsHref} className="card details-link">
+          <span>
+            <b>More details</b>
+            <span className="small muted">{elsewhere.map((k) => SECTIONS.find((x) => x.key === k)!.label.toLowerCase()).join(" · ")}</span>
+          </span>
+          <span aria-hidden className="details-arrow">→</span>
+        </Link>
+      )}
       {visible.length === 0 && (
         <div className="card empty">
-          <h2>Every section is hidden</h2>
-          <p>Use “Customize” to choose what this dashboard shows.</p>
+          <h2>Every section here is hidden</h2>
+          <p>Use “Customize” to choose what this page shows.</p>
         </div>
       )}
     </>

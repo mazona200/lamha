@@ -18,6 +18,15 @@ const PRESETS: Record<string, string> = {
 export const RANGE_PRESETS = Object.entries(PRESETS).map(([key, label]) => ({ key, label }));
 
 type SP = Record<string, string | string[] | undefined>;
+
+// "?range=…&client=…" carried between the overview and Details pages so the
+// filters stay the same.
+export function keepQuery(sp: SP) {
+  const q = new URLSearchParams();
+  for (const k of ["range", "from", "to", "client", "source"]) if (typeof sp[k] === "string") q.set(k, sp[k] as string);
+  const s = q.toString();
+  return s ? `?${s}` : "";
+}
 const str = (v: SP[string]) => (typeof v === "string" ? v : undefined);
 
 const dayName = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });

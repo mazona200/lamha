@@ -8,6 +8,7 @@ import {
   IconEdit,
   IconHome,
   IconLayers,
+  IconList,
   IconLogout,
   IconMenu,
   IconPlug,
@@ -18,7 +19,7 @@ import {
 import { InstallApp } from "./InstallApp";
 
 type Link_ = { href: string; label: string; icon: keyof typeof ICONS; badge?: React.ReactNode };
-const ICONS = { home: IconHome, chart: IconChart, layers: IconLayers, plug: IconPlug, edit: IconEdit, refresh: IconRefresh, users: IconUsers, settings: IconSettings };
+const ICONS = { home: IconHome, list: IconList, chart: IconChart, layers: IconLayers, plug: IconPlug, edit: IconEdit, refresh: IconRefresh, users: IconUsers, settings: IconSettings };
 
 export type NavGroup = { label?: string; links: Link_[] };
 
@@ -49,7 +50,10 @@ export function AppShell({
     setOpen(false);
   }, [path]);
 
-  const isActive = (href: string) => (href === "/app" ? path === "/app" : path === href || path.startsWith(`${href}/`));
+  const matches = (href: string) => (href === "/app" ? path === "/app" : path === href || path.startsWith(`${href}/`));
+  // Only the most specific match is current (a client page vs its /details).
+  const current = groups.flatMap((g) => g.links.map((l) => l.href)).filter(matches).sort((a, b) => b.length - a.length)[0];
+  const isActive = (href: string) => href === current;
   const initials = user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
   return (

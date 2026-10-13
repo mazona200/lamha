@@ -11,10 +11,9 @@ import { FilterBar } from "@/components/FilterBar";
 import { Report } from "@/components/Report";
 import { canSeeClient, getOrg, requireSession } from "@/lib/auth";
 import { adAccounts, clients, getDb, users } from "@/lib/db";
-import { dateTime } from "@/lib/format";
 import { resolveView, RESULT_TYPES } from "@/lib/layout";
-import { campaigns, parseFilter, parseRange, RANGE_PRESETS, totals } from "@/lib/queries";
-import { SOURCE_ORDER, SourceChip } from "@/lib/sources";
+import { campaigns, keepQuery, parseFilter, parseRange, RANGE_PRESETS, totals } from "@/lib/queries";
+import { SOURCE_ORDER } from "@/lib/sources";
 
 export const dynamic = "force-dynamic";
 
@@ -86,35 +85,8 @@ export default async function ClientPage({
         {session.role === "client" && <CustomizeButton session={session} view={view} workspaceLayout={org.layout} design={design} />}
       </div>
       <FilterBar range={range} presets={RANGE_PRESETS} clients={[]} sources={sources} showClients={false} />
-      <Report range={range} filter={filter} currency={org.currency} mode="client" view={view} timeZone={org.timezone} isClient={session.role === "client"} />
+      <Report range={range} filter={filter} currency={org.currency} mode="client" view={view} timeZone={org.timezone} isClient={session.role === "client"} detailsHref={`/app/clients/${client.slug}/details${keepQuery(sp)}`} />
 
-      <section className="card">
-        <div className="card-head">
-          <h2>Ad accounts</h2>
-        </div>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Account</th>
-                <th scope="col">Source</th>
-                <th scope="col">Currency</th>
-                <th scope="col">Last updated</th>
-              </tr>
-            </thead>
-            <tbody>
-              {accounts.map((a) => (
-                <tr key={a.id}>
-                  <td>{a.name}</td>
-                  <td><SourceChip s={a.platform} /></td>
-                  <td>{a.currency}</td>
-                  <td className="muted">{a.lastError ? <span className="badge bad">Sync error</span> : dateTime(a.lastSyncedAt, org.timezone)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
     </main>
   );
 }

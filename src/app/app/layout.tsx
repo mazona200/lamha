@@ -35,7 +35,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (session.role === "client") {
     const [c] = session.clientId != null ? await db.select().from(clients).where(eq(clients.id, session.clientId)) : [];
     groups = [
-      { links: c ? [{ href: `/app/clients/${c.slug}`, label: c.name, icon: "chart" }] : [] },
+      {
+        links: c
+          ? [
+              { href: `/app/clients/${c.slug}`, label: c.name, icon: "chart" },
+              { href: `/app/clients/${c.slug}/details`, label: "Details", icon: "list" },
+            ]
+          : [],
+      },
       { label: "You", links: [{ href: "/app/account", label: "Your account", icon: "settings" }] },
     ];
   } else {
@@ -47,6 +54,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {
         links: [
           { href: "/app", label: "Overview", icon: "home" },
+          { href: "/app/details", label: "Details", icon: "list" },
           { href: "/app/clients", label: "Clients", icon: "chart" },
           { href: "/app/profit", label: "Profit", icon: "layers" },
         ],

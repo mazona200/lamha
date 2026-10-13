@@ -2,19 +2,23 @@
 // for client logins), in what order, which four metrics are headline cards,
 // and what the dashboard opens on. Stored on orgs.layout; always sanitised.
 
+// `page`: the overview stays short (numbers, highlights, chart, clients);
+// everything deeper lives on the Details page.
 export const SECTIONS = [
-  { key: "headline", label: "Headline numbers", hint: "Four big cards with trends" },
-  { key: "metrics", label: "More metrics", hint: "Compact row with everything else" },
-  { key: "insights", label: "Highlights", hint: "Plain-language changes worth knowing" },
-  { key: "pacing", label: "Budget pacing", hint: "Month-to-date spend vs monthly budget" },
-  { key: "chart", label: "Performance chart", hint: "Daily spend, results, cost, ROAS, CTR" },
-  { key: "daily", label: "Daily breakdown", hint: "One row per day; tap a day to see just that day" },
-  { key: "sources", label: "By source", hint: "Spend share and cost per platform" },
-  { key: "funnel", label: "Funnel", hint: "Impressions → clicks → results" },
-  { key: "clients", label: "Clients table", hint: "Agency overview only" },
-  { key: "campaigns", label: "Campaigns table", hint: "Every campaign in the period" },
+  { key: "headline", label: "Headline numbers", hint: "Four big cards with trends", page: "overview" },
+  { key: "metrics", label: "More metrics", hint: "Compact row with everything else", page: "details" },
+  { key: "insights", label: "Highlights", hint: "Plain-language changes worth knowing", page: "overview" },
+  { key: "pacing", label: "Budget pacing", hint: "Month-to-date spend vs monthly budget", page: "details" },
+  { key: "chart", label: "Performance chart", hint: "Daily spend, results, cost, ROAS, CTR", page: "overview" },
+  { key: "daily", label: "Daily breakdown", hint: "One row per day; tap a day to see just that day", page: "details" },
+  { key: "sources", label: "By source", hint: "Spend share and cost per platform", page: "details" },
+  { key: "funnel", label: "Funnel", hint: "Impressions → clicks → results", page: "details" },
+  { key: "clients", label: "Clients table", hint: "Agency overview only", page: "overview" },
+  { key: "campaigns", label: "Campaigns table", hint: "Every campaign in the period", page: "details" },
 ] as const;
 export type SectionKey = (typeof SECTIONS)[number]["key"];
+export type ReportPage = "overview" | "details";
+export const sectionPage = (k: SectionKey): ReportPage => SECTIONS.find((s) => s.key === k)?.page ?? "overview";
 
 export const METRICS = [
   { key: "spend", label: "Ad spend" },

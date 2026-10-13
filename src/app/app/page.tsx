@@ -11,7 +11,7 @@ import { getOrg, requireSession } from "@/lib/auth";
 import { adAccounts, clients, connections, getDb, manualEntries, syncRuns, users } from "@/lib/db";
 import { dateTime } from "@/lib/format";
 import { resolveView } from "@/lib/layout";
-import { parseFilter, parseRange, RANGE_PRESETS } from "@/lib/queries";
+import { keepQuery, parseFilter, parseRange, RANGE_PRESETS } from "@/lib/queries";
 import { SOURCE_ORDER } from "@/lib/sources";
 
 export const dynamic = "force-dynamic";
@@ -84,7 +84,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
               <Link href="/app/connections">Fix it →</Link>
             </div>
           )}
-          <Report range={range} filter={filter} currency={org.currency} mode="agency" view={view} timeZone={org.timezone} isClient={false} />
+          <Report range={range} filter={filter} currency={org.currency} mode="agency" view={view} timeZone={org.timezone} isClient={false} detailsHref={`/app/details${keepQuery(sp)}`} />
         </>
       )}
     </main>
