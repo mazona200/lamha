@@ -11,6 +11,7 @@ export const SECTIONS = [
   { key: "metrics", label: "More metrics", hint: "Compact row with everything else", page: "details" },
   { key: "insights", label: "Highlights", hint: "Plain-language changes worth knowing", page: "overview" },
   { key: "pacing", label: "Budget pacing", hint: "Month-to-date spend vs monthly budget", page: "details" },
+  { key: "planner", label: "Budget planner", hint: "What a different budget would bring (one client at a time; team only)", page: "details" },
   { key: "chart", label: "Performance chart", hint: "Daily spend, results, cost, ROAS, CTR", page: "overview" },
   { key: "daily", label: "Daily breakdown", hint: "One row per day; tap a day to see just that day", page: "details" },
   { key: "sources", label: "By source", hint: "Spend share and cost per platform", page: "details" },

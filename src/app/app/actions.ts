@@ -13,7 +13,8 @@ import { buildDigest } from "@/lib/digest";
 import { sendEmail } from "@/lib/email";
 import { removeConnection } from "@/lib/connections";
 import { hashPassword, randomPassword, verifyPassword } from "@/lib/crypto";
-import { adAccounts, clients, getDb, notes, orgs, PLATFORMS, users, type Platform } from "@/lib/db";
+import { adAccounts, alertActions, clients, getDb, invoices, notes, orgs, PLATFORMS, users, type InvoiceLine, type Platform } from "@/lib/db";
+import { draftMonth, invoiceTotals } from "@/lib/invoices";
 import { addManualEntry, deleteManualEntry, importCsv, validate, type ManualInput } from "@/lib/manual";
 import { sanitizeLayout, sanitizePersonal, RESULT_TYPES } from "@/lib/layout";
 import { slugify } from "@/lib/matching";
@@ -147,6 +148,125 @@ export async function deleteLogin(fd: FormData) {
   if (!u || u.role === "owner") return; // the owner can't be removed
   await db.delete(users).where(eq(users.id, u.id));
   revalidatePath("/app/team");
+}
+
+// ---------- needs attention: assign / done / reopen ----------
+async function logAlert(fd: FormData, action: "assign" | "done" | "reopen") {
+  const s = await requireAdmin();
+  const key = str(fd, "key").slice(0, 120);
+  if (!key) return;
+  let assigneeId: number | null = null;
+  if (action === "assign") {
+    const id = Number(fd.get("assigneeId"));
+    // Only people in this workspace can be assigned.
+    const [u] = Number.isInteger(id) ? await getDb().select({ id: users.id }).from(users).where(and(eq(users.id, id), eq(users.orgId, s.orgId))) : [];
+    if (!u) return;
+    assigneeId = u.id;
+  }
+  await getDb().insert(alertActions).values({
+    orgId: s.orgId,
+    key,
+    title: str(fd, "title").slice(0, 300) || key,
+    client: str(fd, "client").slice(0, 120) || null,
+    action,
+    assigneeId,
+    byUserId: s.userId,
+  });
+  revalidatePath("/app", "layout");
+}
+export async function assignAlert(fd: FormData) {
+  await logAlert(fd, "assign");
+}
+export async function resolveAlert(fd: FormData) {
+  await logAlert(fd, "done");
+}
+export async function reopenAlert(fd: FormData) {
+  await logAlert(fd, "reopen");
+}
+
+// ---------- invoices ----------
+export async function saveBilling(_: Result | null, fd: FormData): Promise<Result> {
+  const s = await requireAdmin();
+  const text = (k: string, max = 400) => str(fd, k).slice(0, max) || undefined;
+  const tax = parseFloat(str(fd, "taxPercent"));
+  const due = parseInt(str(fd, "dueDays"), 10);
+  if (str(fd, "taxPercent") && (!Number.isFinite(tax) || tax < 0 || tax > 100)) return { ok: false, message: "Tax must be between 0 and 100%." };
+  if (str(fd, "dueDays") && (!Number.isInteger(due) || due < 0 || due > 365)) return { ok: false, message: "Payment terms: 0–365 days." };
+  const billing = {
+    legalName: text("legalName", 160),
+    address: text("address"),
+    taxId: text("taxId", 80),
+    bank: text("bank"),
+    footer: text("footer"),
+    taxPercent: Number.isFinite(tax) ? tax : undefined,
+    dueDays: Number.isInteger(due) ? due : undefined,
+  };
+  await getDb().update(orgs).set({ billing }).where(eq(orgs.id, s.orgId));
+  revalidatePath("/app", "layout");
+  return { ok: true, message: "Billing details saved. New invoices use them." };
+}
+
+export async function createMonthInvoices(_: Result | null, fd: FormData): Promise<Result> {
+  const s = await requireAdmin();
+  const ym = str(fd, "month");
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym)) return { ok: false, message: "Pick a month." };
+  const made = await draftMonth(s.orgId, ym);
+  revalidatePath("/app/invoices");
+  return made.length
+    ? { ok: true, message: `Created ${made.length} draft invoice${made.length === 1 ? "" : "s"}. Check them, then mark as sent.` }
+    : { ok: false, message: "Nothing new to invoice: every client with fees already has an invoice for that month, or no client has fees set." };
+}
+
+async function myInvoice(orgId: number, id: unknown) {
+  const n = Number(id);
+  if (!Number.isInteger(n)) return null;
+  const [inv] = await getDb().select().from(invoices).where(and(eq(invoices.id, n), eq(invoices.orgId, orgId)));
+  return inv ?? null;
+}
+
+export async function updateInvoice(_: Result | null, fd: FormData): Promise<Result> {
+  const s = await requireAdmin();
+  const inv = await myInvoice(s.orgId, fd.get("id"));
+  if (!inv) return { ok: false, message: "Invoice not found." };
+  if (inv.status !== "draft") return { ok: false, message: "Only drafts can be edited. Mark it as draft first." };
+  const lines: InvoiceLine[] = [];
+  for (let i = 0; i < 8; i++) {
+    const label = str(fd, `label${i}`).slice(0, 200);
+    const raw = str(fd, `amount${i}`).replace(/,/g, "");
+    if (!label && !raw) continue;
+    const amount = parseFloat(raw);
+    if (!label || !Number.isFinite(amount)) return { ok: false, message: `Line ${i + 1}: needs a description and an amount.` };
+    lines.push({ label, amount });
+  }
+  if (!lines.length) return { ok: false, message: "Add at least one line." };
+  const tax = parseFloat(str(fd, "taxPercent") || "0");
+  if (!Number.isFinite(tax) || tax < 0 || tax > 100) return { ok: false, message: "Tax must be between 0 and 100%." };
+  const due = str(fd, "dueAt");
+  await getDb()
+    .update(invoices)
+    .set({ lines, taxPercent: tax, total: invoiceTotals(lines, tax).total, notes: str(fd, "notes").slice(0, 1000) || null, ...(/^\d{4}-\d{2}-\d{2}$/.test(due) ? { dueAt: due } : {}) })
+    .where(eq(invoices.id, inv.id));
+  revalidatePath(`/app/invoices/${inv.id}`);
+  return { ok: true, message: "Saved." };
+}
+
+export async function setInvoiceStatus(fd: FormData) {
+  const s = await requireAdmin();
+  const inv = await myInvoice(s.orgId, fd.get("id"));
+  const status = str(fd, "status");
+  if (!inv || !["draft", "sent", "paid"].includes(status)) return;
+  await getDb().update(invoices).set({ status: status as "draft" | "sent" | "paid" }).where(eq(invoices.id, inv.id));
+  revalidatePath("/app/invoices", "layout");
+}
+
+export async function deleteInvoice(fd: FormData) {
+  const s = await requireAdmin();
+  const inv = await myInvoice(s.orgId, fd.get("id"));
+  // Sent or paid invoices are records; only drafts can go.
+  if (!inv || inv.status !== "draft") return;
+  await getDb().delete(invoices).where(eq(invoices.id, inv.id));
+  revalidatePath("/app/invoices");
+  redirect("/app/invoices");
 }
 
 // ---------- morning summary ----------

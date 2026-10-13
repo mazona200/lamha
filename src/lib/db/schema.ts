@@ -37,6 +37,8 @@ export const orgs = pgTable("orgs", {
   // Dashboard layout chosen under "Customize" (see lib/layout.ts); null = defaults.
   layout: jsonb("layout").$type<import("../layout").Layout>(),
   logo: text("logo"),
+  // Agency details printed on invoices (legal name, address, tax ID, bank).
+  billing: jsonb("billing").$type<Billing>(),
   lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
   // When a background refresh was last started (claimed atomically, see lib/autoRefresh.ts).
   refreshClaimedAt: timestamp("refresh_claimed_at", { withTimezone: true }),
@@ -224,6 +226,52 @@ export const users = pgTable("users", {
   digest: boolean("digest").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export type Billing = { legalName?: string; address?: string; taxId?: string; bank?: string; footer?: string; taxPercent?: number; dueDays?: number };
+
+// Who did what with a "Needs attention" item. The latest row for a key is its
+// state: assigned to someone, done (hidden for a few days) or reopened.
+export const alertActions = pgTable(
+  "alert_actions",
+  {
+    id: serial("id").primaryKey(),
+    orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    // Snapshot of the alert as it read when acted on (for the history).
+    title: text("title").notNull(),
+    client: text("client"),
+    action: text("action").$type<"assign" | "done" | "reopen">().notNull(),
+    assigneeId: integer("assignee_id").references(() => users.id, { onDelete: "set null" }),
+    byUserId: integer("by_user_id").references(() => users.id, { onDelete: "set null" }),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("alert_actions_org_key_idx").on(t.orgId, t.key, t.at)],
+);
+
+export type InvoiceLine = { label: string; amount: number };
+
+export const invoices = pgTable(
+  "invoices",
+  {
+    id: serial("id").primaryKey(),
+    orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
+    clientId: integer("client_id").references(() => clients.id, { onDelete: "set null" }),
+    clientName: text("client_name").notNull(),
+    number: text("number").notNull(),
+    periodFrom: date("period_from").notNull(),
+    periodTo: date("period_to").notNull(),
+    currency: text("currency").notNull(),
+    lines: jsonb("lines").$type<InvoiceLine[]>().notNull(),
+    taxPercent: doublePrecision("tax_percent").notNull().default(0),
+    total: doublePrecision("total").notNull(),
+    status: text("status").$type<"draft" | "sent" | "paid">().notNull().default("draft"),
+    issuedAt: date("issued_at").notNull(),
+    dueAt: date("due_at").notNull(),
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("invoices_org_number").on(t.orgId, t.number)],
+);
 
 export type SyncSummary = {
   platforms: Record<string, { accounts: number; rows: number; error?: string }>;

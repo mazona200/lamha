@@ -3,7 +3,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { DesignPicker } from "@/components/DesignPicker";
 import { getOrg, requireAdmin } from "@/lib/auth";
 import { CURRENCIES, TIMEZONES } from "@/lib/config";
-import { deleteWorkspace, saveDesign, updateWorkspace } from "../actions";
+import { deleteWorkspace, saveBilling, saveDesign, updateWorkspace } from "../actions";
 
 export const dynamic = "force-dynamic";
 // Changing currency re-converts every stored amount.
@@ -66,6 +66,50 @@ export default async function Settings() {
               <div>
                 <button className="btn" type="submit">Save changes</button>
               </div>
+            </ActionForm>
+          </div>
+        </section>
+
+        <section className="card" id="billing">
+          <div className="card-head">
+            <div>
+              <h2>Billing details</h2>
+              <div className="sub">Printed on every invoice you create under Invoices.</div>
+            </div>
+          </div>
+          <div className="card-body">
+            <ActionForm action={saveBilling} className="stack">
+              <label className="field">
+                Company legal name
+                <input name="legalName" defaultValue={org.billing?.legalName ?? ""} placeholder={org.name} />
+              </label>
+              <label className="field">
+                Address
+                <textarea name="address" rows={2} defaultValue={org.billing?.address ?? ""} />
+              </label>
+              <div className="row">
+                <label className="field" style={{ flex: "1 1 140px" }}>
+                  Tax ID / commercial registry
+                  <input name="taxId" defaultValue={org.billing?.taxId ?? ""} />
+                </label>
+                <label className="field" style={{ flex: "0 1 100px" }}>
+                  Tax %
+                  <input name="taxPercent" inputMode="decimal" defaultValue={org.billing?.taxPercent ?? ""} placeholder="14" />
+                </label>
+                <label className="field" style={{ flex: "0 1 120px" }}>
+                  Pay within (days)
+                  <input name="dueDays" inputMode="numeric" defaultValue={org.billing?.dueDays ?? ""} placeholder="14" />
+                </label>
+              </div>
+              <label className="field">
+                Bank / payment details
+                <textarea name="bank" rows={3} defaultValue={org.billing?.bank ?? ""} placeholder={"Bank, account name, IBAN, InstaPay…"} />
+              </label>
+              <label className="field">
+                Footer note <span className="hint">(optional)</span>
+                <input name="footer" defaultValue={org.billing?.footer ?? ""} placeholder="Thank you for your business." />
+              </label>
+              <div><button className="btn" type="submit">Save billing details</button></div>
             </ActionForm>
           </div>
         </section>

@@ -78,13 +78,19 @@ export default async function ClientPage({
         </div>
         {session.role !== "client" && (
           <div className="row">
+            <Link href={`/app/clients/${client.slug}/report`} className="btn secondary">PDF report</Link>
             <ShareButton en={summary.en} ar={summary.ar} phone={client.whatsapp} ai={{ clientSlug: client.slug, from: range.from, to: range.to }} />
             <NotesButton notes={chartNotes} clients={[]} fixedClient={{ id: client.id, name: client.name }} today={todayISO(org.timezone)} />
             <PlanButton client={client} currency={org.currency} />
             <CustomizeButton session={session} view={view} workspaceLayout={org.layout} client={{ id: client.id, name: client.name, layout: client.layout }} design={design} />
           </div>
         )}
-        {session.role === "client" && <CustomizeButton session={session} view={view} workspaceLayout={org.layout} design={design} />}
+        {session.role === "client" && (
+          <div className="row">
+            <Link href={`/app/clients/${client.slug}/report`} className="btn secondary">PDF report</Link>
+            <CustomizeButton session={session} view={view} workspaceLayout={org.layout} design={design} />
+          </div>
+        )}
       </div>
       <FilterBar range={range} presets={RANGE_PRESETS} clients={[]} sources={sources} showClients={false} />
       <Report range={range} filter={filter} currency={org.currency} mode="client" view={view} timeZone={org.timezone} isClient={session.role === "client"} detailsHref={`/app/clients/${client.slug}/details${keepQuery(sp)}`} syncedAt={org.lastSyncedAt} />

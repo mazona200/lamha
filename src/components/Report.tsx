@@ -4,6 +4,9 @@ import type { Source } from "@/lib/db/schema";
 import { clients, getDb } from "@/lib/db";
 import { addDays, todayISO } from "@/lib/config";
 import { needsAttention, type Attention } from "@/lib/attention";
+import { teamOf } from "@/lib/alerts";
+import { plannerModel } from "@/lib/planner";
+import { BudgetPlanner } from "./BudgetPlanner";
 import { AttentionList, ClientCards, TodayTile } from "./Overview";
 import { change, money, safeDiv } from "@/lib/format";
 import { allDays, byClient, bySource, campaigns, daily, dailyBySource, EMPTY_METRICS, totals, type Filter, type Metrics, type Range } from "@/lib/queries";
@@ -84,9 +87,14 @@ export async function Report({
     wants("today") ? totals(today, today, filter) : Promise.resolve(EMPTY_METRICS),
     wants("today") ? totals(addDays(today, -1), addDays(today, -1), filter) : Promise.resolve(EMPTY_METRICS),
   ]);
-  const attention: Attention[] = wants("attention")
-    ? await needsAttention({ orgId: filter.orgId, timeZone, currency, clientIds: filter.clientIds, pace: paceRows, isClient })
-    : [];
+  const [attention, team]: [Attention[], { id: number; name: string }[] | undefined] = wants("attention")
+    ? await Promise.all([
+        needsAttention({ orgId: filter.orgId, timeZone, currency, clientIds: filter.clientIds, pace: paceRows, isClient }),
+        isClient ? Promise.resolve(undefined) : teamOf(filter.orgId),
+      ])
+    : [[], undefined];
+  // The planner needs one client's history, and stays with the team.
+  const plan = wants("planner") && singleClient != null && !isClient ? await plannerModel(filter, timeZone) : null;
   const goals = new Map(clientList.map((c) => [c.id, { targetCpr: c.targetCpr, targetRoas: c.targetRoas }]));
   const events = eventsBetween(range.from, range.to);
 
@@ -277,7 +285,16 @@ export async function Report({
     },
     sources: () => null, // placed with the chart, or at sideAt below
     funnel: () => null,
-    attention: () => <AttentionList key="attention" items={attention} />,
+    planner: () =>
+      plan == null ? null : plan.ok ? (
+        <BudgetPlanner key="planner" spend30={plan.spend30} results30={plan.results30} b={plan.b} r2={plan.r2} currency={currency} />
+      ) : (
+        <section key="planner" className="card card-pad">
+          <h2>Budget planner</h2>
+          <p className="small muted" style={{ marginTop: 6 }}>Not enough history to plan yet: {plan.reason}</p>
+        </section>
+      ),
+    attention: () => <AttentionList key="attention" items={attention} team={team} />,
     today: () => <TodayTile key="today" today={todayTotals} yesterday={yesterdayTotals} currency={currency} timeZone={timeZone} syncedAt={syncedAt} />,
     clients: () => page === "overview" && view.widgets.clients === "cards" ? (
       <ClientCards key="clients" rows={clientRows} pace={paceRows} goals={goals} currency={currency} query={q({})} />

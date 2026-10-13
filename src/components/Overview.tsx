@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { assignAlert, resolveAlert } from "@/app/app/actions";
 import type { Attention } from "@/lib/attention";
 import { change, money, safeDiv } from "@/lib/format";
 import type { Pacing } from "@/lib/pacing";
@@ -9,35 +10,69 @@ import { Spark } from "./Kpis";
 const SHOWN = 4;
 
 // What needs someone to act, one line each with the fix. The rest folds away.
-export function AttentionList({ items }: { items: Attention[] }) {
+// With `team` (staff only), each line can be assigned or marked done.
+export function AttentionList({ items, team }: { items: Attention[]; team?: { id: number; name: string }[] }) {
   if (!items.length) {
     return (
       <section className="attention clear" aria-label="Needs attention">
         <span className="attn-dot good" aria-hidden />
         <b>All clear.</b>
         <span className="muted small">No budgets running over, no broken connections, no big drops this week.</span>
+        {team && <Link href="/app/alerts" className="small" style={{ marginLeft: "auto" }}>History</Link>}
       </section>
     );
   }
-  const row = (a: Attention) => (
-    <li key={a.key} className={a.tone}>
-      <span className={`attn-dot ${a.tone}`} aria-hidden />
-      <div className="attn-text">
-        <span>
-          {a.client && <b>{a.client}: </b>}
-          {a.title}
-        </span>
-        {a.detail && <span className="small muted">{a.detail}</span>}
-      </div>
-      <Link href={a.href} className="btn secondary sm">{a.cta}</Link>
-    </li>
-  );
+  const row = (a: Attention) => {
+    const hidden = (
+      <>
+        <input type="hidden" name="key" value={a.key} />
+        <input type="hidden" name="title" value={a.title} />
+        <input type="hidden" name="client" value={a.client ?? ""} />
+      </>
+    );
+    return (
+      <li key={a.key} className={a.tone}>
+        <span className={`attn-dot ${a.tone}`} aria-hidden />
+        <div className="attn-text">
+          <span>
+            {a.client && <b>{a.client}: </b>}
+            {a.title}
+          </span>
+          {a.detail && <span className="small muted">{a.detail}</span>}
+          {a.assignee && <span className="attn-owner small">→ {a.assignee.name}</span>}
+        </div>
+        <div className="attn-actions">
+          <Link href={a.href} className="btn secondary sm">{a.cta}</Link>
+          {team && (
+            <details className="attn-menu">
+              <summary className="btn ghost sm" aria-label={`More for: ${a.title}`}>⋯</summary>
+              <div className="pop-panel right attn-pop">
+                <form action={assignAlert} className="attn-assign">
+                  {hidden}
+                  <select name="assigneeId" defaultValue={a.assignee?.id ?? ""} aria-label="Assign to" required>
+                    <option value="" disabled>Assign to…</option>
+                    {team.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  </select>
+                  <button className="btn sm" type="submit">Assign</button>
+                </form>
+                <form action={resolveAlert}>
+                  {hidden}
+                  <button className="pop-item" type="submit">✓ Mark done (hide for 3 days)</button>
+                </form>
+              </div>
+            </details>
+          )}
+        </div>
+      </li>
+    );
+  };
   return (
     <section className="card attention" aria-label="Needs attention">
       <div className="card-head">
         <h2>Needs attention</h2>
         <span className="small muted">
           {items.filter((i) => i.tone === "bad").length} urgent · {items.filter((i) => i.tone === "warn").length} to watch
+          {team && <> · <Link href="/app/alerts">History</Link></>}
         </span>
       </div>
       <ul className="attn-list">{items.slice(0, SHOWN).map(row)}</ul>

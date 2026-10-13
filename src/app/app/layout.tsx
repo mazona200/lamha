@@ -57,6 +57,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           { href: "/app/details", label: "Details", icon: "list" },
           { href: "/app/clients", label: "Clients", icon: "chart" },
           { href: "/app/profit", label: "Profit", icon: "layers" },
+          { href: "/app/invoices", label: "Invoices", icon: "receipt" },
         ],
       },
       {

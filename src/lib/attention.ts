@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import { addDays, todayISO } from "./config";
+import { alertStates, hiddenAsDone } from "./alerts";
 import { adAccounts, clients, connections, getDb } from "./db";
 import { money } from "./format";
 import type { Pacing } from "./pacing";
@@ -15,6 +16,8 @@ export type Attention = {
   detail?: string;
   href: string;
   cta: string;
+  // Who's on it (set from Needs attention → Assign).
+  assignee?: { id: number; name: string };
 };
 
 // The last seven complete days against the seven before (today is still filling in).
@@ -41,11 +44,12 @@ export async function needsAttention(opts: {
   const week = lastWeek(timeZone);
   const accountConds = [eq(adAccounts.orgId, orgId), isNotNull(adAccounts.lastError)];
   if (clientIds?.length) accountConds.push(inArray(adAccounts.clientId, clientIds));
-  const [broken, failing, rows, info] = await Promise.all([
+  const [broken, failing, rows, info, states] = await Promise.all([
     isClient ? Promise.resolve([]) : db.select().from(connections).where(and(eq(connections.orgId, orgId), ne(connections.status, "connected"))),
     isClient ? Promise.resolve([]) : db.select({ name: adAccounts.name }).from(adAccounts).where(and(...accountConds)),
     byClient(week, { orgId, clientIds }),
     db.select().from(clients).where(eq(clients.orgId, orgId)),
+    alertStates(orgId),
   ]);
   const byId = new Map(info.map((c) => [c.id, c]));
   const out: Attention[] = [];
@@ -100,5 +104,12 @@ export async function needsAttention(opts: {
     }
   }
 
-  return out.sort((a, b) => (a.tone === b.tone ? 0 : a.tone === "bad" ? -1 : 1));
+  // Handled ones stay hidden for a few days; assigned ones show who's on it.
+  return out
+    .filter((a) => !hiddenAsDone(states.get(a.key)))
+    .map((a) => {
+      const st = states.get(a.key);
+      return st?.action === "assign" && st.assigneeId != null && st.assignee ? { ...a, assignee: { id: st.assigneeId, name: st.assignee } } : a;
+    })
+    .sort((a, b) => (a.tone === b.tone ? 0 : a.tone === "bad" ? -1 : 1));
 }

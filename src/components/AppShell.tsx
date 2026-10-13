@@ -9,6 +9,7 @@ import {
   IconHome,
   IconLayers,
   IconList,
+  IconReceipt,
   IconLogout,
   IconMenu,
   IconPlug,
@@ -19,7 +20,7 @@ import {
 import { InstallApp } from "./InstallApp";
 
 type Link_ = { href: string; label: string; icon: keyof typeof ICONS; badge?: React.ReactNode };
-const ICONS = { home: IconHome, list: IconList, chart: IconChart, layers: IconLayers, plug: IconPlug, edit: IconEdit, refresh: IconRefresh, users: IconUsers, settings: IconSettings };
+const ICONS = { home: IconHome, list: IconList, receipt: IconReceipt, chart: IconChart, layers: IconLayers, plug: IconPlug, edit: IconEdit, refresh: IconRefresh, users: IconUsers, settings: IconSettings };
 
 export type NavGroup = { label?: string; links: Link_[] };
 
