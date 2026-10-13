@@ -201,12 +201,12 @@ export async function Report({
   const render: Record<SectionKey, () => React.ReactNode> = {
     headline: () => null, // rendered together with "metrics" by <Kpis>
     metrics: () => null,
-    insights: () => <Insights key="insights" items={insights} />,
-    pacing: () => (paceRows.length ? <PacingCard key="pacing" rows={paceRows} currency={currency} single={mode === "client"} /> : null),
+    insights: () => <Insights key="insights" items={insights} look={view.widgets.insights} />,
+    pacing: () => (paceRows.length ? <PacingCard key="pacing" rows={paceRows} currency={currency} single={mode === "client"} look={view.widgets.pacing} /> : null),
     chart: () => (
       <div key="chart" className={side.length ? "grid-main" : undefined}>
         <section className="card card-pad">
-          <PerformanceChart days={days} bySource={bySourceSeries} cur={totalsOf(curDays)} prev={totalsOf(prevDays)} currency={currency} initialMode={view.chart} events={events} notes={chartNotes.map((n) => ({ id: n.id, date: n.date, text: n.text, client: mode === "agency" ? n.client : null }))} />
+          <PerformanceChart days={days} bySource={bySourceSeries} cur={totalsOf(curDays)} prev={totalsOf(prevDays)} currency={currency} initialMode={view.chart} look={view.widgets.chart} events={events} notes={chartNotes.map((n) => ({ id: n.id, date: n.date, text: n.text, client: mode === "agency" ? n.client : null }))} />
         </section>
         {side.length > 0 && <div className="side-stack">{side}</div>}
       </div>
@@ -310,7 +310,7 @@ export async function Report({
     <>
       {visible.map((k, i) =>
         i === kpiAt ? (
-          <Kpis key="kpis" cur={cur} prev={prev} days={curDays} currency={currency} headline={view.headline} showHeadline={show.has("headline")} showStrip={show.has("metrics")} />
+          <Kpis key="kpis" cur={cur} prev={prev} days={curDays} currency={currency} headline={view.headline} look={view.widgets.kpi} showHeadline={show.has("headline")} showStrip={show.has("metrics")} />
         ) : i === sideAt ? (
           <div key="side" className="grid-2" style={{ alignItems: "start" }}>{side}</div>
         ) : (

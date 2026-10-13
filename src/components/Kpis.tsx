@@ -1,4 +1,5 @@
 import { change, count, money, pct, ratio, safeDiv } from "@/lib/format";
+import type { Widgets } from "@/lib/layout";
 import type { Metrics } from "@/lib/queries";
 
 type Def = {
@@ -40,10 +41,30 @@ export function Spark({ values, className = "spark" }: { values: number[]; class
   );
 }
 
+function tone(d: number | null, lowerIsBetter?: boolean, neutral?: boolean) {
+  if (d == null || neutral || Math.abs(d) < 0.005) return "";
+  return (lowerIsBetter ? d < 0 : d > 0) ? "good" : "bad";
+}
+
+// "Ring" KPI style: this period as a share of the previous one.
+function Ring({ v, p, cls }: { v: number; p: number; cls: string }) {
+  const share = p > 0 ? v / p : null;
+  const r = 26;
+  const c = 2 * Math.PI * r;
+  const fill = share == null ? 0 : Math.min(1, share);
+  const color = cls === "good" ? "var(--good)" : cls === "bad" ? "var(--bad)" : "var(--accent)";
+  return (
+    <svg className="kpi-ring-svg" viewBox="0 0 64 64" role="img" aria-label={share == null ? "No previous period" : `${Math.round(share * 100)}% of the previous period`}>
+      <circle cx="32" cy="32" r={r} fill="none" stroke="var(--surface-3)" strokeWidth="7" />
+      <circle cx="32" cy="32" r={r} fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" strokeDasharray={`${c * fill} ${c}`} transform="rotate(-90 32 32)" />
+      <text x="32" y="36" textAnchor="middle" className="kpi-ring-text">{share == null ? "New" : `${Math.round(share * 100)}%`}</text>
+    </svg>
+  );
+}
+
 function Delta({ d, lowerIsBetter, neutral }: { d: number | null; lowerIsBetter?: boolean; neutral?: boolean }) {
   if (d == null) return <span className="delta">New</span>;
-  const good = lowerIsBetter ? d < 0 : d > 0;
-  const cls = neutral || Math.abs(d) < 0.005 ? "" : good ? "good" : "bad";
+  const cls = tone(d, lowerIsBetter, neutral);
   return (
     <span className={`delta ${cls}`} title="Change vs previous period">
       {d > 0 ? "↑" : d < 0 ? "↓" : ""}
@@ -60,6 +81,7 @@ export function Kpis({
   headline: chosen = ["spend", "results", "cpr", "roas"],
   showHeadline = true,
   showStrip = true,
+  look = "classic",
 }: {
   cur: Metrics;
   prev: Metrics;
@@ -68,6 +90,7 @@ export function Kpis({
   headline?: string[];
   showHeadline?: boolean;
   showStrip?: boolean;
+  look?: Widgets["kpi"];
 }) {
   const defs: Def[] = [
     { key: "spend", label: "Ad spend", value: (m) => m.spend, fmt: (n) => money(n, currency, { compact: true }), primary: true, neutral: true },
@@ -112,12 +135,56 @@ export function Kpis({
               </div>
             );
           }
-          return (
-            <div key={d.key} className={`kpi${d.primary ? " primary" : ""}`}>
-              <div className="top">
-                <span className="label">{d.label}</span>
-                <Delta d={change(v, p)} lowerIsBetter={d.lowerIsBetter} neutral={d.neutral} />
+          const delta = change(v, p);
+          const cls = `kpi${d.primary ? " primary" : ""} kpi-${look}`;
+          const top = (
+            <div className="top">
+              <span className="label">{d.label}</span>
+              <Delta d={delta} lowerIsBetter={d.lowerIsBetter} neutral={d.neutral} />
+            </div>
+          );
+          if (look === "ring") {
+            return (
+              <div key={d.key} className={cls}>
+                <Ring v={v} p={p} cls={tone(delta, d.lowerIsBetter, d.neutral)} />
+                <div className="kpi-ring-body">
+                  {top}
+                  <div className="value num">{d.fmt(v)}</div>
+                  <span className="prev num">of last period ({d.fmt(p)})</span>
+                </div>
               </div>
+            );
+          }
+          if (look === "trend") {
+            return (
+              <div key={d.key} className={cls}>
+                {top}
+                <div className="value num">{d.fmt(v)}</div>
+                <span className="prev num">Prev. {d.fmt(p)}</span>
+                <Spark values={days.map(d.value)} className="spark-fill" />
+              </div>
+            );
+          }
+          if (look === "compare") {
+            const most = Math.max(Math.abs(v), Math.abs(p)) || 1;
+            return (
+              <div key={d.key} className={cls}>
+                {top}
+                <div className="value num">{d.fmt(v)}</div>
+                <div className="kpi-compare-bars" role="img" aria-label={`This period ${d.fmt(v)}, previous period ${d.fmt(p)}`}>
+                  <span>Now</span>
+                  <i style={{ width: `${(Math.abs(v) / most) * 100}%` }} />
+                  <b className="num">{d.fmt(v)}</b>
+                  <span>Before</span>
+                  <i className="before" style={{ width: `${(Math.abs(p) / most) * 100}%` }} />
+                  <b className="num">{d.fmt(p)}</b>
+                </div>
+              </div>
+            );
+          }
+          return (
+            <div key={d.key} className={cls}>
+              {top}
               <div className="value num">{d.fmt(v)}</div>
               <div className="foot">
                 <span className="prev num">Prev. {d.fmt(p)}</span>

@@ -1,9 +1,48 @@
 import type { Insight } from "@/lib/insights";
+import type { Widgets } from "@/lib/layout";
 
 const ICON: Record<Insight["tone"], string> = { good: "↓", bad: "!", info: "i" };
 
-export function Insights({ items }: { items: Insight[] }) {
+export function Insights({ items, look = "cards" }: { items: Insight[]; look?: Widgets["insights"] }) {
   if (!items.length) return null;
+  if (look === "feed") {
+    return (
+      <section className="card" aria-label="Highlights">
+        <div className="card-head">
+          <h2>Highlights</h2>
+          <span className="small subtle">{items.length} change{items.length === 1 ? "" : "s"} worth knowing</span>
+        </div>
+        <ul className="insight-feed">
+          {items.map((it, i) => (
+            <li key={i} className={it.tone}>
+              <span className="insight-icon" aria-hidden>{ICON[it.tone]}</span>
+              <div>
+                <b>{it.title}</b>
+                {it.body && <p>{it.body}</p>}
+              </div>
+              <span className="insight-label">{it.label}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
+  if (look === "chips") {
+    // One compact line; tapping a chip opens its detail.
+    return (
+      <section className="insight-chips" aria-label="Highlights">
+        {items.map((it, i) => (
+          <details key={i} className={`insight-chip ${it.tone}`}>
+            <summary>
+              <span className="insight-icon" aria-hidden>{ICON[it.tone]}</span>
+              {it.title}
+            </summary>
+            {it.body && <p>{it.body}</p>}
+          </details>
+        ))}
+      </section>
+    );
+  }
   return (
     <section className="insights" aria-label="Highlights">
       {items.map((it, i) => (

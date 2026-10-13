@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Source } from "@/lib/db/schema";
+import type { Widgets } from "@/lib/layout";
 import { SOURCE_COLOR, SOURCE_LABEL } from "@/lib/sources";
 
 type Totals = { spend: number[]; conversions: number[]; revenue: number[]; clicks: number[]; impressions: number[] };
@@ -12,6 +13,8 @@ type Props = {
   prev: Totals;
   currency: string;
   initialMode?: "spend" | "results" | "cpr" | "roas" | "ctr";
+  // Drawing style: stacked by platform (spend/results), lines, glow area or daily bars.
+  look?: Widgets["chart"];
   // MENA calendar (Ramadan, Eid, White Friday…) and the agency's notes.
   events?: { key: string; label: string; from: string; to: string; kind: "season" | "day" }[];
   notes?: { id: number; date: string; text: string; client?: string | null }[];
@@ -40,7 +43,7 @@ function topRounded(x: number, y: number, w: number, h: number, r: number) {
   return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
 }
 
-export function PerformanceChart({ days, bySource, cur, prev, currency, initialMode = "spend", events = [], notes = [] }: Props) {
+export function PerformanceChart({ days, bySource, cur, prev, currency, initialMode = "spend", look = "platform", events = [], notes = [] }: Props) {
   const [showCal, setShowCal] = useState(true);
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(720);
@@ -64,21 +67,20 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
     { key: "ctr", label: "CTR" },
   ];
 
-  const stacked = mode === "spend" || mode === "results";
+  const stacked = look === "platform" && (mode === "spend" || mode === "results");
+  const bars = look === "bars";
   const series = useMemo(() => {
     if (stacked) {
       return bySource.map((s) => ({ key: s.source, label: SOURCE_LABEL[s.source], color: SOURCE_COLOR[s.source], values: mode === "spend" ? s.spend : s.conversions }));
     }
     const calc = (t: Totals) =>
       days.map((_, i) =>
-        mode === "cpr" ? div(t.spend[i], t.conversions[i]) : mode === "roas" ? div(t.revenue[i], t.spend[i]) : div(t.clicks[i], t.impressions[i]) * 100,
+        mode === "spend" ? t.spend[i] : mode === "results" ? t.conversions[i] : mode === "cpr" ? div(t.spend[i], t.conversions[i]) : mode === "roas" ? div(t.revenue[i], t.spend[i]) : div(t.clicks[i], t.impressions[i]) * 100,
       );
-    return [
-      // Templates recolour the main line to their own accent.
-      { key: "cur", label: "This period", color: "var(--chart-1, var(--meta))", values: calc(cur) },
-      { key: "prev", label: "Previous period", color: "var(--text-3)", values: calc(prev) },
-    ];
-  }, [stacked, bySource, mode, days, cur, prev]);
+    // Templates recolour the main series to their own accent.
+    const now = { key: "cur", label: "This period", color: "var(--chart-1, var(--meta))", values: calc(cur) };
+    return bars ? [now] : [now, { key: "prev", label: "Previous period", color: "var(--text-3)", values: calc(prev) }];
+  }, [stacked, bars, bySource, mode, days, cur, prev]);
 
   const fmt = (v: number) => {
     if (!Number.isFinite(v)) return "–";
@@ -115,6 +117,19 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
     return d;
   };
 
+  // Filled area under each unbroken run of values (glow area style).
+  const areaPath = (vals: number[]) => {
+    let d = "";
+    let run: number[] = [];
+    const flush = () => {
+      if (run.length > 1) d += `M${cx(run[0]).toFixed(1)},${y(0).toFixed(1)}${run.map((i) => `L${cx(i).toFixed(1)},${y(vals[i]).toFixed(1)}`).join("")}L${cx(run[run.length - 1]).toFixed(1)},${y(0).toFixed(1)}Z`;
+      run = [];
+    };
+    vals.forEach((v, i) => (Number.isFinite(v) ? run.push(i) : flush()));
+    flush();
+    return d;
+  };
+
   const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
     const i = Math.floor((e.clientX - box.left - PAD.left) / step);
@@ -143,7 +158,7 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
         <div className="legend">
           {series.map((s) => (
             <span key={s.key} className="chip">
-              <i className={stacked ? "" : s.key === "prev" ? "dash" : "line"} style={{ background: s.color }} />
+              <i className={stacked || bars ? "" : s.key === "prev" ? "dash" : "line"} style={{ background: s.color }} />
               {s.label}
             </span>
           ))}
@@ -237,25 +252,46 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
                   </g>
                 );
               })
-            : series
-                .slice()
-                .reverse()
-                .map((s) => (
-                  <path
-                    key={s.key}
-                    d={linePath(s.values)}
-                    fill="none"
-                    style={{ stroke: s.color }}
-                    strokeWidth={2}
-                    strokeDasharray={s.key === "prev" ? "5 4" : undefined}
-                    strokeLinejoin="round"
-                    strokeLinecap="round"
-                  />
-                ))}
+            : bars
+              ? series[0].values.map((v, i) => {
+                  if (!Number.isFinite(v) || v <= 0) return null;
+                  const h = y(0) - y(v);
+                  const last = i === days.length - 1;
+                  return (
+                    <path
+                      key={days[i]}
+                      className={`day-bar${active === i ? " active" : ""}`}
+                      d={topRounded(cx(i) - barW / 2, y(v), barW, h, 4)}
+                      style={{ fill: series[0].color, opacity: active === i || last ? 1 : 0.4 + (i / days.length) * 0.4 }}
+                    />
+                  );
+                })
+              : (
+                <>
+                  {look === "area" && <path d={areaPath(series[0].values)} className="area-fill" />}
+                  {series
+                    .slice()
+                    .reverse()
+                    .map((s) => (
+                      <path
+                        key={s.key}
+                        d={linePath(s.values)}
+                        fill="none"
+                        className={look === "area" && s.key === "cur" ? "glow-line" : undefined}
+                        style={{ stroke: s.color }}
+                        strokeWidth={look === "area" && s.key === "cur" ? 2.4 : 2}
+                        strokeDasharray={s.key === "prev" ? "5 4" : undefined}
+                        strokeLinejoin="round"
+                        strokeLinecap="round"
+                      />
+                    ))}
+                </>
+              )}
           {active != null && (
             <>
               <line className="hairline" x1={tipX} x2={tipX} y1={PAD.top} y2={PAD.top + innerH} />
               {!stacked &&
+                !bars &&
                 series.map((s) =>
                   Number.isFinite(s.values[active]) ? (
                     <circle key={s.key} cx={tipX} cy={y(s.values[active])} r={4} style={{ fill: s.color, stroke: "var(--surface)" }} strokeWidth={2} />

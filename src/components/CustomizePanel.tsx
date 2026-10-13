@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import type { Result } from "@/app/app/actions";
 import { useClosingAction } from "./Tabs";
-import { CHART_MODES, DEFAULT_LAYOUT, METRICS, PRESETS, SECTIONS, type Layout, type PersonalLayout, type SectionKey } from "@/lib/layout";
+import { CHART_MODES, DEFAULT_LAYOUT, METRICS, PRESETS, SECTIONS, WIDGET_KEYS, WIDGET_STYLES, type Layout, type PersonalLayout, type SectionKey, type WidgetKey, type Widgets } from "@/lib/layout";
 
 type Action = (prev: Result | null, fd: FormData) => Promise<Result>;
 
@@ -45,7 +45,7 @@ function Movers({ i, n, name, onMove }: { i: number; n: number; name: string; on
 }
 
 // One-click templates; picking one fills the editor, nothing is saved until Save.
-function Presets({ onPick }: { onPick: (p: PersonalLayout, key: string) => void }) {
+function Presets({ onPick }: { onPick: (p: Omit<PersonalLayout, "widgets">, key: string) => void }) {
   const [picked, setPicked] = useState<string | null>(null);
   return (
     <div className="stack" style={{ gap: 8 }}>
@@ -71,8 +71,61 @@ function Presets({ onPick }: { onPick: (p: PersonalLayout, key: string) => void 
   );
 }
 
-// Headline-card pickers + default range/chart, shared by every editor.
-function Defaults<T extends { headline: Layout["headline"]; range: Layout["range"]; chart: Layout["chart"] }>({ value, onChange }: { value: T; onChange: (v: T) => void }) {
+// A tiny drawing of each widget style, so choices read at a glance.
+function WidgetGlyph({ k, c }: { k: WidgetKey; c: string }) {
+  const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  const body = (() => {
+    switch (`${k}:${c}`) {
+      case "kpi:classic": return <><rect x="2" y="4" width="10" height="3" rx="1" fill="currentColor" /><path d="M13 13l2-2 2 1 3-4" {...stroke} /></>;
+      case "kpi:ring": return <><circle cx="12" cy="10" r="6" {...stroke} opacity={0.3} /><path d="M12 4a6 6 0 1 1-5.2 9" {...stroke} /></>;
+      case "kpi:trend": return <><rect x="2" y="3" width="9" height="3" rx="1" fill="currentColor" /><path d="M2 17l5-4 4 2 5-5 6 2v5H2z" fill="currentColor" opacity={0.35} /><path d="M2 17l5-4 4 2 5-5 6 2" {...stroke} /></>;
+      case "kpi:compare": return <><rect x="2" y="6" width="20" height="3" rx="1.5" fill="currentColor" /><rect x="2" y="12" width="14" height="3" rx="1.5" fill="currentColor" opacity={0.35} /></>;
+      case "chart:platform": return <>{[3, 8, 13, 18].map((x, i) => <g key={x}><rect x={x} y={8 - i} width="3" height={5 + i} fill="currentColor" /><rect x={x} y={14} width="3" height="4" fill="currentColor" opacity={0.45} /></g>)}</>;
+      case "chart:lines": return <><path d="M2 15l5-5 4 3 5-6 6 3" {...stroke} /><path d="M2 17l5-3 4 2 5-4 6 2" {...stroke} strokeDasharray="2 2" opacity={0.5} /></>;
+      case "chart:area": return <><path d="M2 14l5-5 4 3 5-6 6 3v9H2z" fill="currentColor" opacity={0.3} /><path d="M2 14l5-5 4 3 5-6 6 3" {...stroke} /></>;
+      case "chart:bars": return <>{[3, 7, 11, 15, 19].map((x, i) => <rect key={x} x={x} y={13 - i * 2} width="2.6" height={5 + i * 2} rx="1" fill="currentColor" opacity={0.4 + i * 0.15} />)}</>;
+      case "insights:cards": return <><rect x="2" y="3" width="20" height="6" rx="1.5" {...stroke} /><rect x="2" y="12" width="20" height="6" rx="1.5" {...stroke} /></>;
+      case "insights:feed": return <>{[4, 10, 16].map((y) => <g key={y}><circle cx="4" cy={y} r="1.8" fill="currentColor" /><path d={`M8 ${y}h14`} {...stroke} /></g>)}</>;
+      case "insights:chips": return <><rect x="2" y="4" width="9" height="5" rx="2.5" {...stroke} /><rect x="13" y="4" width="9" height="5" rx="2.5" {...stroke} /><rect x="2" y="12" width="12" height="5" rx="2.5" {...stroke} /></>;
+      case "pacing:bars": return <><path d="M2 6h20M2 12h20M2 18h20" {...stroke} opacity={0.3} /><path d="M2 6h14M2 12h9M2 18h17" {...stroke} /></>;
+      case "pacing:rings": return <>{[5, 12, 19].map((x) => <circle key={x} cx={x} cy="10" r="3.2" {...stroke} />)}</>;
+      case "pacing:heat": return <>{[0, 1, 2].flatMap((r) => [0, 1, 2].map((c2) => <rect key={`${r}${c2}`} x={2 + c2 * 7} y={2 + r * 6} width="6" height="5" rx="1" fill="currentColor" opacity={0.25 + ((r + c2) % 3) * 0.3} />))}</>;
+    }
+  })();
+  return <svg viewBox="0 0 24 20" width="26" height="22" aria-hidden>{body}</svg>;
+}
+
+function WidgetStyles({ value, onChange }: { value: Widgets; onChange: (v: Widgets) => void }) {
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <h3>Widget styles</h3>
+      <div className="style-options">
+        {WIDGET_KEYS.map((k) => {
+          const choices = WIDGET_STYLES[k].choices as readonly (readonly [string, string])[];
+          return (
+            <div key={k} className="style-card">
+              <div className="style-card-head">
+                <span className="style-title">{WIDGET_STYLES[k].label}</span>
+                <span className="style-current">{choices.find(([c]) => c === value[k])?.[1]}</span>
+              </div>
+              <div className="segmented" role="radiogroup" aria-label={WIDGET_STYLES[k].label}>
+                {choices.map(([c, l]) => (
+                  <button key={c} type="button" role="radio" aria-checked={value[k] === c} onClick={() => onChange({ ...value, [k]: c })}>
+                    <WidgetGlyph k={k} c={c} />
+                    <span className="seg-label">{l}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// Headline-card pickers, default range/chart and widget styles, shared by every editor.
+function Defaults<T extends { headline: Layout["headline"]; range: Layout["range"]; chart: Layout["chart"]; widgets: Widgets }>({ value, onChange }: { value: T; onChange: (v: T) => void }) {
   const setHeadline = (i: number, k: string) => {
     const h = [...value.headline];
     const other = h.indexOf(k as Layout["headline"][number]);
@@ -109,6 +162,7 @@ function Defaults<T extends { headline: Layout["headline"]; range: Layout["range
           </select>
         </label>
       </div>
+      <WidgetStyles value={value.widgets} onChange={(widgets) => onChange({ ...value, widgets })} />
     </>
   );
 }
@@ -151,7 +205,7 @@ function ViewEditor({
   return (
     <div className="stack" style={{ gap: 20 }}>
       <p className="small muted">{note}</p>
-      <Presets onPick={(p) => setV(p)} />
+      <Presets onPick={(p) => setV({ ...p, widgets: v.widgets })} />
       <form action={act} className="stack" style={{ gap: 20 }}>
         <input type="hidden" name="layout" value={JSON.stringify(v)} />
         {extra}

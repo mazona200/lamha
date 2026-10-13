@@ -52,6 +52,26 @@ export const RESULT_TYPES = [
 ] as const;
 export type ResultType = (typeof RESULT_TYPES)[number]["key"];
 
+// How each overview widget is drawn. Picked per person, per client default or
+// for the whole workspace (same priority as the rest of the layout).
+export const WIDGET_STYLES = {
+  kpi: { label: "KPI cards", choices: [["classic", "Classic"], ["ring", "Ring"], ["trend", "Big trend"], ["compare", "Compare"]] },
+  chart: { label: "Performance chart", choices: [["platform", "By platform"], ["lines", "Lines"], ["area", "Glow area"], ["bars", "Daily bars"]] },
+  insights: { label: "Highlights", choices: [["cards", "Cards"], ["feed", "Feed"], ["chips", "Chips"]] },
+  pacing: { label: "Budget pacing", choices: [["bars", "Bars"], ["rings", "Rings"], ["heat", "Heat tiles"]] },
+} as const;
+export type WidgetKey = keyof typeof WIDGET_STYLES;
+export type Widgets = { [K in WidgetKey]: (typeof WIDGET_STYLES)[K]["choices"][number][0] };
+export const WIDGET_KEYS = Object.keys(WIDGET_STYLES) as WidgetKey[];
+export const DEFAULT_WIDGETS: Widgets = { kpi: "classic", chart: "platform", insights: "cards", pacing: "bars" };
+
+export function sanitizeWidgets(raw: unknown): Widgets {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const out = { ...DEFAULT_WIDGETS } as Record<WidgetKey, string>;
+  for (const k of WIDGET_KEYS) if ((WIDGET_STYLES[k].choices as readonly (readonly [string, string])[]).some(([c]) => c === r[k])) out[k] = r[k] as string;
+  return out as Widgets;
+}
+
 export type Layout = {
   order: SectionKey[];
   team: SectionKey[]; // visible to owner/admin
@@ -59,6 +79,7 @@ export type Layout = {
   headline: MetricKey[]; // exactly 4
   range: (typeof RANGE_KEYS)[number];
   chart: ChartMode;
+  widgets: Widgets;
 };
 
 export const DEFAULT_LAYOUT: Layout = {
@@ -68,6 +89,7 @@ export const DEFAULT_LAYOUT: Layout = {
   headline: ["spend", "results", "cpr", "roas"],
   range: "30d",
   chart: "spend",
+  widgets: DEFAULT_WIDGETS,
 };
 
 const SECTION_KEYS = new Set<string>(SECTIONS.map((s) => s.key));
@@ -100,6 +122,7 @@ export function sanitizeLayout(raw: unknown): Layout {
     headline: uniqueHeadline.slice(0, 4),
     range: isIn(RANGE_SET, r.range) ? (r.range as Layout["range"]) : DEFAULT_LAYOUT.range,
     chart: isIn(CHART_KEYS, r.chart) ? (r.chart as ChartMode) : DEFAULT_LAYOUT.chart,
+    widgets: sanitizeWidgets(r.widgets),
   };
 }
 
@@ -107,7 +130,8 @@ export function sanitizeLayout(raw: unknown): Layout {
 const ALL = SECTIONS.map((s) => s.key) as SectionKey[];
 const orderFrom = (first: SectionKey[]) => [...first, ...ALL.filter((k) => !first.includes(k))];
 
-export const PRESETS: { key: string; label: string; hint: string; layout: Omit<PersonalLayout, never> }[] = [
+// Presets set sections and numbers; they keep whatever widget styles are picked.
+export const PRESETS: { key: string; label: string; hint: string; layout: Omit<PersonalLayout, "widgets"> }[] = [
   {
     key: "standard",
     label: "Standard",
@@ -154,14 +178,15 @@ export type PersonalLayout = {
   headline: MetricKey[];
   range: Layout["range"];
   chart: ChartMode;
+  widgets: Widgets;
 };
 
 export function sanitizePersonal(raw: unknown): PersonalLayout | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Partial<Record<keyof PersonalLayout, unknown>>;
-  const base = sanitizeLayout({ order: r.order, headline: r.headline, range: r.range, chart: r.chart });
+  const base = sanitizeLayout({ order: r.order, headline: r.headline, range: r.range, chart: r.chart, widgets: r.widgets });
   const hidden = (Array.isArray(r.hidden) ? r.hidden.filter((x) => isIn(SECTION_KEYS, x)) : []) as SectionKey[];
-  return { order: base.order, hidden: [...new Set(hidden)], headline: base.headline, range: base.range, chart: base.chart };
+  return { order: base.order, hidden: [...new Set(hidden)], headline: base.headline, range: base.range, chart: base.chart, widgets: base.widgets };
 }
 
 export type View = {
@@ -170,6 +195,7 @@ export type View = {
   headline: MetricKey[];
   range: Layout["range"];
   chart: ChartMode;
+  widgets: Widgets;
   personal: boolean; // true when they've saved their own layout
   draft: PersonalLayout; // starting point for their "My view" editor
 };
@@ -190,6 +216,7 @@ export function resolveView(workspace: unknown, personal: unknown, role: "owner"
     headline: ws.headline,
     range: ws.range,
     chart: ws.chart,
+    widgets: ws.widgets,
   };
   const hidden = new Set(draft.hidden);
   return {
@@ -198,6 +225,7 @@ export function resolveView(workspace: unknown, personal: unknown, role: "owner"
     headline: draft.headline,
     range: draft.range,
     chart: draft.chart,
+    widgets: draft.widgets,
     personal: Boolean(me),
     draft,
   };

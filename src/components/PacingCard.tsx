@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { money } from "@/lib/format";
+import type { Widgets } from "@/lib/layout";
 import type { Pacing } from "@/lib/pacing";
 
 const STATUS = {
@@ -10,8 +11,32 @@ const STATUS = {
 
 // Month-to-date spend vs monthly budget, with where spend should be today and
 // where it will land at the current daily rate.
-export function PacingCard({ rows, currency, single }: { rows: Pacing[]; currency: string; single: boolean }) {
+const TONE = { over: "var(--bad)", under: "var(--warn)", "on-track": "var(--good)" } as const;
+
+// "Rings" style: spent share of budget, with a tick where spend should be today.
+function PaceRing({ r }: { r: Pacing }) {
+  const R = 30;
+  const c = 2 * Math.PI * R;
+  const pct = Math.min(1, r.spent / r.budget);
+  const exp = Math.min(1, r.expected / r.budget);
+  const a = exp * 2 * Math.PI - Math.PI / 2;
+  return (
+    <svg viewBox="0 0 80 80" width="80" height="80" aria-hidden>
+      <circle cx="40" cy="40" r={R} fill="none" stroke="var(--surface-3)" strokeWidth="8" />
+      <circle cx="40" cy="40" r={R} fill="none" stroke={TONE[r.status]} strokeWidth="8" strokeLinecap="round" strokeDasharray={`${c * pct} ${c}`} transform="rotate(-90 40 40)" />
+      <line x1={40 + (R - 7) * Math.cos(a)} y1={40 + (R - 7) * Math.sin(a)} x2={40 + (R + 7) * Math.cos(a)} y2={40 + (R + 7) * Math.sin(a)} stroke="var(--text)" strokeWidth="2" />
+      <text x="40" y="44" textAnchor="middle" className="pace-ring-text">{Math.round((r.spent / r.budget) * 100)}%</text>
+    </svg>
+  );
+}
+
+export function PacingCard({ rows, currency, single, look = "bars" }: { rows: Pacing[]; currency: string; single: boolean; look?: Widgets["pacing"] }) {
   const daysLeft = rows[0]?.daysLeft ?? 0;
+  const name = (r: Pacing) => (single ? <b>{money(r.spent, currency, { compact: true })} of {money(r.budget, currency, { compact: true })}</b> : <Link href={`/app/clients/${r.slug}`} className="strong">{r.name}</Link>);
+  const off = (r: Pacing) => {
+    const d = (r.forecast - r.budget) / r.budget;
+    return Math.abs(d) <= 0.02 ? "On track" : `${d > 0 ? "+" : "−"}${Math.round(Math.abs(d) * 100)}% by month end`;
+  };
   return (
     <section className="card">
       <div className="card-head">
@@ -25,7 +50,30 @@ export function PacingCard({ rows, currency, single }: { rows: Pacing[]; currenc
           </span>
         )}
       </div>
-      <div className="pacing">
+      {look === "rings" && (
+        <div className="pace-rings">
+          {rows.map((r) => (
+            <div key={r.clientId} className="pace-ring" role="img" aria-label={`${r.name}: ${Math.round((r.spent / r.budget) * 100)}% of budget spent, ${STATUS[r.status].label.toLowerCase()}`}>
+              <PaceRing r={r} />
+              {name(r)}
+              <span className="small muted">{single ? `${daysLeft} days left` : `${money(r.spent, currency, { compact: true })} of ${money(r.budget, currency, { compact: true })}`}</span>
+              <span className={`small pace-${STATUS[r.status].cls}`}>{off(r)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {look === "heat" && (
+        <div className="pace-heat">
+          {rows.map((r) => (
+            <div key={r.clientId} className={`pace-tile ${STATUS[r.status].cls}`}>
+              {name(r)}
+              <span className="small">{STATUS[r.status].label}</span>
+              <span className="small">{off(r)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {look === "bars" && <div className="pacing">
         {rows.map((r) => {
           const pct = Math.min(100, (r.spent / r.budget) * 100);
           const exp = Math.min(100, (r.expected / r.budget) * 100);
@@ -51,7 +99,7 @@ export function PacingCard({ rows, currency, single }: { rows: Pacing[]; currenc
             </div>
           );
         })}
-      </div>
+      </div>}
     </section>
   );
 }

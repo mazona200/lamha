@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, IBM_Plex_Sans, Instrument_Serif, Inter, JetBrains_Mono, Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
+import { Archivo_Black, Cairo, Cormorant_Garamond, Geist, Geist_Mono, IBM_Plex_Sans, Instrument_Serif, Inter, Inter_Tight, JetBrains_Mono, Manrope, Plus_Jakarta_Sans, Space_Grotesk, Space_Mono } from "next/font/google";
 import { BRAND } from "@/lib/config";
 import "./globals.css";
 
@@ -9,10 +9,16 @@ const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 const inter = Inter({ subsets: ["latin"], variable: "--ff-inter" });
 const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--ff-grotesk" });
 const plex = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--ff-plex" });
-// Template fonts (Studio, Command, Bento).
+// Template fonts (Studio, Command, Bento, Sahara, Noir, Brutal, Ocean, Swiss).
 const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", variable: "--ff-serif" });
 const jbmono = JetBrains_Mono({ subsets: ["latin"], variable: "--ff-jbmono" });
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--ff-jakarta" });
+const cairo = Cairo({ subsets: ["latin", "arabic"], variable: "--ff-cairo" });
+const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600"], variable: "--ff-cormorant" });
+const archivo = Archivo_Black({ subsets: ["latin"], weight: "400", variable: "--ff-archivo" });
+const spacemono = Space_Mono({ subsets: ["latin"], weight: ["400", "700"], variable: "--ff-spacemono" });
+const manrope = Manrope({ subsets: ["latin"], variable: "--ff-manrope" });
+const intertight = Inter_Tight({ subsets: ["latin"], variable: "--ff-intertight" });
 
 export const metadata: Metadata = {
   title: { default: `${BRAND.name} — ad reporting for agencies`, template: `%s · ${BRAND.name}` },
@@ -35,7 +41,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable} ${inter.variable} ${grotesk.variable} ${plex.variable} ${serif.variable} ${jbmono.variable} ${jakarta.variable}`}>
+    <html lang="en" className={`${sans.variable} ${mono.variable} ${inter.variable} ${grotesk.variable} ${plex.variable} ${serif.variable} ${jbmono.variable} ${jakarta.variable} ${cairo.variable} ${cormorant.variable} ${archivo.variable} ${spacemono.variable} ${manrope.variable} ${intertight.variable}`}>
       <body>{children}</body>
     </html>
   );
