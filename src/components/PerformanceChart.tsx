@@ -74,7 +74,8 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
         mode === "cpr" ? div(t.spend[i], t.conversions[i]) : mode === "roas" ? div(t.revenue[i], t.spend[i]) : div(t.clicks[i], t.impressions[i]) * 100,
       );
     return [
-      { key: "cur", label: "This period", color: "var(--meta)", values: calc(cur) },
+      // Templates recolour the main line to their own accent.
+      { key: "cur", label: "This period", color: "var(--chart-1, var(--meta))", values: calc(cur) },
       { key: "prev", label: "Previous period", color: "var(--text-3)", values: calc(prev) },
     ];
   }, [stacked, bySource, mode, days, cur, prev]);

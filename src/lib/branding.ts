@@ -61,9 +61,29 @@ export function brandCss(color: string | null | undefined) {
 .theme-dark{${block(t.dark)}}`;
 }
 
-export const THEMES = ["dark", "light", "auto"] as const;
+export const THEMES = ["dark", "light", "auto", "studio", "command", "bento", "nebula"] as const;
 export type Theme = (typeof THEMES)[number];
-export const themeClass = (t: string | null | undefined) => (t === "dark" ? "theme-dark" : t === "light" ? "theme-light" : "");
+
+// Templates are complete looks (fonts, colours, layout) on top of a light or
+// dark base. They bring their own palette, so the accent colour and style
+// options only apply to the classic themes. `swatch` drives the picker tiles.
+export const THEME_INFO: Record<Theme, { label: string; hint: string; base: "dark" | "light" | null; template: boolean; swatch: { bg: string; card: string; accent: string } }> = {
+  dark: { label: "Aurora", hint: "Dark with soft glows", base: "dark", template: false, swatch: { bg: "#07080d", card: "rgba(255,255,255,.07)", accent: "#8b7dff" } },
+  light: { label: "Daylight", hint: "Bright and clean", base: "light", template: false, swatch: { bg: "#f3f4f9", card: "rgba(16,18,40,.06)", accent: "#5b4bf0" } },
+  auto: { label: "Match device", hint: "Aurora or Daylight", base: null, template: false, swatch: { bg: "linear-gradient(90deg,#f3f4f9 50%,#07080d 50%)", card: "rgba(127,127,127,.18)", accent: "#5b4bf0" } },
+  studio: { label: "Studio", hint: "Calm, editorial, light", base: "light", template: true, swatch: { bg: "#f6f4ef", card: "#ffffff", accent: "#1f3465" } },
+  command: { label: "Command", hint: "Dense, dark, trading desk", base: "dark", template: true, swatch: { bg: "#0a0b0d", card: "#181b20", accent: "#39ff9f" } },
+  bento: { label: "Bento", hint: "Bright, rounded tiles", base: "light", template: true, swatch: { bg: "#eef0f6", card: "#ffffff", accent: "#6c5cff" } },
+  nebula: { label: "Nebula", hint: "Futuristic glass", base: "dark", template: true, swatch: { bg: "radial-gradient(circle at 20% 20%,#3a1670,#05060f 70%)", card: "rgba(255,255,255,.1)", accent: "#7df9ff" } },
+};
+
+export const isTemplate = (t: string | null | undefined) => Boolean(t && THEME_INFO[t as Theme]?.template);
+
+export const themeClass = (t: string | null | undefined) => {
+  const info = t ? THEME_INFO[t as Theme] : undefined;
+  if (!info?.base) return "";
+  return info.template ? `theme-${info.base} tpl tpl-${t}` : `theme-${info.base}`;
+};
 
 // Curated accents for the design picker (all readable after brandTokens()).
 export const ACCENT_PRESETS = [

@@ -2,13 +2,14 @@
 
 import { useActionState, useEffect, useMemo, useState } from "react";
 import type { Result } from "@/app/app/actions";
-import { ACCENT_PRESETS, brandTokens, isHex, resolveStyle, styleClasses, themeClass, type DesignStyle, type Theme } from "@/lib/branding";
+import { ACCENT_PRESETS, brandTokens, isHex, resolveStyle, styleClasses, THEME_INFO, THEMES, themeClass, type DesignStyle, type Theme } from "@/lib/branding";
 import { StyleOptions } from "./StyleOptions";
-import { MiniPreview, PreviewDashboard } from "./DesignPicker";
+import { PreviewDashboard, ThemeTiles } from "./DesignPicker";
 import { useClosingAction } from "./Tabs";
 
 const DEFAULT_ACCENT = "#5b4bf0";
-const THEME_LABEL: Record<Theme, string> = { dark: "Aurora (dark)", light: "Daylight", auto: "Match device" };
+const TEMPLATES = THEMES.filter((k) => THEME_INFO[k].template);
+const CLASSICS = THEMES.filter((k) => !THEME_INFO[k].template);
 
 // A person's own theme and accent. "Agency default" (empty) follows the workspace design.
 export function PersonalDesign({
@@ -43,17 +44,11 @@ export function PersonalDesign({
   const effTheme = theme ?? agency.theme;
   const effColor = color ?? agency.color ?? DEFAULT_ACCENT;
   const tokens = useMemo(() => brandTokens(isHex(effColor) ? effColor : DEFAULT_ACCENT)!, [effColor]);
-  const dark = effTheme === "dark" || (effTheme === "auto" && deviceDark);
+  const template = THEME_INFO[effTheme]?.template ?? false;
+  const dark = THEME_INFO[effTheme]?.base === "dark" || (effTheme === "auto" && deviceDark);
   const t = dark ? tokens.dark : tokens.light;
   const previewStyle = { "--accent": t.fill, "--accent-ink": t.ink, "--accent-text": t.text, "--accent-soft": t.soft, "--glow-1": t.glow, "--brand": isHex(effColor) ? effColor : DEFAULT_ACCENT, "--brand-ink": tokens.light.ink } as React.CSSProperties;
   const agencyAccent = agency.color ?? DEFAULT_ACCENT;
-
-  const themeOptions: { key: Theme | null; label: string; hint: string }[] = [
-    { key: null, label: "Agency default", hint: THEME_LABEL[agency.theme] },
-    { key: "dark", label: "Aurora", hint: "Dark, futuristic" },
-    { key: "light", label: "Daylight", hint: "Bright and clean" },
-    { key: "auto", label: "Match device", hint: "Follows your OS" },
-  ];
 
   return (
     <form action={formAction} className="grid-2" style={{ alignItems: "start" }}>
@@ -62,24 +57,14 @@ export function PersonalDesign({
       <fieldset disabled={pending} className="stack" style={{ border: 0, padding: 0, margin: 0, gap: 22, minWidth: 0 }}>
         <p className="small muted">Only you see this. Your agency’s logo stays the same.</p>
         <div className="stack">
-          <h3>Theme</h3>
-          <div className="theme-options four" role="group" aria-label="Theme">
-            {themeOptions.map((o) => {
-              const k = o.key ?? agency.theme;
-              return (
-                <button key={o.label} type="button" className="theme-option" aria-pressed={theme === o.key} onClick={() => setTheme(o.key)}>
-                  <span className="mini" aria-hidden style={{ background: k === "dark" ? "#07080d" : k === "light" ? "#f3f4f9" : "linear-gradient(90deg,#f3f4f9 50%,#07080d 50%)" }}>
-                    <MiniPreview accent={tokens[k === "light" ? "light" : "dark"].fill} dark={k === "dark"} split={k === "auto"} />
-                  </span>
-                  <span className="label">{o.label}</span>
-                  <span className="small subtle" style={{ textAlign: "center", marginTop: -6 }}>{o.hint}</span>
-                </button>
-              );
-            })}
-          </div>
+          <h3>Template</h3>
+          <ThemeTiles keys={[null, ...TEMPLATES]} value={theme} onPick={setTheme} agency={agency.theme} accent={tokens} />
+          <h3 style={{ marginTop: 6 }}>Or a classic theme</h3>
+          <ThemeTiles keys={CLASSICS} value={theme} onPick={setTheme} accent={tokens} />
         </div>
 
-        <div className="stack">
+        {template && <p className="notice small">Templates come with their own colours, fonts and layout. Pick a classic theme to use an accent colour and style options.</p>}
+        <div className="stack" hidden={template}>
           <h3>Accent colour</h3>
           <div className="swatches" role="group" aria-label="Accent colour">
             <button type="button" className="swatch agency" title="Agency default" aria-label="Agency default colour" aria-pressed={color === null} onClick={() => setColor(null)} style={{ background: agencyAccent, color: agencyAccent }}>
@@ -104,7 +89,7 @@ export function PersonalDesign({
           <span className="small subtle">The “A” swatch is your agency’s colour.</span>
         </div>
 
-        <div className="stack">
+        <div className="stack" hidden={template}>
           <h3>Style</h3>
           <StyleOptions value={style} onChange={setStyle} inherit={agencyStyle} />
         </div>
@@ -120,7 +105,10 @@ export function PersonalDesign({
 
       <div className="stack" style={{ position: "sticky", top: 0 }}>
         <span className="small subtle">Live preview</span>
-        <div className={`preview-frame backdrop ${themeClass(dark ? "dark" : "light")} ${styleClasses(resolveStyle(agency.style, style))}`} style={previewStyle}>
+        <div
+          className={`preview-frame backdrop ${template ? themeClass(effTheme) : `${themeClass(dark ? "dark" : "light")} ${styleClasses(resolveStyle(agency.style, style))}`}`}
+          style={template ? undefined : previewStyle}
+        >
           <PreviewDashboard workspace={workspace} logo={logo} />
         </div>
       </div>

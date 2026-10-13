@@ -79,9 +79,9 @@ export function AppShell({
             {g.links.map((l) => {
               const Icon = ICONS[l.icon];
               return (
-                <Link key={l.href} href={l.href} className="nav-link" aria-current={isActive(l.href) ? "page" : undefined}>
+                <Link key={l.href} href={l.href} className="nav-link" title={l.label} aria-current={isActive(l.href) ? "page" : undefined}>
                   <Icon />
-                  {l.label}
+                  <span className="nav-text">{l.label}</span>
                   {l.badge && <span className="badge">{l.badge}</span>}
                 </Link>
               );

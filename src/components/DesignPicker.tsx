@@ -2,14 +2,11 @@
 
 import { useActionState, useEffect, useMemo, useState } from "react";
 import type { Result } from "@/app/app/actions";
-import { ACCENT_PRESETS, brandTokens, isHex, resolveStyle, styleClasses, themeClass, type DesignStyle, type Theme } from "@/lib/branding";
+import { ACCENT_PRESETS, brandTokens, isHex, resolveStyle, styleClasses, THEME_INFO, THEMES, themeClass, type DesignStyle, type Theme } from "@/lib/branding";
 import { StyleOptions } from "./StyleOptions";
 
-const THEME_OPTIONS: { key: Theme; label: string; hint: string }[] = [
-  { key: "dark", label: "Aurora (dark)", hint: "Futuristic glow" },
-  { key: "light", label: "Daylight", hint: "Bright and clean" },
-  { key: "auto", label: "Match device", hint: "Follows OS setting" },
-];
+const TEMPLATES = THEMES.filter((k) => THEME_INFO[k].template);
+const CLASSICS = THEMES.filter((k) => !THEME_INFO[k].template);
 
 // Live preview + controls for theme, accent colour and logo. Used at sign-up
 // (Make it yours) and in Settings.
@@ -44,7 +41,8 @@ export function DesignPicker({
 
   const valid = isHex(color);
   const tokens = useMemo(() => brandTokens(valid ? color : ACCENT_PRESETS[0].hex)!, [color, valid]);
-  const previewDark = theme === "dark" || (theme === "auto" && deviceDark);
+  const template = THEME_INFO[theme]?.template ?? false;
+  const previewDark = THEME_INFO[theme]?.base === "dark" || (theme === "auto" && deviceDark);
   const t = previewDark ? tokens.dark : tokens.light;
   const previewStyle = {
     "--accent": t.fill,
@@ -75,21 +73,15 @@ export function DesignPicker({
 
       <fieldset disabled={pending} className="stack" style={{ border: 0, padding: 0, margin: 0, gap: 22, minWidth: 0 }}>
         <div className="stack">
-          <h3>Theme</h3>
-          <div className="theme-options" role="group" aria-label="Theme">
-            {THEME_OPTIONS.map((o) => (
-              <button key={o.key} type="button" className="theme-option" aria-pressed={theme === o.key} onClick={() => setTheme(o.key)}>
-                <span className={`mini ${o.key === "auto" ? "" : themeClass(o.key)}`} aria-hidden style={{ background: o.key === "dark" ? "#07080d" : o.key === "light" ? "#f3f4f9" : "linear-gradient(90deg,#f3f4f9 50%,#07080d 50%)" }}>
-                  <MiniPreview accent={tokens[o.key === "light" ? "light" : "dark"].fill} dark={o.key === "dark"} split={o.key === "auto"} />
-                </span>
-                <span className="label">{o.label}</span>
-                <span className="small subtle" style={{ textAlign: "center", marginTop: -6 }}>{o.hint}</span>
-              </button>
-            ))}
-          </div>
+          <h3>Template</h3>
+          <ThemeTiles keys={TEMPLATES} value={theme} onPick={(t) => t && setTheme(t)} />
+          <h3 style={{ marginTop: 6 }}>Or a classic theme</h3>
+          <ThemeTiles keys={CLASSICS} value={theme} onPick={(t) => t && setTheme(t)} accent={tokens} />
         </div>
 
-        <div className="stack">
+        {template && <p className="notice small">Templates come with their own colours, fonts and layout. Pick a classic theme to use your brand colour and style options.</p>}
+        {/* Kept mounted (just hidden) for templates so saving doesn't drop the colour or style. */}
+        <div className="stack" hidden={template}>
           <h3>Accent colour</h3>
           <div className="swatches" role="group" aria-label="Accent colour">
             {ACCENT_PRESETS.map((p) => (
@@ -115,7 +107,7 @@ export function DesignPicker({
           </label>
         </div>
 
-        <div className="stack">
+        <div className="stack" hidden={template}>
           <h3>Style</h3>
           <StyleOptions value={style} onChange={setStyle} />
         </div>
@@ -142,7 +134,10 @@ export function DesignPicker({
 
       <div className="stack" style={{ position: "sticky", top: 24 }}>
         <span className="small subtle">Live preview</span>
-        <div className={`preview-frame backdrop ${previewDark ? "theme-dark" : "theme-light"} ${styleClasses(resolveStyle(style))}`} style={{ ...previewStyle, background: undefined }}>
+        <div
+          className={`preview-frame backdrop ${template ? themeClass(theme) : `${previewDark ? "theme-dark" : "theme-light"} ${styleClasses(resolveStyle(style))}`}`}
+          style={template ? undefined : { ...previewStyle, background: undefined }}
+        >
           <PreviewDashboard workspace={workspace} logo={logo} />
         </div>
       </div>
@@ -150,8 +145,44 @@ export function DesignPicker({
   );
 }
 
-export function MiniPreview({ accent, dark, split }: { accent: string; dark: boolean; split: boolean }) {
-  const card = dark ? "rgba(255,255,255,.07)" : "rgba(16,18,40,.06)";
+// Theme tiles shared by the workspace and personal pickers. Classic themes show
+// the chosen accent (`accent`); templates show their own colours.
+export function ThemeTiles({
+  keys,
+  value,
+  onPick,
+  accent,
+  agency,
+}: {
+  keys: readonly (Theme | null)[];
+  value: Theme | null;
+  onPick: (t: Theme | null) => void;
+  accent?: { light: { fill: string }; dark: { fill: string } };
+  // For the personal picker: what "Agency default" (null) currently resolves to.
+  agency?: Theme;
+}) {
+  return (
+    <div className="theme-options four" role="group" aria-label="Theme">
+      {keys.map((key) => {
+        const k = key ?? agency ?? "auto";
+        const info = THEME_INFO[k];
+        const tint = !info.template && accent ? accent[info.base === "light" ? "light" : "dark"].fill : info.swatch.accent;
+        return (
+          <button key={key ?? "agency"} type="button" className="theme-option" aria-pressed={value === key} onClick={() => onPick(key)}>
+            <span className="mini" aria-hidden style={{ background: info.swatch.bg }}>
+              <MiniPreview accent={tint} dark={info.base === "dark"} split={k === "auto"} card={info.swatch.card} />
+            </span>
+            <span className="label">{key === null ? "Agency default" : info.label}</span>
+            <span className="small subtle" style={{ textAlign: "center", marginTop: -6 }}>{key === null ? info.label : info.hint}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function MiniPreview({ accent, dark, split, card: cardColor }: { accent: string; dark: boolean; split: boolean; card?: string }) {
+  const card = cardColor ?? (dark ? "rgba(255,255,255,.07)" : "rgba(16,18,40,.06)");
   return (
     <span style={{ position: "absolute", inset: 8, display: "grid", gridTemplateColumns: "18% 1fr", gap: 6 }}>
       <span style={{ borderRadius: 4, background: split ? "rgba(127,127,127,.18)" : card }} />
