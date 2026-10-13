@@ -33,6 +33,7 @@ const BENCH: Record<Platform, { cpm: number; ctr: number; cvr: number; camps: st
   google: { cpm: 160, ctr: 0.055, cvr: 1.3, camps: ["Search – Brand", "Search – Generic", "Performance Max"] },
   tiktok: { cpm: 28, ctr: 0.009, cvr: 0.6, camps: ["Spark Ads – UGC", "In-Feed – Conversions"] },
   snapchat: { cpm: 22, ctr: 0.007, cvr: 0.5, camps: ["Story Ads", "Collection Ads"] },
+  amazon: { cpm: 90, ctr: 0.004, cvr: 2.5, camps: ["Sponsored Products – Auto", "Sponsored Brands – Store"] },
 };
 const GOAL_RATE: Record<Goal, number> = { purchases: 0.012, leads: 0.07, messages: 0.11 };
 // Gulf ad auctions cost far more than Egypt's.

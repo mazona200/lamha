@@ -73,7 +73,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
 
       {!hasData ? (
         <Onboarding steps={[
-          { done: conns.length > 0, title: "Connect an ad platform", body: "Sign in with Meta, Google, TikTok or Snapchat. Every ad account you manage is found automatically.", href: "/app/connections", cta: "Connect" },
+          { done: conns.length > 0, title: "Connect an ad platform", body: "Sign in with Meta, Google, TikTok, Snapchat or Amazon. Every ad account you manage is found automatically.", href: "/app/connections", cta: "Connect" },
           { done: manualCount > 0, title: "Add other spend by hand (optional)", body: "Influencers, LinkedIn, offline media or CRM sales — type them in or upload a CSV.", href: "/app/manual", cta: "Add data" },
           { done: loginCount > 0, title: "Invite your clients", body: "Give each client a login that shows only their own numbers.", href: "/app/team", cta: "Invite" },
         ]} />

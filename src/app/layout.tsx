@@ -22,7 +22,7 @@ const intertight = Inter_Tight({ subsets: ["latin"], variable: "--ff-intertight"
 
 export const metadata: Metadata = {
   title: { default: `${BRAND.name} — ad reporting for agencies`, template: `%s · ${BRAND.name}` },
-  description: "Every client's Meta, Google, TikTok and Snapchat ads in one dashboard. Automatic daily sync, client logins, any currency.",
+  description: "Every client's Meta, Google, TikTok, Snapchat and Amazon ads in one dashboard. Automatic daily sync, client logins, any currency.",
   applicationName: BRAND.name,
   // Full-screen launch from the iPhone home screen.
   appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: "black-translucent" },

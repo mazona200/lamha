@@ -2,7 +2,7 @@
 # Saves a platform's app credentials to Vercel (production + preview) and
 # redeploys, so the "Connect" button for that platform switches on.
 # Secrets are typed here, never pasted into chat or committed.
-#   bash scripts/connect-platform.sh meta|google|tiktok|snapchat
+#   bash scripts/connect-platform.sh meta|google|tiktok|snapchat|amazon
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -11,7 +11,8 @@ case "${1:-}" in
   google)   vars=("GOOGLE_ADS_DEVELOPER_TOKEN:Google Ads developer token:secret" "GOOGLE_CLIENT_ID:OAuth client ID" "GOOGLE_CLIENT_SECRET:OAuth client secret:secret") ;;
   tiktok)   vars=("TIKTOK_APP_ID:App ID" "TIKTOK_APP_SECRET:App secret:secret") ;;
   snapchat) vars=("SNAP_CLIENT_ID:OAuth client ID" "SNAP_CLIENT_SECRET:OAuth client secret:secret") ;;
-  *) echo "Usage: bash scripts/connect-platform.sh meta|google|tiktok|snapchat"; exit 1 ;;
+  amazon)   vars=("AMAZON_CLIENT_ID:Login with Amazon client ID" "AMAZON_CLIENT_SECRET:Login with Amazon client secret:secret") ;;
+  *) echo "Usage: bash scripts/connect-platform.sh meta|google|tiktok|snapchat|amazon"; exit 1 ;;
 esac
 
 echo "Setting up $1. Paste each value and press Enter (secrets stay hidden)."

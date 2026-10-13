@@ -7,7 +7,7 @@ import { getSession } from "@/lib/auth";
 import { BRAND } from "@/lib/config";
 
 const FEATURES = [
-  { icon: IconBolt, title: "Connect once, never export again", body: "Sign in with Meta, Google Ads, TikTok and Snapchat. Every client ad account is found and refreshed every morning." },
+  { icon: IconBolt, title: "Connect once, never export again", body: "Sign in with Meta, Google Ads, TikTok, Snapchat and Amazon Ads. Every client ad account is found and refreshed every morning." },
   { icon: IconChart, title: "One view across every client", body: "Spend, results, cost per result, CTR, CPC, CPM, revenue and ROAS — by client, platform and campaign, against the previous period." },
   { icon: IconUsers, title: "A login for each client", body: "Clients see their own live dashboard and nothing else. No more Monday-morning screenshot reports." },
   { icon: IconGlobe, title: "Built for MENA currencies", body: "Accounts in EGP, SAR, AED or USD are converted at daily rates into the one currency you report in." },
@@ -24,7 +24,7 @@ export default async function Landing() {
         <span className="eyebrow">Free during beta</span>
         <h1>All your clients’ ads. One dashboard. Updated every morning.</h1>
         <p className="lead">
-          {BRAND.name} pulls Meta, Google, TikTok and Snapchat ads for every client into one place — so your team stops building reports and your clients stop asking for them.
+          {BRAND.name} pulls Meta, Google, TikTok, Snapchat and Amazon ads for every client into one place — so your team stops building reports and your clients stop asking for them.
         </p>
         <div className="row" style={{ justifyContent: "center" }}>
           <Link href="/signup" className="btn lg">Create your agency workspace</Link>

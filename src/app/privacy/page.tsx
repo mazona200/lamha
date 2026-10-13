@@ -14,7 +14,7 @@ export default function Privacy() {
       <h2>What we collect</h2>
       <ul>
         <li><b>Account details</b> — names, email addresses and hashed passwords of the people who log in, and your workspace settings.</li>
-        <li><b>Advertising performance data</b> — when you connect Meta, Google Ads, TikTok or Snapchat, we read ad account names, currencies, campaign names and daily metrics (spend, impressions, clicks, conversions, conversion value). We do not read ad creative, audiences, customer lists or personal data about the people who saw your ads.</li>
+        <li><b>Advertising performance data</b> — when you connect Meta, Google Ads, TikTok, Snapchat or Amazon Ads, we read ad account names, currencies, campaign names and daily metrics (spend, impressions, clicks, conversions, conversion value). We do not read ad creative, audiences, customer lists or personal data about the people who saw your ads.</li>
         <li><b>Access tokens</b> — the tokens those platforms issue so we can read the data above. They are encrypted at rest (AES-256-GCM).</li>
         <li><b>Data you enter</b> — manual entries and CSV imports.</li>
       </ul>
@@ -32,7 +32,7 @@ export default function Privacy() {
       <h2>Who processes it</h2>
       <ul>
         <li>Vercel (application hosting) and Neon (database), which store data on our behalf.</li>
-        <li>Meta, Google, TikTok and Snapchat, from whom we read data at your request.</li>
+        <li>Meta, Google, TikTok, Snapchat and Amazon, from whom we read data at your request.</li>
         <li>An exchange-rate provider, which receives no personal or advertising data.</li>
       </ul>
       <h2>Retention and deletion</h2>

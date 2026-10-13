@@ -18,6 +18,7 @@ const ABOUT: Record<Platform, { letter: string; body: string }> = {
   google: { letter: "G", body: "Every account under your Google Ads manager (MCC) account." },
   tiktok: { letter: "T", body: "Advertiser accounts in your TikTok Business Center." },
   snapchat: { letter: "S", body: "Ad accounts in your Snapchat Business organisation." },
+  amazon: { letter: "a", body: "Sponsored Products, Brands and Display for every Amazon store you manage (Egypt, UAE, Saudi and more)." },
 };
 
 export default async function Connections({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
@@ -80,6 +81,14 @@ export default async function Connections({ searchParams }: { searchParams: Prom
               <div className="row">
                 {!available ? (
                   <span className="small muted">Coming soon — this integration is awaiting platform approval.</span>
+                ) : c.regions ? (
+                  // Amazon: sign in on the store region the advertiser sells in.
+                  <form action={`/api/connect/${p}`} method="get" className="row" style={{ alignItems: "center" }}>
+                    <select name="region" aria-label="Amazon region" defaultValue={c.regions[0].key} style={{ maxWidth: 260 }}>
+                      {c.regions.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+                    </select>
+                    <button className={`btn ${row ? "secondary" : ""}`} type="submit">{row ? "Reconnect" : `Connect ${c.label.split(" ")[0]}`}</button>
+                  </form>
                 ) : (
                   <Link className={`btn ${row ? "secondary" : ""}`} href={`/api/connect/${p}`} prefetch={false}>
                     {row ? "Reconnect" : `Connect ${c.label.split(" ")[0]}`}

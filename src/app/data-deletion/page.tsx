@@ -12,7 +12,7 @@ export default function DataDeletion() {
         <li>In {BRAND.name}, open <b>Connections</b> and click <b>Disconnect</b>. The stored access token is deleted immediately.</li>
         <li>
           You can also revoke access from the platform itself — for Meta, Settings &amp; privacy → Settings → Business integrations (or Business Settings → Integrations); for Google,
-          myaccount.google.com → Security → Third-party apps; for TikTok and Snapchat, the connected-apps section of their business centres.
+          myaccount.google.com → Security → Third-party apps; for TikTok and Snapchat, the connected-apps section of their business centres; for Amazon, amazon.com → Your Account → Login with Amazon (or your regional Amazon site).
         </li>
       </ul>
       <h2>Delete everything</h2>

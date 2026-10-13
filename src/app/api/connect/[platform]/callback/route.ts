@@ -18,12 +18,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ plat
   };
 
   const sp = req.nextUrl.searchParams;
-  const [state, orgId] = (req.cookies.get(`oauth_${p}`)?.value ?? "").split(".");
+  const [state, orgId, region] = (req.cookies.get(`oauth_${p}`)?.value ?? "").split(".");
   if (!state || sp.get("state") !== state || Number(orgId) !== session.orgId) return back(`err=${p}`);
 
   try {
     if (sp.get("error")) throw new Error(sp.get("error_description") ?? sp.get("error") ?? "Access was not granted");
-    const tokens = await connector.oauth.exchange(sp, `${req.nextUrl.origin}/api/connect/${p}/callback`);
+    const q = new URLSearchParams(sp);
+    if (region) q.set("_region", region);
+    const tokens = await connector.oauth.exchange(q, `${req.nextUrl.origin}/api/connect/${p}/callback`);
     // Confirm the new access actually works before calling it connected.
     const ready = connector.prepare ? await connector.prepare(tokens) : tokens;
     const accounts = await connector.listAccounts(ready);

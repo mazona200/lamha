@@ -16,9 +16,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ plat
 
   const state = randomBytes(16).toString("hex");
   const redirectUri = `${req.nextUrl.origin}/api/connect/${platform}/callback`;
-  const res = NextResponse.redirect(connector.oauth.authorizeUrl(redirectUri, state));
+  // Amazon signs advertisers in on their regional site; remember which for the callback.
+  const asked = req.nextUrl.searchParams.get("region") ?? "";
+  const region = connector.regions?.some((r) => r.key === asked) ? asked : connector.regions?.[0]?.key ?? "";
+  const res = NextResponse.redirect(connector.oauth.authorizeUrl(redirectUri, state, { region }));
   // Bind the state to this workspace so a callback can't land in another one.
-  res.cookies.set(`oauth_${platform}`, `${state}.${session.orgId}`, {
+  res.cookies.set(`oauth_${platform}`, `${state}.${session.orgId}.${region}`, {
     httpOnly: true,
     secure: req.nextUrl.protocol === "https:",
     sameSite: "lax",

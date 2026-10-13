@@ -38,8 +38,10 @@ export type Connector = {
   label: string;
   // Env vars this platform needs before agencies can connect it.
   requiredEnv: string[];
+  // Platforms whose sign-in page depends on where the advertiser is (Amazon).
+  regions?: { key: string; label: string }[];
   oauth: {
-    authorizeUrl(redirectUri: string, state: string): string;
+    authorizeUrl(redirectUri: string, state: string, opts?: { region?: string }): string;
     exchange(params: URLSearchParams, redirectUri: string): Promise<Secrets>;
   };
   isReady(secrets: Secrets): boolean;

@@ -14,7 +14,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-export const PLATFORMS = ["meta", "google", "tiktok", "snapchat"] as const;
+export const PLATFORMS = ["meta", "google", "tiktok", "snapchat", "amazon"] as const;
 export type Platform = (typeof PLATFORMS)[number];
 // Where an ad account's numbers come from: a connected platform, or entered by hand.
 export const SOURCES = [...PLATFORMS, "manual"] as const;
