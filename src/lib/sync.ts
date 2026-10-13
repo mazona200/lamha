@@ -27,20 +27,46 @@ async function pool<T>(items: T[], size: number, fn: (item: T) => Promise<void>)
 
 // Syncs one workspace. Each org runs in its own function invocation (see the
 // cron route), so one agency with many accounts can't starve the others.
-export async function runOrgSync(orgId: number, trigger: "cron" | "manual") {
+// `refreshDays` narrows the re-pull window (the "auto" refresh only needs today and yesterday).
+export async function runOrgSync(orgId: number, trigger: "cron" | "manual" | "auto", opts: { refreshDays?: number } = {}) {
   const db = getDb();
   const started = Date.now();
   const [org] = await db.select().from(orgs).where(eq(orgs.id, orgId));
   if (!org) throw new Error(`Unknown org ${orgId}`);
   const [run] = await db.insert(syncRuns).values({ orgId, trigger, status: "running" }).returning();
   const summary: SyncSummary = { platforms: {}, accountErrors: [], skipped: 0 };
+  try {
+    await syncPlatforms(orgId, org, summary, started, opts);
+  } catch (e) {
+    // Never leave a run stuck on "running".
+    await db.update(syncRuns).set({ finishedAt: new Date(), status: "failed", summary }).where(eq(syncRuns.id, run.id));
+    throw e;
+  }
+
+  const failed = Object.values(summary.platforms).some((p) => p.error);
+  const status = failed || summary.accountErrors.length || summary.skipped ? "partial" : "ok";
+  await db.update(syncRuns).set({ finishedAt: new Date(), status, summary }).where(eq(syncRuns.id, run.id));
+  await db.update(orgs).set({ lastSyncedAt: new Date() }).where(eq(orgs.id, orgId));
+  return { id: run.id, status, summary };
+}
+
+async function syncPlatforms(orgId: number, org: typeof orgs.$inferSelect, summary: SyncSummary, started: number, opts: { refreshDays?: number } = {}) {
+  const db = getDb();
   const convert = await loadConverter(org.currency);
   const today = todayISO(org.timezone);
 
   const connected = await db.select({ platform: connections.platform }).from(connections).where(eq(connections.orgId, orgId));
   for (const { platform } of connected) {
     const connector = connectors[platform];
-    let secrets = await loadSecrets(orgId, platform);
+    let secrets: Awaited<ReturnType<typeof loadSecrets>>;
+    try {
+      secrets = await loadSecrets(orgId, platform);
+    } catch {
+      // A saved login that can't be decrypted can only be fixed by connecting again.
+      summary.platforms[platform] = { accounts: 0, rows: 0, error: "Saved login can’t be read. Reconnect." };
+      await setStatus(orgId, platform, "needs_auth", "Saved login can’t be read. Reconnect.");
+      continue;
+    }
     if (!connector.isReady(secrets)) continue;
     const stat = { accounts: 0, rows: 0 } as SyncSummary["platforms"][string];
     summary.platforms[platform] = stat;
@@ -86,7 +112,7 @@ export async function runOrgSync(orgId: number, trigger: "cron" | "manual") {
           summary.skipped++;
           return;
         }
-        const since = addDays(today, -(acct.lastSyncedAt ? REFRESH_DAYS : BACKFILL_DAYS));
+        const since = addDays(today, -(acct.lastSyncedAt ? (opts.refreshDays ?? REFRESH_DAYS) : BACKFILL_DAYS));
         try {
           const rows = await connector.fetchDaily(
             secrets,
@@ -112,11 +138,6 @@ export async function runOrgSync(orgId: number, trigger: "cron" | "manual") {
     }
   }
 
-  const failed = Object.values(summary.platforms).some((p) => p.error);
-  const status = failed || summary.accountErrors.length || summary.skipped ? "partial" : "ok";
-  await db.update(syncRuns).set({ finishedAt: new Date(), status, summary }).where(eq(syncRuns.id, run.id));
-  await db.update(orgs).set({ lastSyncedAt: new Date() }).where(eq(orgs.id, orgId));
-  return { id: run.id, status, summary };
 }
 
 export async function saveRows(accountId: string, currency: string, rows: DailyRow[], convert: Converter) {

@@ -54,7 +54,7 @@ export default async function SyncLog() {
                   return (
                     <tr key={r.id} style={{ verticalAlign: "top" }}>
                       <td>{dateTime(r.startedAt, org.timezone)}</td>
-                      <td>{r.trigger === "cron" ? "Daily" : "Manual"}</td>
+                      <td>{r.trigger === "cron" ? "Daily" : r.trigger === "auto" ? "Auto refresh" : "Manual"}</td>
                       <td>{STATUS[r.status]}</td>
                       <td className="small">
                         {sm && Object.keys(sm.platforms).length

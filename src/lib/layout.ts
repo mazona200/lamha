@@ -5,6 +5,8 @@
 // `page`: the overview stays short (numbers, highlights, chart, clients);
 // everything deeper lives on the Details page.
 export const SECTIONS = [
+  { key: "attention", label: "Needs attention", hint: "Overspending, broken connections, drops and missed goals", page: "overview" },
+  { key: "today", label: "Today so far", hint: "Today’s live spend and where the day is heading", page: "overview" },
   { key: "headline", label: "Headline numbers", hint: "Four big cards with trends", page: "overview" },
   { key: "metrics", label: "More metrics", hint: "Compact row with everything else", page: "details" },
   { key: "insights", label: "Highlights", hint: "Plain-language changes worth knowing", page: "overview" },
@@ -63,11 +65,12 @@ export const WIDGET_STYLES = {
   chart: { label: "Performance chart", choices: [["platform", "By platform"], ["lines", "Lines"], ["area", "Glow area"], ["bars", "Daily bars"]] },
   insights: { label: "Highlights", choices: [["cards", "Cards"], ["feed", "Feed"], ["chips", "Chips"]] },
   pacing: { label: "Budget pacing", choices: [["bars", "Bars"], ["rings", "Rings"], ["heat", "Heat tiles"]] },
+  clients: { label: "Clients (overview)", choices: [["cards", "Cards"], ["table", "Table"]] },
 } as const;
 export type WidgetKey = keyof typeof WIDGET_STYLES;
 export type Widgets = { [K in WidgetKey]: (typeof WIDGET_STYLES)[K]["choices"][number][0] };
 export const WIDGET_KEYS = Object.keys(WIDGET_STYLES) as WidgetKey[];
-export const DEFAULT_WIDGETS: Widgets = { kpi: "classic", chart: "platform", insights: "cards", pacing: "bars" };
+export const DEFAULT_WIDGETS: Widgets = { kpi: "classic", chart: "platform", insights: "cards", pacing: "bars", clients: "cards" };
 
 export function sanitizeWidgets(raw: unknown): Widgets {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
@@ -89,7 +92,7 @@ export type Layout = {
 export const DEFAULT_LAYOUT: Layout = {
   order: SECTIONS.map((s) => s.key),
   team: SECTIONS.map((s) => s.key),
-  clients: ["headline", "metrics", "insights", "pacing", "chart", "daily", "sources", "funnel", "campaigns"],
+  clients: ["attention", "today", "headline", "metrics", "insights", "pacing", "chart", "daily", "sources", "funnel", "campaigns"],
   headline: ["spend", "results", "cpr", "roas"],
   range: "30d",
   chart: "spend",

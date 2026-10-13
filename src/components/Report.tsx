@@ -2,7 +2,9 @@ import { asc, eq } from "drizzle-orm";
 import Link from "next/link";
 import type { Source } from "@/lib/db/schema";
 import { clients, getDb } from "@/lib/db";
-import { todayISO } from "@/lib/config";
+import { addDays, todayISO } from "@/lib/config";
+import { needsAttention, type Attention } from "@/lib/attention";
+import { AttentionList, ClientCards, TodayTile } from "./Overview";
 import { change, money, safeDiv } from "@/lib/format";
 import { allDays, byClient, bySource, campaigns, daily, dailyBySource, EMPTY_METRICS, totals, type Filter, type Metrics, type Range } from "@/lib/queries";
 import { SOURCE_COLOR, SOURCE_LABEL, SOURCE_ORDER } from "@/lib/sources";
@@ -40,6 +42,7 @@ export async function Report({
   isClient,
   page = "overview",
   detailsHref,
+  syncedAt = null,
 }: {
   range: Range;
   filter: Filter;
@@ -54,6 +57,8 @@ export async function Report({
   page?: ReportPage;
   // Where the overview's "More details" link goes.
   detailsHref?: string;
+  // Last sync, for the "Today so far" tile.
+  syncedAt?: Date | null;
 }) {
   const [cur, prev, curDaily, prevDaily, srcDaily, sources, camps, clientRows, clientList, prevSources, prevCamps] = await Promise.all([
     totals(range.from, range.to, filter),
@@ -64,16 +69,25 @@ export async function Report({
     bySource(range.from, range.to, filter),
     campaigns(range.from, range.to, filter),
     mode === "agency" ? byClient(range, filter) : Promise.resolve([]),
-    getDb().select({ id: clients.id, name: clients.name }).from(clients).where(eq(clients.orgId, filter.orgId)).orderBy(asc(clients.name)),
+    getDb().select({ id: clients.id, name: clients.name, targetCpr: clients.targetCpr, targetRoas: clients.targetRoas }).from(clients).where(eq(clients.orgId, filter.orgId)).orderBy(asc(clients.name)),
     bySource(range.prevFrom, range.prevTo, filter),
     campaigns(range.prevFrom, range.prevTo, filter),
   ]);
   const singleClient = filter.clientIds?.length === 1 ? filter.clientIds[0] : undefined;
-  const [paceRows, chartNotes] = await Promise.all([
-    // Budget alerts in the highlights need pacing too.
-    view.sections.includes("pacing") || view.sections.includes("insights") ? pacing(filter.orgId, timeZone, filter.clientIds) : Promise.resolve([]),
+  const wants = (k: SectionKey) => view.sections.includes(k) && (sectionPage(k) === page || (k === "clients" && page === "details"));
+  // Pacing also feeds the attention list, budget highlights and client card statuses.
+  const needPace = view.sections.includes("pacing") || wants("insights") || wants("attention") || wants("clients");
+  const today = todayISO(timeZone);
+  const [paceRows, chartNotes, todayTotals, yesterdayTotals] = await Promise.all([
+    needPace ? pacing(filter.orgId, timeZone, filter.clientIds) : Promise.resolve([]),
     notesBetween(filter.orgId, range.from, range.to, { clientId: singleClient, isClient }),
+    wants("today") ? totals(today, today, filter) : Promise.resolve(EMPTY_METRICS),
+    wants("today") ? totals(addDays(today, -1), addDays(today, -1), filter) : Promise.resolve(EMPTY_METRICS),
   ]);
+  const attention: Attention[] = wants("attention")
+    ? await needsAttention({ orgId: filter.orgId, timeZone, currency, clientIds: filter.clientIds, pace: paceRows, isClient })
+    : [];
+  const goals = new Map(clientList.map((c) => [c.id, { targetCpr: c.targetCpr, targetRoas: c.targetRoas }]));
   const events = eventsBetween(range.from, range.to);
 
   if (!cur.spend && !cur.impressions && !cur.conversions) {
@@ -152,8 +166,9 @@ export async function Report({
   const seasonNote = season
     ? [{ tone: "info" as const, label: "Calendar", title: `This period includes ${season.label}`, body: `${season.from} → ${season.to}. Compare with care — demand and costs shift around it.` }]
     : [];
-  // The overview shows only the three most important highlights.
-  const insights = [...paceAlerts, ...insightsBase, ...seasonNote].slice(0, page === "overview" ? 3 : 4);
+  // The overview shows only the three most important highlights; budget alerts
+  // move to "Needs attention" when that is shown.
+  const insights = [...(wants("attention") ? [] : paceAlerts), ...insightsBase, ...seasonNote].slice(0, page === "overview" ? 3 : 4);
 
   const onPage = view.sections.filter((k) => mode === "agency" || k !== "clients");
   // The clients table is on both: short on the overview, every column on Details.
@@ -262,7 +277,11 @@ export async function Report({
     },
     sources: () => null, // placed with the chart, or at sideAt below
     funnel: () => null,
-    clients: () => (
+    attention: () => <AttentionList key="attention" items={attention} />,
+    today: () => <TodayTile key="today" today={todayTotals} yesterday={yesterdayTotals} currency={currency} timeZone={timeZone} syncedAt={syncedAt} />,
+    clients: () => page === "overview" && view.widgets.clients === "cards" ? (
+      <ClientCards key="clients" rows={clientRows} pace={paceRows} goals={goals} currency={currency} query={q({})} />
+    ) : (
       <DataTable
         key="clients"
         title="Clients"
@@ -322,7 +341,7 @@ export async function Report({
     <>
       {visible.map((k, i) =>
         i === kpiAt ? (
-          <Kpis key="kpis" cur={cur} prev={prev} days={curDays} currency={currency} headline={view.headline} look={view.widgets.kpi} showHeadline={show.has("headline")} showStrip={show.has("metrics")} />
+          <Kpis key="kpis" cur={cur} prev={prev} days={curDays} currency={currency} headline={view.headline} look={view.widgets.kpi} goals={singleClient != null ? goals.get(singleClient) : undefined} showHeadline={show.has("headline")} showStrip={show.has("metrics")} />
         ) : i === sideAt ? (
           <div key="side" className="grid-2" style={{ alignItems: "start" }}>{side}</div>
         ) : (

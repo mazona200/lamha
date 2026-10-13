@@ -3,12 +3,14 @@
 // Every action re-reads the session and scopes writes to session.orgId, so a
 // crafted form can never touch another workspace's rows.
 import { and, eq } from "drizzle-orm";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getOrg, requireAdmin, requireSession } from "@/lib/auth";
 import { isHex, LOGO_MAX_BYTES, LOGO_TYPES, sanitizeStyle, STYLE_KEYS, THEMES, type Theme } from "@/lib/branding";
 import { CURRENCIES, TIMEZONES } from "@/lib/config";
+import { buildDigest } from "@/lib/digest";
+import { sendEmail } from "@/lib/email";
 import { removeConnection } from "@/lib/connections";
 import { hashPassword, randomPassword, verifyPassword } from "@/lib/crypto";
 import { adAccounts, clients, getDb, notes, orgs, PLATFORMS, users, type Platform } from "@/lib/db";
@@ -145,6 +147,25 @@ export async function deleteLogin(fd: FormData) {
   if (!u || u.role === "owner") return; // the owner can't be removed
   await db.delete(users).where(eq(users.id, u.id));
   revalidatePath("/app/team");
+}
+
+// ---------- morning summary ----------
+export async function saveDigest(_: Result | null, fd: FormData): Promise<Result> {
+  const s = await requireSession();
+  const on = fd.get("digest") === "on";
+  await getDb().update(users).set({ digest: on }).where(eq(users.id, s.userId));
+  revalidatePath("/app/account");
+  return { ok: true, message: on ? "Morning summary on. It arrives after the daily sync (around 07:00)." : "Morning summary off." };
+}
+
+export async function sendTestDigest(_: Result | null): Promise<Result> {
+  const s = await requireSession();
+  const [me] = await getDb().select().from(users).where(eq(users.id, s.userId));
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
+  const d = await buildDigest({ orgId: s.orgId, name: me.name, clientIds: s.role === "client" && s.clientId != null ? [s.clientId] : undefined, origin });
+  const r = await sendEmail({ to: me.email, ...d });
+  return r.sent ? { ok: true, message: `Sent to ${me.email}.` } : { ok: false, message: `${r.error} Use “Preview” to see it meanwhile.` };
 }
 
 export async function changePassword(_: Result | null, fd: FormData): Promise<Result> {
@@ -388,7 +409,9 @@ export async function updateClientPlan(_: Result | null, fd: FormData): Promise<
   const monthlyBudget = num("monthlyBudget");
   const monthlyFee = num("monthlyFee");
   const feePercent = num("feePercent");
-  if ([monthlyBudget, monthlyFee, feePercent].some((n) => Number.isNaN(n))) return { ok: false, message: "Use positive numbers only." };
+  const targetCpr = num("targetCpr");
+  const targetRoas = num("targetRoas");
+  if ([monthlyBudget, monthlyFee, feePercent, targetCpr, targetRoas].some((n) => Number.isNaN(n))) return { ok: false, message: "Use positive numbers only." };
   if (feePercent != null && feePercent > 100) return { ok: false, message: "Fee percent can’t be over 100." };
   const whatsapp = str(fd, "whatsapp").replace(/[^\d]/g, "") || null;
   if (whatsapp && (whatsapp.length < 8 || whatsapp.length > 15)) return { ok: false, message: "WhatsApp number: digits with country code, e.g. 201001234567." };
@@ -396,7 +419,7 @@ export async function updateClientPlan(_: Result | null, fd: FormData): Promise<
   const resultType = RESULT_TYPES.some((r) => r.key === rt) ? (rt as (typeof RESULT_TYPES)[number]["key"]) : undefined;
   const [c] = await getDb()
     .update(clients)
-    .set({ monthlyBudget, monthlyFee, feePercent, whatsapp, ...(resultType ? { resultType } : {}) })
+    .set({ monthlyBudget, monthlyFee, feePercent, targetCpr: targetCpr || null, targetRoas: targetRoas || null, whatsapp, ...(resultType ? { resultType } : {}) })
     .where(and(eq(clients.id, Number(fd.get("id"))), eq(clients.orgId, s.orgId)))
     .returning();
   if (!c) return { ok: false, message: "Client not found." };

@@ -86,6 +86,7 @@ export function Kpis({
   showHeadline = true,
   showStrip = true,
   look = "classic",
+  goals,
 }: {
   cur: Metrics;
   prev: Metrics;
@@ -95,7 +96,16 @@ export function Kpis({
   showHeadline?: boolean;
   showStrip?: boolean;
   look?: Widgets["kpi"];
+  // One client's goals: shown on the cost-per-result and ROAS cards.
+  goals?: { targetCpr: number | null; targetRoas: number | null };
 }) {
+  const goalLine = (key: string, v: number) => {
+    const target = key === "cpr" ? goals?.targetCpr : key === "roas" ? goals?.targetRoas : null;
+    if (!target || !Number.isFinite(v)) return null;
+    const ok = key === "cpr" ? v <= target * 1.1 : v >= target * 0.9;
+    const fmt = key === "cpr" ? money(target, currency) : ratio(target);
+    return <span className={`kpi-goal ${ok ? "good" : "bad"}`}>{ok ? "✓ On goal" : key === "cpr" ? "Above goal" : "Below goal"} · goal {fmt}</span>;
+  };
   const defs: Def[] = [
     { key: "spend", label: "Ad spend", value: (m) => m.spend, fmt: (n) => money(n, currency, { compact: true }), primary: true, neutral: true },
     { key: "results", label: "Results", value: (m) => m.conversions, fmt: count },
@@ -154,6 +164,7 @@ export function Kpis({
                 <div className="kpi-ring-body">
                   {top}
                   <div className="value num">{d.fmt(v)}</div>
+                  {goalLine(d.key, v)}
                   <span className="prev num">{hasPrev(p) ? `of last period (${d.fmt(p)})` : "No earlier data"}</span>
                 </div>
               </div>
@@ -164,6 +175,7 @@ export function Kpis({
               <div key={d.key} className={cls}>
                 {top}
                 <div className="value num">{d.fmt(v)}</div>
+                {goalLine(d.key, v)}
                 <span className="prev num">{hasPrev(p) ? `Prev. ${d.fmt(p)}` : "No earlier data"}</span>
                 <Spark values={days.map(d.value)} className="spark-fill" />
               </div>
@@ -175,6 +187,7 @@ export function Kpis({
               <div key={d.key} className={cls}>
                 {top}
                 <div className="value num">{d.fmt(v)}</div>
+                {goalLine(d.key, v)}
                 <div className="kpi-compare-bars" role="img" aria-label={`This period ${d.fmt(v)}, previous period ${d.fmt(p)}`}>
                   <span>Now</span>
                   <i style={{ width: `${(Math.abs(v) / most) * 100}%` }} />
@@ -190,6 +203,7 @@ export function Kpis({
             <div key={d.key} className={cls}>
               {top}
               <div className="value num">{d.fmt(v)}</div>
+              {goalLine(d.key, v)}
               <div className="foot">
                 <span className="prev num">{hasPrev(p) ? `Prev. ${d.fmt(p)}` : "No earlier data"}</span>
                 <Spark values={days.map(d.value)} />

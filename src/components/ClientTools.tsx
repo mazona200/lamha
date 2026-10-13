@@ -82,14 +82,14 @@ export function PlanButton({
   client,
   currency,
 }: {
-  client: { id: number; name: string; resultType: string; monthlyBudget: number | null; monthlyFee: number | null; feePercent: number | null; whatsapp: string | null };
+  client: { id: number; name: string; resultType: string; monthlyBudget: number | null; monthlyFee: number | null; feePercent: number | null; targetCpr: number | null; targetRoas: number | null; whatsapp: string | null };
   currency: string;
 }) {
   return (
     <Modal
       trigger={<button type="button" className="btn secondary">Client settings</button>}
       title={`${client.name} settings`}
-      subtitle="What counts as a result, the monthly budget (for pacing), your fees (for the Profit page) and the client’s WhatsApp."
+      subtitle="What counts as a result, goals, the monthly budget (for pacing), your fees (for the Profit page) and the client’s WhatsApp."
     >
       <ActionForm action={updateClientPlan} className="stack">
         <input type="hidden" name="id" value={client.id} />
@@ -99,6 +99,16 @@ export function PlanButton({
             {RESULT_TYPES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
           </select>
         </label>
+        <div className="row">
+          <label className="field" style={{ flex: "1 1 160px" }}>
+            <span>Target cost per result <span className="hint">({currency}, optional)</span></span>
+            <input name="targetCpr" inputMode="decimal" defaultValue={client.targetCpr ?? ""} placeholder="e.g. 300" />
+          </label>
+          <label className="field" style={{ flex: "1 1 120px" }}>
+            <span>Target ROAS <span className="hint">(optional)</span></span>
+            <input name="targetRoas" inputMode="decimal" defaultValue={client.targetRoas ?? ""} placeholder="e.g. 3" />
+          </label>
+        </div>
         <label className="field">
           <span>Monthly ad budget <span className="hint">({currency})</span></span>
           <input name="monthlyBudget" inputMode="decimal" defaultValue={client.monthlyBudget ?? ""} placeholder="e.g. 250000" />

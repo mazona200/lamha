@@ -10,6 +10,7 @@ import { clientSummary } from "@/lib/summary";
 import { FilterBar } from "@/components/FilterBar";
 import { Report } from "@/components/Report";
 import { canSeeClient, getOrg, requireSession } from "@/lib/auth";
+import { refreshIfStale } from "@/lib/autoRefresh";
 import { adAccounts, clients, getDb, users } from "@/lib/db";
 import { resolveView, RESULT_TYPES } from "@/lib/layout";
 import { campaigns, keepQuery, parseFilter, parseRange, RANGE_PRESETS, totals } from "@/lib/queries";
@@ -32,6 +33,7 @@ export default async function ClientPage({
   if (!client || !canSeeClient(session, client.id)) notFound();
 
   const sp = await searchParams;
+  await refreshIfStale(org.id);
   const [me] = await db.select({ layout: users.layout, design: users.design }).from(users).where(eq(users.id, session.userId));
   const design = { agencyTheme: org.theme, agencyColor: org.brandColor, agencyStyle: org.style ?? null, logo: org.logo, workspace: org.name, mine: me?.design ?? null };
   const view = resolveView(org.layout, me?.layout, session.role, client.layout);
@@ -85,7 +87,7 @@ export default async function ClientPage({
         {session.role === "client" && <CustomizeButton session={session} view={view} workspaceLayout={org.layout} design={design} />}
       </div>
       <FilterBar range={range} presets={RANGE_PRESETS} clients={[]} sources={sources} showClients={false} />
-      <Report range={range} filter={filter} currency={org.currency} mode="client" view={view} timeZone={org.timezone} isClient={session.role === "client"} detailsHref={`/app/clients/${client.slug}/details${keepQuery(sp)}`} />
+      <Report range={range} filter={filter} currency={org.currency} mode="client" view={view} timeZone={org.timezone} isClient={session.role === "client"} detailsHref={`/app/clients/${client.slug}/details${keepQuery(sp)}`} syncedAt={org.lastSyncedAt} />
 
     </main>
   );

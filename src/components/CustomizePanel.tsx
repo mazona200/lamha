@@ -89,6 +89,8 @@ function WidgetGlyph({ k, c }: { k: WidgetKey; c: string }) {
       case "insights:chips": return <><rect x="2" y="4" width="9" height="5" rx="2.5" {...stroke} /><rect x="13" y="4" width="9" height="5" rx="2.5" {...stroke} /><rect x="2" y="12" width="12" height="5" rx="2.5" {...stroke} /></>;
       case "pacing:bars": return <><path d="M2 6h20M2 12h20M2 18h20" {...stroke} opacity={0.3} /><path d="M2 6h14M2 12h9M2 18h17" {...stroke} /></>;
       case "pacing:rings": return <>{[5, 12, 19].map((x) => <circle key={x} cx={x} cy="10" r="3.2" {...stroke} />)}</>;
+      case "clients:cards": return <>{[0, 1].flatMap((r) => [0, 1].map((c2) => <rect key={`${r}${c2}`} x={2 + c2 * 11} y={2 + r * 9} width="9" height="7" rx="1.5" {...stroke} />))}</>;
+      case "clients:table": return <><rect x="2" y="3" width="20" height="14" rx="1.5" {...stroke} /><path d="M2 8h20M2 12.5h20M9 3v14" {...stroke} /></>;
       case "pacing:heat": return <>{[0, 1, 2].flatMap((r) => [0, 1, 2].map((c2) => <rect key={`${r}${c2}`} x={2 + c2 * 7} y={2 + r * 6} width="6" height="5" rx="1" fill="currentColor" opacity={0.25 + ((r + c2) % 3) * 0.3} />))}</>;
     }
   })();

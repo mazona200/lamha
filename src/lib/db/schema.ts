@@ -38,6 +38,8 @@ export const orgs = pgTable("orgs", {
   layout: jsonb("layout").$type<import("../layout").Layout>(),
   logo: text("logo"),
   lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+  // When a background refresh was last started (claimed atomically, see lib/autoRefresh.ts).
+  refreshClaimedAt: timestamp("refresh_claimed_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -56,6 +58,9 @@ export const clients = pgTable(
     monthlyBudget: doublePrecision("monthly_budget"),
     monthlyFee: doublePrecision("monthly_fee"),
     feePercent: doublePrecision("fee_percent"),
+    // Goals: target cost per result and target ROAS (null = no goal set).
+    targetCpr: doublePrecision("target_cpr"),
+    targetRoas: doublePrecision("target_roas"),
     // Client contact for WhatsApp sharing, digits with country code (e.g. 201001234567).
     whatsapp: text("whatsapp"),
     // Default dashboard for this client's page and logins (PersonalLayout); null = workspace default.
@@ -215,6 +220,8 @@ export const users = pgTable("users", {
   layout: jsonb("layout").$type<import("../layout").PersonalLayout>(),
   // This person's own look; any field left null follows the workspace design.
   design: jsonb("design").$type<{ theme: import("../branding").Theme | null; color: string | null; style?: Partial<import("../branding").DesignStyle> }>(),
+  // Morning summary email after the daily sync.
+  digest: boolean("digest").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -229,7 +236,8 @@ export const syncRuns = pgTable(
   {
     id: serial("id").primaryKey(),
     orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
-    trigger: text("trigger").$type<"cron" | "manual">().notNull(),
+    // "auto": a light refresh started when someone opens a stale dashboard.
+    trigger: text("trigger").$type<"cron" | "manual" | "auto">().notNull(),
     startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
     status: text("status").$type<"running" | "ok" | "partial" | "failed">().notNull(),

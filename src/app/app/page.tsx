@@ -8,6 +8,7 @@ import { notesBetween } from "@/lib/pacing";
 import { FilterBar } from "@/components/FilterBar";
 import { Report } from "@/components/Report";
 import { getOrg, requireSession } from "@/lib/auth";
+import { refreshIfStale } from "@/lib/autoRefresh";
 import { adAccounts, clients, connections, getDb, manualEntries, syncRuns, users } from "@/lib/db";
 import { dateTime } from "@/lib/format";
 import { resolveView } from "@/lib/layout";
@@ -26,6 +27,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
 
   const org = await getOrg(session.orgId);
   const sp = await searchParams;
+  await refreshIfStale(org.id);
   const [me] = await db.select({ layout: users.layout, design: users.design }).from(users).where(eq(users.id, session.userId));
   const design = { agencyTheme: org.theme, agencyColor: org.brandColor, agencyStyle: org.style ?? null, logo: org.logo, workspace: org.name, mine: me?.design ?? null };
   const view = resolveView(org.layout, me?.layout, session.role);
@@ -78,13 +80,14 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       ) : (
         <>
           <FilterBar range={range} presets={RANGE_PRESETS} clients={clientList} sources={SOURCE_ORDER.filter((s) => srcs.some((x) => x.s === s))} />
-          {broken.length > 0 && (
+          {/* "Needs attention" already lists broken connections when it's shown. */}
+          {broken.length > 0 && !view.sections.includes("attention") && (
             <div className="notice warn" role="status">
               {broken.length === 1 ? "One connection needs" : `${broken.length} connections need`} attention, so some numbers may be out of date.{" "}
               <Link href="/app/connections">Fix it →</Link>
             </div>
           )}
-          <Report range={range} filter={filter} currency={org.currency} mode="agency" view={view} timeZone={org.timezone} isClient={false} detailsHref={`/app/details${keepQuery(sp)}`} />
+          <Report range={range} filter={filter} currency={org.currency} mode="agency" view={view} timeZone={org.timezone} isClient={false} detailsHref={`/app/details${keepQuery(sp)}`} syncedAt={org.lastSyncedAt} />
         </>
       )}
     </main>
