@@ -6,7 +6,7 @@ import { getOrg, requireAdmin } from "@/lib/auth";
 import { clients, getDb } from "@/lib/db";
 import { change, count, money, ratio, safeDiv } from "@/lib/format";
 import { byClient, parseRange, RANGE_PRESETS } from "@/lib/queries";
-import { SOURCE_COLOR, SOURCE_LABEL, SOURCE_ORDER } from "@/lib/sources";
+import { SOURCE_LABEL, SOURCE_ORDER, SourceIcon } from "@/lib/sources";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +57,7 @@ export default async function ClientsIndex({ searchParams }: { searchParams: Pro
               </div>
               <div className="chips">
                 {SOURCE_ORDER.filter((s) => r.sources.includes(s)).map((s) => (
-                  <span key={s} className="chip"><i style={{ background: SOURCE_COLOR[s] }} />{SOURCE_LABEL[s]}</span>
+                  <span key={s} className="chip"><SourceIcon s={s} />{SOURCE_LABEL[s]}</span>
                 ))}
               </div>
             </>

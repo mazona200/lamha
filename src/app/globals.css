@@ -1580,3 +1580,10 @@ dialog.modal .grid-2 { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); 
 /* KPI goal line (client pages with a goal set) */
 .kpi-goal { font-size: 11.5px; font-weight: 600; }
 .kpi-goal.good { color: var(--good); } .kpi-goal.bad { color: var(--bad); }
+
+/* Platform marks (lib/sources.tsx SourceIcon). */
+.source-icon { display: inline-block; vertical-align: -2px; }
+.source-icons { display: inline-flex; align-items: center; gap: 6px; }
+.source-tile { display: grid; place-items: center; border-radius: 12px; flex: none; box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.45); }
+.tpl.tpl-brutal .source-tile, .tpl.tpl-swiss .source-tile, .tpl.tpl-command .source-tile, .tpl.tpl-noir .source-tile { border-radius: 2px; box-shadow: none; }
+.tpl.tpl-brutal .source-tile { border: 2px solid #000; }

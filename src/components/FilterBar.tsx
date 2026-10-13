@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { Source } from "@/lib/db/schema";
-import { SOURCE_COLOR, SOURCE_LABEL, SOURCE_ORDER } from "@/lib/sources";
+import { SOURCE_LABEL, SOURCE_ORDER, SourceIcon } from "@/lib/sources";
 import { IconCalendar, IconChevron, IconUsers } from "./icons";
 
 function Popover({ button, children, align = "left" }: { button: (open: boolean) => React.ReactNode; children: (close: () => void) => React.ReactNode; align?: "left" | "right" }) {
@@ -182,7 +182,7 @@ export function FilterBar({
         <div className="chipset" role="group" aria-label="Sources">
           {SOURCE_ORDER.filter((s) => sources.includes(s)).map((s) => (
             <button key={s} type="button" className="chip-toggle" aria-pressed={selSources.has(s)} onClick={() => toggleSource(s)}>
-              <i style={{ background: SOURCE_COLOR[s] }} />
+              <SourceIcon s={s} />
               {SOURCE_LABEL[s]}
             </button>
           ))}

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Source } from "@/lib/db/schema";
 import type { Widgets } from "@/lib/layout";
-import { SOURCE_COLOR, SOURCE_LABEL } from "@/lib/sources";
+import { SOURCE_COLOR, SOURCE_LABEL, SourceIcon } from "@/lib/sources";
 
 type Totals = { spend: number[]; conversions: number[]; revenue: number[]; clicks: number[]; impressions: number[] };
 type Props = {
@@ -158,7 +158,7 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
         <div className="legend">
           {series.map((s) => (
             <span key={s.key} className="chip">
-              <i className={stacked || bars ? "" : s.key === "prev" ? "dash" : "line"} style={{ background: s.color }} />
+              {stacked ? <SourceIcon s={s.key as Source} /> : <i className={bars ? "" : s.key === "prev" ? "dash" : "line"} style={{ background: s.color }} />}
               {s.label}
             </span>
           ))}
@@ -318,7 +318,7 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
             {series.map((s) => (
               <div key={s.key} className="r">
                 <span>
-                  <i className={!stacked && s.key === "prev" ? "dash" : ""} style={{ background: s.color }} />
+                  {stacked ? <SourceIcon s={s.key as Source} size={12} /> : <i className={s.key === "prev" ? "dash" : ""} style={{ background: s.color }} />}
                   {s.label}
                 </span>
                 <b>{fmt(s.values[active])}</b>

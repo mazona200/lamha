@@ -3,7 +3,7 @@ import type { Attention } from "@/lib/attention";
 import { change, money, safeDiv } from "@/lib/format";
 import type { Pacing } from "@/lib/pacing";
 import type { ClientRow, Metrics } from "@/lib/queries";
-import { SOURCE_COLOR, SOURCE_LABEL } from "@/lib/sources";
+import { SourceIcons } from "@/lib/sources";
 import { Spark } from "./Kpis";
 
 const SHOWN = 4;
@@ -160,9 +160,7 @@ export function ClientCards({
                 </span>
               </div>
               <div className="between" style={{ flexWrap: "nowrap" }}>
-                <span className="dots" aria-label={r.sources.map((s) => SOURCE_LABEL[s]).join(", ")}>
-                  {r.sources.map((s) => <i key={s} style={{ background: SOURCE_COLOR[s] }} />)}
-                </span>
+                <SourceIcons list={r.sources} />
                 <Spark values={r.trend} />
               </div>
             </Link>

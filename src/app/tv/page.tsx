@@ -8,7 +8,7 @@ import { clients, getDb } from "@/lib/db";
 import { change, count, money, safeDiv } from "@/lib/format";
 import { pacing } from "@/lib/pacing";
 import { byClient, parseRange, totals } from "@/lib/queries";
-import { SOURCE_COLOR, SOURCE_LABEL } from "@/lib/sources";
+import { SOURCE_LABEL, SourceIcon } from "@/lib/sources";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Office TV" };
@@ -77,7 +77,7 @@ export default async function Tv() {
               <div className="tv-spark"><Spark values={r.trend} className="spark tv" /></div>
               <div className="chips">
                 {r.sources.map((src) => (
-                  <span key={src} className="chip"><i style={{ background: SOURCE_COLOR[src] }} />{SOURCE_LABEL[src]}</span>
+                  <span key={src} className="chip"><SourceIcon s={src} />{SOURCE_LABEL[src]}</span>
                 ))}
               </div>
               {p && (

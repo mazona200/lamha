@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { Source } from "@/lib/db/schema";
-import { SOURCE_COLOR, SOURCE_LABEL, SOURCE_ORDER } from "@/lib/sources";
+import { SOURCE_LABEL, SOURCE_ORDER, SourceIcon, SourceIcons } from "@/lib/sources";
 import { IconDownload, IconSearch } from "./icons";
 
 export type Col = {
@@ -77,19 +77,13 @@ function cell(col: Col, row: Row, currency: string) {
     case "source":
       return (
         <span className="chip">
-          <i style={{ background: SOURCE_COLOR[v as Source] }} />
+          {SOURCE_LABEL[v as Source] && <SourceIcon s={v as Source} />}
           {SOURCE_LABEL[v as Source] ?? v}
         </span>
       );
     case "sources": {
       const list = SOURCE_ORDER.filter((s) => (v as Source[])?.includes(s));
-      return (
-        <span className="dots" title={list.map((s) => SOURCE_LABEL[s]).join(", ")} aria-label={list.map((s) => SOURCE_LABEL[s]).join(", ")}>
-          {list.map((s) => (
-            <i key={s} style={{ background: SOURCE_COLOR[s] }} />
-          ))}
-        </span>
-      );
+      return <SourceIcons list={list} />;
     }
     case "spark":
       return <Spark values={v} />;

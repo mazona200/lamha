@@ -19,7 +19,7 @@ const CLIENTS: Spec[] = [
   { name: "Chefy Mix", currency: "EGP", goal: "messages", aov: 900, accounts: [["meta", 3000], ["tiktok", 1200]] },
   { name: "G Power", currency: "EGP", goal: "leads", aov: 0, accounts: [["meta", 5000], ["google", 2500]] },
   { name: "Spritz", currency: "EGP", goal: "purchases", aov: 800, accounts: [["meta", 6000], ["tiktok", 2500], ["snapchat", 1000]] },
-  { name: "Herbs India", currency: "EGP", goal: "purchases", aov: 1100, accounts: [["meta", 12000], ["google", 4000], ["tiktok", 3000]] },
+  { name: "Herbs India", currency: "EGP", goal: "purchases", aov: 1100, accounts: [["meta", 12000], ["google", 4000], ["tiktok", 3000], ["amazon", 2500]] },
   { name: "Fiancee", currency: "EGP", goal: "messages", aov: 0, accounts: [["meta", 3500], ["tiktok", 1000]] },
   { name: "BEC", currency: "EGP", goal: "leads", aov: 0, accounts: [["meta", 7000], ["google", 5000]] },
   { name: "Zeina", currency: "EGP", goal: "messages", aov: 0, accounts: [["meta", 2500]] },

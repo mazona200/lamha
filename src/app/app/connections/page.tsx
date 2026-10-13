@@ -6,7 +6,7 @@ import { adAccounts, connections, getDb, PLATFORMS, type Platform } from "@/lib/
 import { dateTime } from "@/lib/format";
 import { connectors } from "@/lib/platforms";
 import { appConfigured } from "@/lib/platforms/types";
-import { SOURCE_COLOR } from "@/lib/sources";
+import { SourceIcon } from "@/lib/sources";
 import { disconnect, syncNow } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -67,7 +67,7 @@ export default async function Connections({ searchParams }: { searchParams: Prom
           return (
             <section key={p} className="card platform" id={p}>
               <div className="meta-line">
-                <span className="logo" style={{ background: SOURCE_COLOR[p] }} aria-hidden>{ABOUT[p].letter}</span>
+                <SourceIcon s={p} tile size={40} />
                 <div style={{ flex: 1 }}>
                   <h2>{c.label}</h2>
                   <div className="small muted">{ABOUT[p].body}</div>
@@ -107,7 +107,7 @@ export default async function Connections({ searchParams }: { searchParams: Prom
 
         <section className="card platform">
           <div className="meta-line">
-            <span className="logo" style={{ background: SOURCE_COLOR.manual }} aria-hidden>+</span>
+            <SourceIcon s="manual" tile size={40} />
             <div style={{ flex: 1 }}>
               <h2>Anything else</h2>
               <div className="small muted">Influencers, LinkedIn, X, offline media, CRM sales — add them by hand or import a CSV.</div>

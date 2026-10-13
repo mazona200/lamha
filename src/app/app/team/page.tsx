@@ -4,7 +4,7 @@ import { IconPlus } from "@/components/icons";
 import { Modal, Tabs } from "@/components/Tabs";
 import { requireAdmin } from "@/lib/auth";
 import { adAccounts, clients, getDb, users } from "@/lib/db";
-import { SOURCE_COLOR, SOURCE_LABEL, SOURCE_ORDER, SourceChip } from "@/lib/sources";
+import { SOURCE_LABEL, SOURCE_ORDER, SourceChip, SourceIcon } from "@/lib/sources";
 import { RESULT_TYPES } from "@/lib/layout";
 import { assignAccount, createClient, createLogin, deleteClient, deleteLogin, resetPassword, updateClient } from "../actions";
 
@@ -184,7 +184,7 @@ export default async function Team() {
                 <tr key={a.id}>
                   <td>
                     <div className="row" style={{ gap: 10, alignItems: "center", flexWrap: "nowrap" }}>
-                      <span className="dots"><i style={{ background: SOURCE_COLOR[a.platform] }} /></span>
+                      <SourceIcon s={a.platform} size={16} />
                       <div>
                         <div>{a.name}</div>
                         <div className="cell-sub">{SOURCE_LABEL[a.platform]} · {a.externalId}</div>

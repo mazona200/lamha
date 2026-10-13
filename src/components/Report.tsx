@@ -7,7 +7,7 @@ import { needsAttention, type Attention } from "@/lib/attention";
 import { AttentionList, ClientCards, TodayTile } from "./Overview";
 import { change, money, safeDiv } from "@/lib/format";
 import { allDays, byClient, bySource, campaigns, daily, dailyBySource, EMPTY_METRICS, totals, type Filter, type Metrics, type Range } from "@/lib/queries";
-import { SOURCE_COLOR, SOURCE_LABEL, SOURCE_ORDER } from "@/lib/sources";
+import { SOURCE_COLOR, SOURCE_LABEL, SOURCE_ORDER, SourceIcon } from "@/lib/sources";
 import { DataTable, type Col } from "./DataTable";
 import { buildInsights } from "@/lib/insights";
 import { Funnel, Insights } from "./Insights";
@@ -199,7 +199,7 @@ export async function Report({
               <tr key={s.source}>
                 <td>
                   <span className="chip">
-                    <i style={{ background: SOURCE_COLOR[s.source] }} />
+                    <SourceIcon s={s.source} />
                     {SOURCE_LABEL[s.source]}
                   </span>
                 </td>

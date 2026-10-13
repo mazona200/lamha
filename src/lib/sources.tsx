@@ -1,4 +1,5 @@
 import type { Source } from "./db/schema";
+import { SOURCE_ICON } from "./sourceIcons";
 
 // Fixed order + fixed colour per source, so a source keeps its colour whatever
 // is filtered (validated palette slots 1–5).
@@ -22,11 +23,52 @@ export const SOURCE_COLOR: Record<Source, string> = {
   manual: "var(--manual)",
 };
 
+// The platform's mark in its series colour: the colour keeps identifying the
+// platform in charts, the shape is a second cue (colour-blind readers, print).
+// `tile`: white mark on a filled square (Connections cards).
+export function SourceIcon({ s, size = 14, tile = false, title }: { s: Source; size?: number; tile?: boolean; title?: string }) {
+  const icon = SOURCE_ICON[s];
+  const mark = (
+    <svg
+      viewBox="0 0 24 24"
+      width={tile ? size * 0.6 : size}
+      height={tile ? size * 0.6 : size}
+      className="source-icon"
+      role={title ? "img" : undefined}
+      aria-label={title}
+      aria-hidden={title ? undefined : true}
+      style={{ color: tile ? "#fff" : SOURCE_COLOR[s], flex: "none" }}
+    >
+      {icon.stroke ? (
+        <path d={icon.d} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      ) : (
+        <path d={icon.d} fill="currentColor" />
+      )}
+    </svg>
+  );
+  if (!tile) return mark;
+  return (
+    <span className="source-tile" style={{ background: SOURCE_COLOR[s], width: size, height: size }} aria-hidden={title ? undefined : true}>
+      {mark}
+    </span>
+  );
+}
+
 export function SourceChip({ s }: { s: Source }) {
   return (
     <span className="chip">
-      <i style={{ background: SOURCE_COLOR[s] }} />
+      <SourceIcon s={s} />
       {SOURCE_LABEL[s]}
+    </span>
+  );
+}
+
+// Several platforms in a row (tables, client cards), named for screen readers.
+export function SourceIcons({ list }: { list: Source[] }) {
+  const names = list.map((s) => SOURCE_LABEL[s]).join(", ");
+  return (
+    <span className="source-icons" title={names} aria-label={names} role="img">
+      {list.map((s) => <SourceIcon key={s} s={s} />)}
     </span>
   );
 }
