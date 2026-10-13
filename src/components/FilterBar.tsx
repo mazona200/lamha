@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { Source } from "@/lib/db/schema";
 import { SOURCE_COLOR, SOURCE_LABEL, SOURCE_ORDER } from "@/lib/sources";
 import { IconCalendar, IconChevron, IconUsers } from "./icons";
@@ -20,10 +20,28 @@ function Popover({ button, children, align = "left" }: { button: (open: boolean)
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
+  // Nudge the panel back on screen near the right edge. The width is read before opening:
+  // an overflowing panel would itself widen the viewport on phones.
+  const panel = useRef<HTMLDivElement>(null);
+  const viewW = useRef(0);
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!open || !el) return;
+    const r = el.getBoundingClientRect();
+    const over = r.right - ((viewW.current || document.documentElement.clientWidth) - 12);
+    if (over > 0) Object.assign(el.style, { left: `${el.offsetLeft - Math.min(over, r.left - 12)}px`, right: "auto" });
+  }, [open]);
   return (
     <div className="pop" ref={ref}>
-      <div onClick={() => setOpen((o) => !o)}>{button(open)}</div>
-      {open && <div className={`pop-panel ${align}`}>{children(() => setOpen(false))}</div>}
+      <div
+        onClick={() => {
+          viewW.current = document.documentElement.clientWidth;
+          setOpen((o) => !o);
+        }}
+      >
+        {button(open)}
+      </div>
+      {open && <div ref={panel} className={`pop-panel ${align}`}>{children(() => setOpen(false))}</div>}
     </div>
   );
 }

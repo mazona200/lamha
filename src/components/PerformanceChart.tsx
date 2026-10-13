@@ -163,7 +163,9 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
           aria-label={`${tabs.find((t) => t.key === mode)?.label} per day. Use the arrow keys to read each day.`}
           tabIndex={0}
           onPointerMove={onMove}
-          onPointerLeave={() => setActive(null)}
+          onPointerDown={onMove}
+          // A finger lifting off fires pointerleave; keep the tapped day's tooltip until the chart loses focus.
+          onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)}
           onKeyDown={onKey}
           onBlur={() => setActive(null)}
         >
