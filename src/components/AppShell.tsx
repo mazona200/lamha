@@ -15,6 +15,7 @@ import {
   IconSettings,
   IconUsers,
 } from "./icons";
+import { InstallApp } from "./InstallApp";
 
 type Link_ = { href: string; label: string; icon: keyof typeof ICONS; badge?: React.ReactNode };
 const ICONS = { home: IconHome, chart: IconChart, layers: IconLayers, plug: IconPlug, edit: IconEdit, refresh: IconRefresh, users: IconUsers, settings: IconSettings };
@@ -88,6 +89,7 @@ export function AppShell({
           </div>
         ))}
         <div className="spacer" />
+        <InstallApp />
         {logo && <div className="powered">Powered by {brand}</div>}
         <div className="user-box">
           <span className="avatar" aria-hidden>{initials}</span>

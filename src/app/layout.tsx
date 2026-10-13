@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, IBM_Plex_Sans, Inter, Space_Grotesk } from "next/font/google";
 import { BRAND } from "@/lib/config";
 import "./globals.css";
@@ -13,6 +13,20 @@ const plex = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "
 export const metadata: Metadata = {
   title: { default: `${BRAND.name} — ad reporting for agencies`, template: `%s · ${BRAND.name}` },
   description: "Every client's Meta, Google, TikTok and Snapchat ads in one dashboard. Automatic daily sync, client logins, any currency.",
+  applicationName: BRAND.name,
+  // Full-screen launch from the iPhone home screen.
+  appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: "black-translucent" },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover", // draw under the notch; safe-area padding is in globals.css
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#07080d" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f4f9" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
