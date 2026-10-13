@@ -18,6 +18,7 @@ import {
   IconUsers,
 } from "./icons";
 import { InstallApp } from "./InstallApp";
+import { useLang, useT } from "@/lib/i18n/client";
 
 type Link_ = { href: string; label: string; icon: keyof typeof ICONS; badge?: React.ReactNode };
 const ICONS = { home: IconHome, list: IconList, receipt: IconReceipt, chart: IconChart, layers: IconLayers, plug: IconPlug, edit: IconEdit, refresh: IconRefresh, users: IconUsers, settings: IconSettings };
@@ -32,6 +33,7 @@ export function AppShell({
   user,
   groups,
   logout,
+  switchLang,
   children,
 }: {
   brand: string;
@@ -43,9 +45,13 @@ export function AppShell({
   user: { name: string; email: string };
   groups: NavGroup[];
   logout: () => Promise<void>;
+  // Flip between English and Arabic for this person.
+  switchLang?: (fd: FormData) => Promise<void>;
   children: React.ReactNode;
 }) {
   const path = usePathname();
+  const t = useT();
+  const lang = useLang();
   const [open, setOpen] = useState(false);
   useEffect(() => {
     setOpen(false);
@@ -60,7 +66,7 @@ export function AppShell({
   return (
     <div className={`shell backdrop ${theme}`} data-nav={open ? "open" : "closed"}>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
-      <aside className="sidebar" aria-label="Main navigation">
+      <aside className="sidebar" aria-label={t("Main navigation")}>
         <Link href="/app" className="brand" aria-label={`${workspace} home`}>
           {logo ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -74,7 +80,7 @@ export function AppShell({
         </Link>
         {!logo && (
           <div className="workspace">
-            <div className="subtle small">Workspace</div>
+            <div className="subtle small">{t("Workspace")}</div>
             <div className="name" title={workspace}>{workspace}</div>
           </div>
         )}
@@ -95,7 +101,16 @@ export function AppShell({
         ))}
         <div className="spacer" />
         <InstallApp />
-        {logo && <div className="powered">Powered by {brand}</div>}
+        {switchLang && (
+          <form action={switchLang} className="lang-switch">
+            <input type="hidden" name="lang" value={lang === "ar" ? "en" : "ar"} />
+            <button type="submit" className="nav-link" lang={lang === "ar" ? "en" : "ar"} title={t("Language")}>
+              <span aria-hidden className="lang-glyph">{lang === "ar" ? "En" : "ع"}</span>
+              <span className="nav-text">{lang === "ar" ? "English" : "العربية"}</span>
+            </button>
+          </form>
+        )}
+        {logo && <div className="powered">{t("Powered by {brand}", { brand })}</div>}
         <div className="user-box">
           <span className="avatar" aria-hidden>{initials}</span>
           <div className="who">
@@ -103,7 +118,7 @@ export function AppShell({
             <div className="small subtle">{user.email}</div>
           </div>
           <form action={logout}>
-            <button className="icon-btn" type="submit" title="Sign out" aria-label="Sign out">
+            <button className="icon-btn" type="submit" title={t("Sign out")} aria-label={t("Sign out")}>
               <IconLogout />
             </button>
           </form>
@@ -111,7 +126,7 @@ export function AppShell({
       </aside>
       <div className="content">
         <div className="mobile-bar">
-          <button className="icon-btn" onClick={() => setOpen(true)} aria-label="Open menu">
+          <button className="icon-btn" onClick={() => setOpen(true)} aria-label={t("Open menu")}>
             <IconMenu />
           </button>
           {logo ? (

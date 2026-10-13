@@ -39,6 +39,8 @@ export const orgs = pgTable("orgs", {
   logo: text("logo"),
   // Agency details printed on invoices (legal name, address, tax ID, bank).
   billing: jsonb("billing").$type<Billing>(),
+  // Default interface language for everyone without their own choice (client logins too).
+  lang: text("lang").$type<import("../i18n").Lang>().notNull().default("en"),
   lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
   // When a background refresh was last started (claimed atomically, see lib/autoRefresh.ts).
   refreshClaimedAt: timestamp("refresh_claimed_at", { withTimezone: true }),
@@ -224,6 +226,8 @@ export const users = pgTable("users", {
   design: jsonb("design").$type<{ theme: import("../branding").Theme | null; color: string | null; style?: Partial<import("../branding").DesignStyle> }>(),
   // Morning summary email after the daily sync.
   digest: boolean("digest").notNull().default(false),
+  // Interface language; null follows the workspace.
+  lang: text("lang").$type<import("../i18n").Lang>(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

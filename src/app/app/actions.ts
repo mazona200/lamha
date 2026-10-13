@@ -6,7 +6,8 @@ import { and, eq } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getOrg, requireAdmin, requireSession } from "@/lib/auth";
+import { getOrg, requireAdmin, requireSession, setLangCookie } from "@/lib/auth";
+import { isLang } from "@/lib/i18n";
 import { isHex, LOGO_MAX_BYTES, LOGO_TYPES, sanitizeStyle, STYLE_KEYS, THEMES, type Theme } from "@/lib/branding";
 import { CURRENCIES, TIMEZONES } from "@/lib/config";
 import { buildDigest } from "@/lib/digest";
@@ -267,6 +268,29 @@ export async function deleteInvoice(fd: FormData) {
   await getDb().delete(invoices).where(eq(invoices.id, inv.id));
   revalidatePath("/app/invoices");
   redirect("/app/invoices");
+}
+
+// ---------- language ----------
+// A person's own language ("" = follow the workspace). Also sets the cookie
+// the pages read, so the change shows straight away.
+export async function setMyLanguage(fd: FormData) {
+  const s = await requireSession();
+  const v = str(fd, "lang");
+  const lang = isLang(v) ? v : null;
+  await getDb().update(users).set({ lang }).where(eq(users.id, s.userId));
+  const org = await getOrg(s.orgId);
+  setLangCookie(await cookies(), lang ?? org.lang);
+  revalidatePath("/", "layout");
+}
+
+export async function setWorkspaceLanguage(fd: FormData) {
+  const s = await requireAdmin();
+  const v = str(fd, "lang");
+  if (!isLang(v)) return;
+  await getDb().update(orgs).set({ lang: v }).where(eq(orgs.id, s.orgId));
+  const [me] = await getDb().select({ lang: users.lang }).from(users).where(eq(users.id, s.userId));
+  if (!me?.lang) setLangCookie(await cookies(), v);
+  revalidatePath("/", "layout");
 }
 
 // ---------- morning summary ----------

@@ -5,6 +5,8 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { getDb, orgs, users } from "./db";
 import { readSession, SESSION_COOKIE, sessionCookieOptions, signSession, type Session } from "./session";
+import type { Lang } from "./i18n";
+import { LANG_COOKIE } from "./i18n/server";
 
 export async function getSession() {
   const jar = await cookies();
@@ -42,5 +44,13 @@ export async function startSession(user: typeof users.$inferSelect) {
     clientId: user.clientId,
     name: user.name,
   });
-  (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions);
+  const jar = await cookies();
+  jar.set(SESSION_COOKIE, token, sessionCookieOptions);
+  // Interface language: the person's own choice, else the workspace's.
+  const [org] = await getDb().select({ lang: orgs.lang }).from(orgs).where(eq(orgs.id, user.orgId));
+  setLangCookie(jar, user.lang ?? org?.lang ?? "en");
+}
+
+export function setLangCookie(jar: Awaited<ReturnType<typeof cookies>>, lang: Lang) {
+  jar.set(LANG_COOKIE, lang, { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
 }

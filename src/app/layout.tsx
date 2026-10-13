@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo_Black, Cairo, Cormorant_Garamond, Geist, Geist_Mono, IBM_Plex_Sans, Instrument_Serif, Inter, Inter_Tight, JetBrains_Mono, Manrope, Plus_Jakarta_Sans, Space_Grotesk, Space_Mono } from "next/font/google";
 import { BRAND } from "@/lib/config";
+import { dirOf } from "@/lib/i18n";
+import { I18nProvider } from "@/lib/i18n/client";
+import { getLang } from "@/lib/i18n/server";
 import "./globals.css";
 
 const sans = Geist({ subsets: ["latin"], variable: "--font-sans" });
@@ -39,10 +42,13 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const lang = await getLang();
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable} ${inter.variable} ${grotesk.variable} ${plex.variable} ${serif.variable} ${jbmono.variable} ${jakarta.variable} ${cairo.variable} ${cormorant.variable} ${archivo.variable} ${spacemono.variable} ${manrope.variable} ${intertight.variable}`}>
-      <body>{children}</body>
+    <html lang={lang} dir={dirOf(lang)} className={`${sans.variable} ${mono.variable} ${inter.variable} ${grotesk.variable} ${plex.variable} ${serif.variable} ${jbmono.variable} ${jakarta.variable} ${cairo.variable} ${cormorant.variable} ${archivo.variable} ${spacemono.variable} ${manrope.variable} ${intertight.variable}`}>
+      <body>
+        <I18nProvider lang={lang}>{children}</I18nProvider>
+      </body>
     </html>
   );
 }
