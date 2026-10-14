@@ -176,8 +176,10 @@ export async function Report({
       body: t("{spent} of {budget} spent, {n} days left this month.", { spent: money(p.spent, currency, { compact: true }), budget: money(p.budget, currency, { compact: true }), n: p.daysLeft }),
     }));
   const season = events.find((e) => e.kind === "season");
+  const shortDate = new Intl.DateTimeFormat(dateLocale(lang), { day: "numeric", month: "short", timeZone: "UTC" });
+  const fmtISO = (iso: string) => shortDate.format(new Date(`${iso}T00:00:00Z`));
   const seasonNote = season
-    ? [{ tone: "info" as const, label: t("Calendar"), title: t("This period includes {event}", { event: season.label }), body: t("{from} → {to}. Compare with care — demand and costs shift around it.", { from: season.from, to: season.to }) }]
+    ? [{ tone: "info" as const, label: t("Calendar"), title: t("This period includes {event}", { event: season.label }), body: t("{from} → {to}. Compare with care — demand and costs shift around it.", { from: fmtISO(season.from), to: fmtISO(season.to) }) }]
     : [];
   // The overview shows only the three most important highlights; budget alerts
   // move to "Needs attention" when that is shown.
@@ -213,7 +215,7 @@ export async function Report({
                 <td>
                   <span className="chip">
                     <SourceIcon s={s.source} />
-                    {SOURCE_LABEL[s.source]}
+                    {t(SOURCE_LABEL[s.source])}
                   </span>
                 </td>
                 <td className="r">{money(s.spend, currency, { compact: true })}</td>
@@ -376,7 +378,7 @@ export async function Report({
             <b>{t("More details")}</b>
             <span className="small muted">{elsewhere.map((k) => t(SECTIONS.find((x) => x.key === k)!.label).toLowerCase()).join(" · ")}</span>
           </span>
-          <span aria-hidden className="details-arrow">→</span>
+          <span aria-hidden className="details-arrow">{lang === "ar" ? "←" : "→"}</span>
         </Link>
       )}
       {visible.length === 0 && (

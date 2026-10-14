@@ -37,7 +37,7 @@ export function buildInsights(args: {
       tone: "info",
       label: t("Spend"),
       title: t(dSpend > 0 ? "Spend up {pct} to {amount}" : "Spend down {pct} to {amount}", { pct: pctTxt(dSpend), amount: money(cur.spend, currency, { compact: true }) }),
-      body: top ? t("Biggest change: {source} ({change}).", { source: SOURCE_LABEL[top.s], change: `${top.d > 0 ? "+" : "−"}${money(Math.abs(top.d), currency, { compact: true })}` }) : "",
+      body: top ? t("Biggest change: {source} ({change}).", { source: t(SOURCE_LABEL[top.s]), change: `${top.d > 0 ? "+" : "−"}${money(Math.abs(top.d), currency, { compact: true })}` }) : "",
     });
   }
 
@@ -69,7 +69,7 @@ export function buildInsights(args: {
       tone: "bad",
       label: t("Watch"),
       title: t("“{campaign}” cost per result up {pct}", { campaign: worst.c.campaignName, pct: pctTxt(worst.d) }),
-      body: t("{source} · now {cpr} per result on {spend} spend.", { source: SOURCE_LABEL[worst.c.source], cpr: money(safeDiv(worst.c.spend, worst.c.conversions), currency), spend: money(worst.c.spend, currency, { compact: true }) }),
+      body: t("{source} · now {cpr} per result on {spend} spend.", { source: t(SOURCE_LABEL[worst.c.source]), cpr: money(safeDiv(worst.c.spend, worst.c.conversions), currency), spend: money(worst.c.spend, currency, { compact: true }) }),
     });
   }
 
@@ -85,7 +85,7 @@ export function buildInsights(args: {
         tone: "good",
         label: t("Improving"),
         title: t("{client}: cost per result down {pct}", { client: best.c.name, pct: pctTxt(best.d) }),
-        body: t("Now {cpr} per result across {sources}.", { cpr: money(safeDiv(best.c.spend, best.c.conversions), currency), sources: best.c.sources.map((s) => SOURCE_LABEL[s]).join(t(", ")) }),
+        body: t("Now {cpr} per result across {sources}.", { cpr: money(safeDiv(best.c.spend, best.c.conversions), currency), sources: best.c.sources.map((s) => t(SOURCE_LABEL[s])).join(t(", ")) }),
       });
     }
   } else {
@@ -95,7 +95,7 @@ export function buildInsights(args: {
         tone: "good",
         label: t("Improving"),
         title: t("“{campaign}” cost per result down {pct}", { campaign: best.c.campaignName, pct: pctTxt(best.d) }),
-        body: t("{source} · now {cpr} per result.", { source: SOURCE_LABEL[best.c.source], cpr: money(safeDiv(best.c.spend, best.c.conversions), currency) }),
+        body: t("{source} · now {cpr} per result.", { source: t(SOURCE_LABEL[best.c.source]), cpr: money(safeDiv(best.c.spend, best.c.conversions), currency) }),
       });
     }
   }

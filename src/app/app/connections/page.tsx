@@ -11,6 +11,11 @@ import { getLang, getT } from "@/lib/i18n/server";
 import { disconnect, syncNow } from "../actions";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Connections") };
+}
 // "Sync now" runs inside this page's server action.
 export const maxDuration = 300;
 

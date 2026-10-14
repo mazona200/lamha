@@ -11,6 +11,11 @@ import { changePassword, saveDigest, savePersonalDesign, sendTestDigest, setMyLa
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Your account") };
+}
+
 export default async function AccountPage() {
   const session = await requireSession();
   const org = await getOrg(session.orgId);

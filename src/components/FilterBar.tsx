@@ -185,7 +185,7 @@ export function FilterBar({
           {SOURCE_ORDER.filter((s) => sources.includes(s)).map((s) => (
             <button key={s} type="button" className="chip-toggle" aria-pressed={selSources.has(s)} onClick={() => toggleSource(s)}>
               <SourceIcon s={s} />
-              {SOURCE_LABEL[s]}
+              {t(SOURCE_LABEL[s])}
             </button>
           ))}
         </div>

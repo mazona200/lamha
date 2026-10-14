@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { IconBolt, IconChart, IconEdit, IconGlobe, IconLock, IconUsers } from "@/components/icons";
@@ -15,6 +16,14 @@ const FEATURES = [
   { icon: IconEdit, title: "Everything else, by hand", body: "Influencers, LinkedIn, offline media or CRM sales — add them in a form or a CSV and they sit beside the synced data." },
   { icon: IconLock, title: "Read-only and private", body: "We only read ad performance. We never touch campaigns or budgets, and each agency's data is fully separate." },
 ];
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: { absolute: t("{brand} — ad reporting for agencies", { brand: BRAND.name }) },
+    description: t("Every client's Meta, Google, TikTok, Snapchat and Amazon ads in one dashboard. Automatic daily sync, client logins, any currency."),
+  };
+}
 
 export default async function Landing() {
   if (await getSession()) redirect("/app");

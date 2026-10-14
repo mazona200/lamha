@@ -74,7 +74,7 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
   const bars = look === "bars";
   const series = useMemo(() => {
     if (stacked) {
-      return bySource.map((s) => ({ key: s.source, label: SOURCE_LABEL[s.source], color: SOURCE_COLOR[s.source], values: mode === "spend" ? s.spend : s.conversions }));
+      return bySource.map((s) => ({ key: s.source, label: t(SOURCE_LABEL[s.source]), color: SOURCE_COLOR[s.source], values: mode === "spend" ? s.spend : s.conversions }));
     }
     const calc = (t: Totals) =>
       days.map((_, i) =>

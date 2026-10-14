@@ -40,7 +40,7 @@ export function AttentionList({ items, team, t }: { items: Attention[]; team?: {
             {a.title}
           </span>
           {a.detail && <span className="small muted">{a.detail}</span>}
-          {a.assignee && <span className="attn-owner small">→ {a.assignee.name}</span>}
+          {a.assignee && <span className="attn-owner small">{t("→ {name}", { name: a.assignee.name })}</span>}
         </div>
         <div className="attn-actions">
           <Link href={a.href} className="btn secondary sm">{a.cta}</Link>
@@ -205,7 +205,7 @@ export function ClientCards({
                 </span>
               </div>
               <div className="between" style={{ flexWrap: "nowrap" }}>
-                <SourceIcons list={r.sources} />
+                <SourceIcons list={r.sources} t={t} />
                 <Spark values={r.trend} />
               </div>
             </Link>

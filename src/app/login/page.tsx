@@ -8,7 +8,10 @@ import { verifyPassword } from "@/lib/crypto";
 import { clients, getDb, users } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata = { title: "Sign in" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Sign in") };
+}
 
 async function login(formData: FormData) {
   "use server";

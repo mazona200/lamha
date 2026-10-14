@@ -1532,6 +1532,7 @@ dialog.modal .grid-2 { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); 
 .details-link > span:first-child { display: grid; gap: 3px; min-width: 0; }
 .details-link .details-arrow { font-size: 20px; color: var(--accent-text); transition: transform 0.2s var(--ease); }
 .details-link:hover .details-arrow { transform: translateX(4px); }
+[dir="rtl"] .details-link:hover .details-arrow { transform: translateX(-4px); }
 .page-tag { display: inline-block; margin-inline-start: 8px; padding: 0 7px; border-radius: 999px; font-size: 10.5px; font-weight: 600; background: var(--accent-soft); color: var(--accent-text); vertical-align: 1px; }
 
 /* ============ Needs attention ============ */

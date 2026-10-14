@@ -4,7 +4,10 @@ import { rich } from "@/components/PublicChrome";
 import { BRAND } from "@/lib/config";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata = { title: "Terms of Service" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Terms of Service") };
+}
 
 export default async function Terms() {
   const t = await getT();

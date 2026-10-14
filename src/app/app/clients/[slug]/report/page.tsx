@@ -141,7 +141,7 @@ export default async function ClientReport({ params, searchParams }: { params: P
               <tbody>
                 {srcs.map((s) => (
                   <tr key={s.source}>
-                    <td><span className="chip" style={{ color: "#15161c" }}><SourceIcon s={s.source} />{SOURCE_LABEL[s.source]}</span></td>
+                    <td><span className="chip" style={{ color: "#15161c" }}><SourceIcon s={s.source} />{t(SOURCE_LABEL[s.source])}</span></td>
                     <td className="r">{money(s.spend, c, { compact: true })}</td>
                     <td className="r"><span className="rep-share"><i style={{ width: `${Math.round(safeDiv(s.spend, cur.spend) * 100) || 0}%`, background: SOURCE_COLOR[s.source] }} /></span>{Math.round(safeDiv(s.spend, cur.spend) * 100) || 0}%</td>
                     <td className="r">{count(s.conversions)}</td>

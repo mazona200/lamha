@@ -3,7 +3,7 @@ import { Archivo_Black, Cairo, Cormorant_Garamond, Geist, Geist_Mono, IBM_Plex_S
 import { BRAND } from "@/lib/config";
 import { dirOf } from "@/lib/i18n";
 import { I18nProvider } from "@/lib/i18n/client";
-import { getLang } from "@/lib/i18n/server";
+import { getLang, getT } from "@/lib/i18n/server";
 import "./globals.css";
 
 const sans = Geist({ subsets: ["latin"], variable: "--font-sans" });
@@ -23,14 +23,17 @@ const spacemono = Space_Mono({ subsets: ["latin"], weight: ["400", "700"], varia
 const manrope = Manrope({ subsets: ["latin"], variable: "--ff-manrope" });
 const intertight = Inter_Tight({ subsets: ["latin"], variable: "--ff-intertight" });
 
-export const metadata: Metadata = {
-  title: { default: `${BRAND.name} — ad reporting for agencies`, template: `%s · ${BRAND.name}` },
-  description: "Every client's Meta, Google, TikTok, Snapchat and Amazon ads in one dashboard. Automatic daily sync, client logins, any currency.",
-  applicationName: BRAND.name,
-  // Full-screen launch from the iPhone home screen.
-  appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: "black-translucent" },
-  formatDetection: { telephone: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: { default: t("{brand} — ad reporting for agencies", { brand: BRAND.name }), template: `%s · ${BRAND.name}` },
+    description: t("Every client's Meta, Google, TikTok, Snapchat and Amazon ads in one dashboard. Automatic daily sync, client logins, any currency."),
+    applicationName: BRAND.name,
+    // Full-screen launch from the iPhone home screen.
+    appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: "black-translucent" },
+    formatDetection: { telephone: false },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",

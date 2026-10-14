@@ -11,6 +11,11 @@ import { SOURCE_LABEL, SOURCE_ORDER, SourceIcon } from "@/lib/sources";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Clients") };
+}
+
 export default async function ClientsIndex({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const session = await requireAdmin();
   const org = await getOrg(session.orgId);
@@ -59,7 +64,7 @@ export default async function ClientsIndex({ searchParams }: { searchParams: Pro
               </div>
               <div className="chips">
                 {SOURCE_ORDER.filter((s) => r.sources.includes(s)).map((s) => (
-                  <span key={s} className="chip"><SourceIcon s={s} />{SOURCE_LABEL[s]}</span>
+                  <span key={s} className="chip"><SourceIcon s={s} />{t(SOURCE_LABEL[s])}</span>
                 ))}
               </div>
             </>

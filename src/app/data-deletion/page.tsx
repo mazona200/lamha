@@ -3,7 +3,10 @@ import { rich } from "@/components/PublicChrome";
 import { BRAND } from "@/lib/config";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata = { title: "Data deletion" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Data deletion") };
+}
 
 export default async function DataDeletion() {
   const t = await getT();

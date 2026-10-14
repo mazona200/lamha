@@ -6,6 +6,7 @@ import type { Source } from "@/lib/db/schema";
 import { SOURCE_LABEL, SOURCE_ORDER, SourceIcon, SourceIcons } from "@/lib/sources";
 import { IconDownload, IconSearch } from "./icons";
 import { useDateLocale, useT } from "@/lib/i18n/client";
+import type { T } from "@/lib/i18n";
 
 export type Col = {
   key: string;
@@ -44,7 +45,7 @@ function Spark({ values }: { values: number[] }) {
   );
 }
 
-function cell(col: Col, row: Row, currency: string, dayLabel: Intl.DateTimeFormat) {
+function cell(col: Col, row: Row, currency: string, dayLabel: Intl.DateTimeFormat, t: T) {
   const v = row[col.key];
   if (col.blankZero && v === 0) return <span className="subtle">–</span>;
   switch (col.kind) {
@@ -79,12 +80,12 @@ function cell(col: Col, row: Row, currency: string, dayLabel: Intl.DateTimeForma
       return (
         <span className="chip">
           {SOURCE_LABEL[v as Source] && <SourceIcon s={v as Source} />}
-          {SOURCE_LABEL[v as Source] ?? v}
+          {SOURCE_LABEL[v as Source] ? t(SOURCE_LABEL[v as Source]) : v}
         </span>
       );
     case "sources": {
       const list = SOURCE_ORDER.filter((s) => (v as Source[])?.includes(s));
-      return <SourceIcons list={list} />;
+      return <SourceIcons list={list} t={t} />;
     }
     case "spark":
       return <Spark values={v} />;
@@ -245,7 +246,7 @@ export function DataTable({
               <tr key={r.id ?? i}>
                 {cols.map((c) => (
                   <td key={c.key} className={numeric(c.kind) ? "r" : undefined}>
-                    {cell(c, r, currency, dayLabel)}
+                    {cell(c, r, currency, dayLabel, t)}
                   </td>
                 ))}
               </tr>
@@ -263,7 +264,7 @@ export function DataTable({
               <tr>
                 {cols.map((c) => (
                   <td key={c.key} className={numeric(c.kind) ? "r" : undefined}>
-                    {footer[c.key] === undefined ? "" : cell(c, footer, currency, dayLabel)}
+                    {footer[c.key] === undefined ? "" : cell(c, footer, currency, dayLabel, t)}
                   </td>
                 ))}
               </tr>

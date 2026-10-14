@@ -74,7 +74,7 @@ export default async function Tv() {
               <div className="tv-stat"><span>{t("Results")}</span><b>{count(r.conversions)}</b><Delta d={change(r.conversions, r.prevConversions)} /></div>
               <div className="tv-stat"><span>{t("Cost per result")}</span><b>{money(cpr(r), org.currency)}</b></div>
               <div className="tv-stat">
-                <span>{r.revenue > 0 ? "ROAS" : "CTR"}</span>
+                <span>{t(r.revenue > 0 ? "ROAS" : "CTR")}</span>
                 <b>{r.revenue > 0 ? `${safeDiv(r.revenue, r.spend).toFixed(2)}×` : `${(safeDiv(r.clicks, r.impressions) * 100).toFixed(2)}%`}</b>
               </div>
             </div>

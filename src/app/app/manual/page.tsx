@@ -13,6 +13,11 @@ import { addManual, importManualCsv, removeManual } from "../actions";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Manual data") };
+}
+
 // Fills {name} slots in a translated sentence with elements (e.g. bold column names).
 function rich(text: string, parts: Record<string, React.ReactNode>) {
   return text.split(/(\{\w+\})/).map((seg, i) => {

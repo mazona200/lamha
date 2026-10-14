@@ -8,6 +8,11 @@ import { getLang, getT } from "@/lib/i18n/server";
 import { syncNow } from "../actions";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Sync log") };
+}
 export const maxDuration = 300;
 
 const STATUS = {

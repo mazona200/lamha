@@ -24,7 +24,7 @@ export function DesignPicker({
   submitLabel: string;
   next?: string;
 }) {
-  const tr = useT();
+  const t = useT();
   const [state, formAction, pending] = useActionState(action, null);
   const [theme, setTheme] = useState<Theme>(initial.theme);
   const [color, setColor] = useState(initial.color ?? ACCENT_PRESETS[0].hex);
@@ -75,54 +75,54 @@ export function DesignPicker({
 
       <fieldset disabled={pending} className="stack" style={{ border: 0, padding: 0, margin: 0, gap: 22, minWidth: 0 }}>
         <div className="stack">
-          <h3>{tr("Template")}</h3>
+          <h3>{t("Template")}</h3>
           <ThemeTiles keys={TEMPLATES} value={theme} onPick={(k) => k && setTheme(k)} />
-          <h3 style={{ marginTop: 6 }}>{tr("Or a classic theme")}</h3>
+          <h3 style={{ marginTop: 6 }}>{t("Or a classic theme")}</h3>
           <ThemeTiles keys={CLASSICS} value={theme} onPick={(k) => k && setTheme(k)} accent={tokens} />
         </div>
 
-        {template && <p className="notice small">{tr("Templates come with their own colours, fonts and layout. Pick a classic theme to use your brand colour and style options.")}</p>}
+        {template && <p className="notice small">{t("Templates come with their own colours, fonts and layout. Pick a classic theme to use your brand colour and style options.")}</p>}
         {/* Kept mounted (just hidden) for templates so saving doesn't drop the colour or style. */}
         <div className="stack" hidden={template}>
-          <h3>{tr("Accent colour")}</h3>
-          <div className="swatches" role="group" aria-label={tr("Accent colour")}>
+          <h3>{t("Accent colour")}</h3>
+          <div className="swatches" role="group" aria-label={t("Accent colour")}>
             {ACCENT_PRESETS.map((p) => (
               <button
                 key={p.hex}
                 type="button"
                 className="swatch"
-                title={tr(p.name)}
-                aria-label={tr(p.name)}
+                title={t(p.name)}
+                aria-label={t(p.name)}
                 aria-pressed={color.toLowerCase() === p.hex}
                 onClick={() => setColor(p.hex)}
                 style={{ background: p.hex, color: p.hex }}
               />
             ))}
-            <label className="swatch" title={tr("Custom colour")} style={{ background: "conic-gradient(#f43f5e,#f59e0b,#22c55e,#06b6d4,#6366f1,#d946ef,#f43f5e)", display: "grid", placeItems: "center", overflow: "hidden" }}>
-              <span className="sr-only">{tr("Custom colour")}</span>
+            <label className="swatch" title={t("Custom colour")} style={{ background: "conic-gradient(#f43f5e,#f59e0b,#22c55e,#06b6d4,#6366f1,#d946ef,#f43f5e)", display: "grid", placeItems: "center", overflow: "hidden" }}>
+              <span className="sr-only">{t("Custom colour")}</span>
               <input type="color" value={valid ? color : "#5b4bf0"} onChange={(e) => setColor(e.target.value)} style={{ opacity: 0, width: "100%", height: "100%", cursor: "pointer" }} />
             </label>
           </div>
           <label className="field" style={{ maxWidth: 220 }}>
-            {tr("Hex code")}
+            {t("Hex code")}
             <input value={color} onChange={(e) => setColor(e.target.value.trim())} placeholder="#5b4bf0" aria-invalid={!valid} />
           </label>
         </div>
 
         <div className="stack" hidden={template}>
-          <h3>{tr("Style")}</h3>
+          <h3>{t("Style")}</h3>
           <StyleOptions value={style} onChange={setStyle} />
         </div>
 
         <div className="stack">
-          <h3>{tr("Logo")} <span className="subtle small" style={{ fontWeight: 400 }}>{tr("(optional)")}</span></h3>
+          <h3>{t("Logo")} <span className="subtle small" style={{ fontWeight: 400 }}>{t("(optional)")}</span></h3>
           <label className="field">
-            <span>{tr("PNG, JPG, WebP or SVG under 300 KB. A wide logo works best.")}</span>
+            <span>{t("PNG, JPG, WebP or SVG under 300 KB. A wide logo works best.")}</span>
             <input type="file" name="logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={(e) => onLogo(e.target.files?.[0])} />
           </label>
           {logo && (
             <button type="button" className="btn ghost sm" style={{ justifySelf: "start" }} onClick={() => { setLogo(null); setRemoveLogo(true); }}>
-              {tr("Remove logo")}
+              {t("Remove logo")}
             </button>
           )}
         </div>
@@ -130,12 +130,12 @@ export function DesignPicker({
         {state && !state.ok && <div className="notice err" role="alert">{state.message}</div>}
         {state?.ok && <div className="notice ok" role="status">{state.message}</div>}
         <div className="row">
-          <button className="btn lg" type="submit">{pending ? tr("Saving…") : submitLabel}</button>
+          <button className="btn lg" type="submit">{pending ? t("Saving…") : submitLabel}</button>
         </div>
       </fieldset>
 
       <div className="stack" style={{ position: "sticky", top: 24 }}>
-        <span className="small subtle">{tr("Live preview")}</span>
+        <span className="small subtle">{t("Live preview")}</span>
         <div
           className={`preview-frame backdrop ${template ? themeClass(theme) : `${previewDark ? "theme-dark" : "theme-light"} ${styleClasses(resolveStyle(style))}`}`}
           style={template ? undefined : { ...previewStyle, background: undefined }}

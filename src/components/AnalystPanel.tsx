@@ -4,7 +4,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, isToolUIPart } from "ai";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useT } from "@/lib/i18n/client";
+import { useLang, useT } from "@/lib/i18n/client";
 
 const TOOL_LABEL: Record<string, string> = {
   listClients: "Checking clients",
@@ -36,6 +36,7 @@ function Rich({ text }: { text: string }) {
 
 export function AnalystPanel({ isClient, clientNames }: { isClient: boolean; clientNames: Record<string, string> }) {
   const t = useT();
+  const lang = useLang();
   const path = usePathname();
   const slug = path.match(/^\/app\/clients\/([^/]+)/)?.[1];
   const clientName = slug ? clientNames[slug] : undefined;
@@ -64,16 +65,18 @@ export function AnalystPanel({ isClient, clientNames }: { isClient: boolean; cli
     setInput("");
   };
 
+  // The last suggestion is in the other language, to show the analyst speaks both.
+  const ar = lang === "ar";
   const suggestions = clientName
     ? [
         t("How is {name} doing this month?", { name: clientName }),
         t("What changed for {name} vs last month?", { name: clientName }),
         t("Which {name} campaign should get more budget?", { name: clientName }),
-        `لخّص أداء ${clientName} في آخر 30 يوم`,
+        ar ? `Summarise ${clientName}’s performance over the last 30 days` : `لخّص أداء ${clientName} في آخر 30 يوم`,
       ]
     : isClient
-      ? [t("How did we do last week?"), t("What should we improve?"), "لخّص الأداء في آخر 30 يوم"]
-      : [t("Which clients need attention this week?"), t("Whose cost per result got worse this month?"), t("Where did spend grow the most vs last month?"), "ما هي أفضل حملة أداءً في آخر 30 يوم؟"];
+      ? [t("How did we do last week?"), t("What should we improve?"), ar ? "Summarise performance over the last 30 days" : "لخّص الأداء في آخر 30 يوم"]
+      : [t("Which clients need attention this week?"), t("Whose cost per result got worse this month?"), t("Where did spend grow the most vs last month?"), ar ? "Which campaign performed best in the last 30 days?" : "ما هي أفضل حملة أداءً في آخر 30 يوم؟"];
 
   return (
     <>

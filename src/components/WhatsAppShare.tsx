@@ -21,7 +21,8 @@ export function WhatsAppShare({ en, ar, phone, ai }: { en: string; ar: string; p
     try {
       const res = await fetch("/api/analyst/summary", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...ai, lang }) });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error ?? t("AI is unavailable right now."));
+      // The API's error messages are English keys; translate them for display.
+      if (!res.ok) throw new Error(t(body.error ?? "AI is unavailable right now."));
       setAiText((prev) => ({ ...prev, [lang]: body.text }));
     } catch (e) {
       setAiError((e as Error).message);

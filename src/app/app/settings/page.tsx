@@ -8,6 +8,11 @@ import { getT } from "@/lib/i18n/server";
 import { deleteWorkspace, saveBilling, saveDesign, setWorkspaceLanguage, updateWorkspace } from "../actions";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Settings") };
+}
 // Changing currency re-converts every stored amount.
 export const maxDuration = 300;
 
@@ -15,6 +20,7 @@ export default async function Settings() {
   const s = await requireAdmin();
   const org = await getOrg(s.orgId);
   const t = await getT();
+  const [pwBefore, pwAfter = ""] = t("Your own password is under {link}.").split("{link}");
 
   return (
     <main className="page">
@@ -22,7 +28,7 @@ export default async function Settings() {
         <div className="titles">
           <span className="eyebrow-line">{t("Workspace")}</span>
           <h1>{t("Settings")}</h1>
-          <p className="muted small">{t("Your own password is under")} <Link href="/app/account">{t("Your account")}</Link>.</p>
+          <p className="muted small">{pwBefore}<Link href="/app/account">{t("Your account")}</Link>{pwAfter}</p>
         </div>
       </div>
 

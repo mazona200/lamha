@@ -7,7 +7,7 @@ import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getOrg, requireAdmin, requireSession, setLangCookie } from "@/lib/auth";
-import { isLang } from "@/lib/i18n";
+import { isLang, type T } from "@/lib/i18n";
 import { getLang, getT } from "@/lib/i18n/server";
 import { isHex, LOGO_MAX_BYTES, LOGO_TYPES, sanitizeStyle, STYLE_KEYS, THEMES, type Theme } from "@/lib/branding";
 import { CURRENCIES, TIMEZONES } from "@/lib/config";
@@ -26,6 +26,18 @@ import { reconvertOrg, runOrgSync } from "@/lib/sync";
 export type Result = { ok: boolean; message: string; email?: string; password?: string; details?: string[] };
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+
+// Messages from lib code (manual entries, CSV import, email) arrive in English,
+// some with values built in; match those to templates so each can be translated.
+function tr(t: T, msg: string): string {
+  let m = /^Row (\d+): ([\s\S]*)$/.exec(msg);
+  if (m) return t("Row {n}: {problem}", { n: m[1], problem: tr(t, m[2]) });
+  m = /^(\w+) must be a positive number\.$/.exec(msg);
+  if (m) return t("{field} must be a positive number.", { field: t(m[1]) });
+  m = /^Email provider said (\d+)\.$/.exec(msg);
+  if (m) return t("Email provider said {status}.", { status: m[1] });
+  return t(msg);
+}
 
 // Style fields arrive as style.<key>; empty means "use the default".
 function styleFrom(fd: FormData) {
@@ -325,7 +337,7 @@ export async function sendTestDigest(_: Result | null): Promise<Result> {
   const r = await sendEmail({ to: me.email, ...d });
   return r.sent
     ? { ok: true, message: t("Sent to {email}.", { email: me.email }) }
-    : { ok: false, message: t("{error} Use “Preview” to see it meanwhile.", { error: t(r.error ?? "") }) };
+    : { ok: false, message: t("{error} Use “Preview” to see it meanwhile.", { error: tr(t, r.error ?? "") }) };
 }
 
 export async function changePassword(_: Result | null, fd: FormData): Promise<Result> {
@@ -510,11 +522,11 @@ export async function addManual(_: Result | null, fd: FormData): Promise<Result>
   const t = await getT();
   const input = manualInput(fd);
   const problem = validate(input);
-  if (problem) return { ok: false, message: t(problem) };
+  if (problem) return { ok: false, message: tr(t, problem) };
   try {
     await addManualEntry(s.orgId, s.userId, input);
   } catch (e: any) {
-    return { ok: false, message: t(e.message) };
+    return { ok: false, message: tr(t, e.message) };
   }
   revalidatePath("/app/manual");
   return { ok: true, message: t("Added. It's included in every report straight away.") };
@@ -544,7 +556,7 @@ export async function importManualCsv(_: Result | null, fd: FormData): Promise<R
       : imported === 1
         ? t("Imported 1 row.")
         : t("Imported {n} rows.", { n: imported }),
-    details: errors.slice(0, 10),
+    details: errors.slice(0, 10).map((e) => tr(t, e)),
   };
 }
 

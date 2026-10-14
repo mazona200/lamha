@@ -11,6 +11,11 @@ import { assignAccount, createClient, createLogin, deleteClient, deleteLogin, re
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Team & client logins") };
+}
+
 const ROLE = { owner: { label: "Owner", cls: "accent" }, admin: { label: "Team", cls: "" }, client: { label: "Client", cls: "ok" } } as const;
 const initials = (s: string) => s.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
@@ -124,7 +129,7 @@ export default async function Team() {
               </div>
             </div>
             <div className="chips">
-              {srcs.length ? srcs.map((s) => <SourceChip key={s} s={s} />) : <span className="small subtle">{t("No ad accounts yet")}</span>}
+              {srcs.length ? srcs.map((s) => <SourceChip key={s} s={s} t={t} />) : <span className="small subtle">{t("No ad accounts yet")}</span>}
             </div>
             <div className="actions">
               <a className="btn secondary sm" href={`/app/clients/${c.slug}`}>{t("Open dashboard")}</a>
@@ -189,11 +194,11 @@ export default async function Team() {
                       <SourceIcon s={a.platform} size={16} />
                       <div>
                         <div>{a.name}</div>
-                        <div className="cell-sub">{SOURCE_LABEL[a.platform]} · {a.externalId}</div>
+                        <div className="cell-sub">{t(SOURCE_LABEL[a.platform])} · {a.externalId}</div>
                       </div>
                     </div>
                   </td>
-                  <td><SourceChip s={a.platform} /></td>
+                  <td><SourceChip s={a.platform} t={t} /></td>
                   <td>{a.currency}</td>
                   <td>
                     <form action={assignAccount} className="row" style={{ gap: 6, flexWrap: "nowrap", alignItems: "center" }}>

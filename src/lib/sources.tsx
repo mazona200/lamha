@@ -1,4 +1,5 @@
 import type { Source } from "./db/schema";
+import type { T } from "./i18n";
 import { SOURCE_ICON } from "./sourceIcons";
 
 // Fixed order + fixed colour per source, so a source keeps its colour whatever
@@ -54,18 +55,19 @@ export function SourceIcon({ s, size = 14, tile = false, title }: { s: Source; s
   );
 }
 
-export function SourceChip({ s }: { s: Source }) {
+// Pass `t` so "Manual" is translated (the platform names are brands and stay as is).
+export function SourceChip({ s, t }: { s: Source; t?: T }) {
   return (
     <span className="chip">
       <SourceIcon s={s} />
-      {SOURCE_LABEL[s]}
+      {t ? t(SOURCE_LABEL[s]) : SOURCE_LABEL[s]}
     </span>
   );
 }
 
 // Several platforms in a row (tables, client cards), named for screen readers.
-export function SourceIcons({ list }: { list: Source[] }) {
-  const names = list.map((s) => SOURCE_LABEL[s]).join(", ");
+export function SourceIcons({ list, t }: { list: Source[]; t?: T }) {
+  const names = list.map((s) => (t ? t(SOURCE_LABEL[s]) : SOURCE_LABEL[s])).join(t ? t(", ") : ", ");
   return (
     <span className="source-icons" title={names} aria-label={names} role="img">
       {list.map((s) => <SourceIcon key={s} s={s} />)}

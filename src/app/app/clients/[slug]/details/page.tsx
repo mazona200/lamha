@@ -82,7 +82,7 @@ export default async function ClientDetails({
               {accounts.map((a) => (
                 <tr key={a.id}>
                   <td>{a.name}</td>
-                  <td><SourceChip s={a.platform} /></td>
+                  <td><SourceChip s={a.platform} t={t} /></td>
                   <td>{a.currency}</td>
                   <td className="muted">{a.lastError ? <span className="badge bad">{t("Sync error")}</span> : dateTime(a.lastSyncedAt, org.timezone, lang)}</td>
                 </tr>

@@ -9,7 +9,10 @@ import { hashPassword } from "@/lib/crypto";
 import { getDb, orgs, users } from "@/lib/db";
 import { getLang, getT } from "@/lib/i18n/server";
 
-export const metadata = { title: "Create your workspace" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Create your workspace") };
+}
 
 async function signup(formData: FormData) {
   "use server";

@@ -4,7 +4,10 @@ import { rich } from "@/components/PublicChrome";
 import { BRAND } from "@/lib/config";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata = { title: "Privacy Policy" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Privacy Policy") };
+}
 
 export default async function Privacy() {
   const t = await getT();

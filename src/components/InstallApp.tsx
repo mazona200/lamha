@@ -65,32 +65,31 @@ export function InstallApp() {
   };
 
   // Step text is translated whole; **x** marks bold and {share}/{install} the icons.
-  const r = (s: string) => rich(t(s));
   const steps: Record<Platform, { title: string; items: React.ReactNode[]; note?: string }> = {
     "ios-safari": {
       title: t("Install on your iPhone"),
       items: [
-        r("Tap the **Share** button {share} at the bottom of Safari (top right on iPad)."),
-        r("Scroll down and tap **Add to Home Screen**."),
-        r("Tap **Add**. Open the app from your home screen — it runs full screen."),
+        rich(t("Tap the **Share** button {share} at the bottom of Safari (top right on iPad).")),
+        rich(t("Scroll down and tap **Add to Home Screen**.")),
+        rich(t("Tap **Add**. Open the app from your home screen — it runs full screen.")),
       ],
     },
     "ios-other": {
       title: t("Open this page in Safari to install"),
-      items: [r("Copy this page’s address."), r("Open it in **Safari**."), r("Tap **Share** {share} → **Add to Home Screen** → **Add**.")],
+      items: [rich(t("Copy this page’s address.")), rich(t("Open it in **Safari**.")), rich(t("Tap **Share** {share} → **Add to Home Screen** → **Add**."))],
       note: t("On iPhone only Safari can install web apps."),
     },
     android: {
       title: t("Install on your phone"),
-      items: [r("Tap Chrome’s **⋮** menu (top right)."), r("Tap **Install app** (or **Add to Home screen**)."), r("Tap **Install**.")],
+      items: [rich(t("Tap Chrome’s **⋮** menu (top right).")), rich(t("Tap **Install app** (or **Add to Home screen**).")), rich(t("Tap **Install**."))],
       note: t("Using Samsung Internet? Tap the menu ☰ → Add page to → Home screen."),
     },
     desktop: {
       title: t("Install on this computer"),
       items: [
-        r("In **Chrome** or **Edge**, click the install icon {install} at the right end of the address bar."),
-        r("Or open the browser menu → **Cast, save and share** → **Install page as app** (Chrome) / **Apps** → **Install this site as an app** (Edge)."),
-        r("On a Mac with **Safari**: File → **Add to Dock**."),
+        rich(t("In **Chrome** or **Edge**, click the install icon {install} at the right end of the address bar.")),
+        rich(t("Or open the browser menu → **Cast, save and share** → **Install page as app** (Chrome) / **Apps** → **Install this site as an app** (Edge).")),
+        rich(t("On a Mac with **Safari**: File → **Add to Dock**.")),
       ],
     },
   };
