@@ -269,7 +269,7 @@ export default {
   "Whose cost per result got worse this month?": "من ارتفعت تكلفة النتيجة لديه هذا الشهر؟",
   "Where did spend grow the most vs last month?": "أين زاد الإنفاق أكثر مقارنة بالشهر الماضي؟",
   "Ask the AI analyst": "اسأل محلل الذكاء الاصطناعي",
-  "Ask AI": "اسأل الذكاء الاصطناعي",
+  "Ask AI": "اسأل المساعد",
   "AI analyst": "محلل الذكاء الاصطناعي",
   "About {name}": "عن {name}",
   "About your account": "عن حسابك",

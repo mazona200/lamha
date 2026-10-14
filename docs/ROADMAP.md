@@ -1,6 +1,6 @@
 # "Do them all" plan (2026-10-13)
 Wave 1 (no approvals): [x] 6 assign alerts  [x] 8 budget planner  [x] 5 invoices  [x] 4 PDF reports (print route; email when provider)
-Wave 2: [ ] 2 Arabic UI + RTL
+Wave 2: [x] 2 Arabic UI + RTL (all pages, emails, dates; audited at 1280 + 390 px)
 Wave 3: [ ] 1 stores true ROAS (Shopify token, Woo keys, Salla/Zid OAuth)  [ ] 7 creative gallery (Meta ad-level)  [ ] 9 benchmarks (industry field, k>=5)
 Wave 4: [ ] 10 web push (VAPID)  [ ] 3 WhatsApp Cloud API  [ ] 11 LinkedIn/X/GA4/GSC connectors
 Pending from before: email provider (Resend) decision.

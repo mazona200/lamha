@@ -67,7 +67,7 @@ export function AppShell({
     <div className={`shell backdrop ${theme}`} data-nav={open ? "open" : "closed"}>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <aside className="sidebar" aria-label={t("Main navigation")}>
-        <Link href="/app" className="brand" aria-label={`${workspace} home`}>
+        <Link href="/app" className="brand" aria-label={t("{name} home", { name: workspace })}>
           {logo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img className="brand-logo on-light" src={logo} alt={workspace} />

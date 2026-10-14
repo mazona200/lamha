@@ -333,7 +333,7 @@ export async function sendTestDigest(_: Result | null): Promise<Result> {
   const [me] = await getDb().select().from(users).where(eq(users.id, s.userId));
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
-  const d = await buildDigest({ orgId: s.orgId, name: me.name, clientIds: s.role === "client" && s.clientId != null ? [s.clientId] : undefined, origin });
+  const d = await buildDigest({ orgId: s.orgId, name: me.name, clientIds: s.role === "client" && s.clientId != null ? [s.clientId] : undefined, origin, lang: await getLang() });
   const r = await sendEmail({ to: me.email, ...d });
   return r.sent
     ? { ok: true, message: t("Sent to {email}.", { email: me.email }) }

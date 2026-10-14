@@ -4,7 +4,7 @@ import Link from "next/link";
 import { requireSession } from "@/lib/auth";
 import { getDb, users } from "@/lib/db";
 import { buildDigest } from "@/lib/digest";
-import { getT } from "@/lib/i18n/server";
+import { getLang, getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -19,7 +19,7 @@ export default async function DigestPreview() {
   const [me] = await getDb().select().from(users).where(eq(users.id, s.userId));
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
-  const d = await buildDigest({ orgId: s.orgId, name: me.name, clientIds: s.role === "client" && s.clientId != null ? [s.clientId] : undefined, origin });
+  const d = await buildDigest({ orgId: s.orgId, name: me.name, clientIds: s.role === "client" && s.clientId != null ? [s.clientId] : undefined, origin, lang: await getLang() });
   return (
     <main className="page">
       <div className="page-head">
