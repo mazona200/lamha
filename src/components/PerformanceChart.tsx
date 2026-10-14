@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { metricText, selectionMetrics, selectionQuery } from "@/lib/exploration";
 import type { Source } from "@/lib/db/schema";
 import type { Widgets } from "@/lib/layout";
 import { SOURCE_COLOR, SOURCE_LABEL, SourceIcon } from "@/lib/sources";
@@ -51,6 +53,12 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(720);
   const [active, setActive] = useState<number | null>(null);
+  const [selection, setSelection] = useState<[number, number] | null>(null);
+  const anchor = useRef<number | null>(null);
+  const dragged = useRef(false);
+  const router = useRouter();
+  const pathname = usePathname();
+  const query = useSearchParams();
   const hasRevenue = cur.revenue.some((v) => v > 0);
   const [mode, setMode] = useState<Mode>(initialMode === "roas" && !hasRevenue ? "spend" : initialMode);
 
@@ -133,20 +141,50 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
     return d;
   };
 
-  const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
+  const indexAt = (e: React.PointerEvent<SVGSVGElement>, clamp = false) => {
     const box = e.currentTarget.getBoundingClientRect();
-    const i = Math.floor((e.clientX - box.left - PAD.left) / step);
+    const i = Math.floor(((e.clientX - box.left) * width / box.width - PAD.left) / step);
+    return clamp ? Math.max(0, Math.min(days.length - 1, i)) : i;
+  };
+  const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const i = indexAt(e, anchor.current != null);
     setActive(i >= 0 && i < days.length ? i : null);
+    if (anchor.current != null && e.pointerType === "mouse") {
+      dragged.current = true;
+      setSelection([anchor.current, i]);
+    }
+  };
+  const onDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.button !== 0) return;
+    const i = indexAt(e);
+    if (i < 0 || i >= days.length) return;
+    anchor.current = i;
+    dragged.current = false;
+    setActive(i);
+    if (e.pointerType === "mouse") e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (anchor.current == null) return;
+    setSelection([anchor.current, e.pointerType === "mouse" ? indexAt(e, true) : anchor.current]);
+    anchor.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
   };
   const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowRight") setActive((a) => Math.min(days.length - 1, (a ?? -1) + 1));
-    else if (e.key === "ArrowLeft") setActive((a) => Math.max(0, (a ?? days.length) - 1));
-    else if (e.key === "Escape") setActive(null);
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      const next = e.key === "ArrowRight" ? Math.min(days.length - 1, (active ?? -1) + 1) : Math.max(0, (active ?? days.length) - 1);
+      setActive(next);
+      if (e.shiftKey) setSelection((current) => [current?.[0] ?? active ?? next, next]);
+    }
+    else if (e.key === "Enter" || e.key === " ") { if (active != null) setSelection([active, active]); }
+    else if (e.key === "Escape") { setActive(null); setSelection(null); anchor.current = null; e.stopPropagation(); }
     else return;
     e.preventDefault();
   };
   const tipX = active == null ? 0 : cx(active);
   const flip = tipX > width - 220;
+  const selectedFrom = selection ? Math.min(...selection) : 0;
+  const selectedTo = selection ? Math.max(...selection) : 0;
+  const selected = selection ? selectionMetrics(cur, selectedFrom, selectedTo) : null;
 
   return (
     <div className="stack" style={{ gap: 14 }}>
@@ -172,19 +210,22 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
           )}
         </div>
       </div>
+      <p className="small muted chart-instructions">{t("Click a day or drag across dates to explore. Keyboard: arrows to move, Enter to select, Shift + arrows to select a range.")}</p>
       <div className="chart" ref={wrap}>
         <svg
           className="plot"
           width={width}
           height={H}
           viewBox={`0 0 ${width} ${H}`}
-          role="img"
-          aria-label={t("{metric} per day. Use the arrow keys to read each day.", { metric: tabs.find((x) => x.key === mode)?.label ?? "" })}
+          role="group"
+          aria-label={t("{metric} per day. Use arrows to move and Enter to select.", { metric: tabs.find((x) => x.key === mode)?.label ?? "" })}
           tabIndex={0}
           onPointerMove={onMove}
-          onPointerDown={onMove}
+          onPointerDown={onDown}
+          onPointerUp={onUp}
+          onPointerCancel={() => { anchor.current = null; if (dragged.current) setSelection(null); }}
           // A finger lifting off fires pointerleave; keep the tapped day's tooltip until the chart loses focus.
-          onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)}
+          onPointerLeave={(e) => e.pointerType === "mouse" && anchor.current == null && setActive(null)}
           onKeyDown={onKey}
           onBlur={() => setActive(null)}
         >
@@ -220,6 +261,7 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
               <line key={t} x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} />
             ))}
           </g>
+          {selection && <rect className="chart-selection-band" x={PAD.left + selectedFrom * step} y={PAD.top} width={(selectedTo - selectedFrom + 1) * step} height={innerH} />}
           <g className="axis">
             {ticks.map((t) => (
               <text key={t} x={PAD.left - 10} y={y(t) + 4} textAnchor="end">
@@ -336,6 +378,16 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
           </div>
         )}
       </div>
+      <span className="sr-only" aria-live="polite">{active != null ? `${label(days[active])}: ${series.map((s) => `${s.label} ${fmt(s.values[active])}`).join("; ")}` : ""}</span>
+      {selected && <section className="chart-selection" aria-label={t("Selected dates")}>
+        <div className="between">
+          <div><strong>{selectedFrom === selectedTo ? label(days[selectedFrom]) : `${label(days[selectedFrom])} – ${label(days[selectedTo])}`}</strong><p className="small muted">{t("Selected dates")}</p></div>
+          <button type="button" className="btn secondary sm" onClick={() => setSelection(null)}>{t("Clear selection")}</button>
+        </div>
+        <dl className="selection-metrics">{(["spend", "results", "cpr", ...(hasRevenue ? ["roas" as const] : [])] as const).map((key) => <div key={key}><dt>{t(key === "spend" ? "Spend" : key === "results" ? "Results" : key === "cpr" ? "Cost / result" : "ROAS")}</dt><dd className="num">{metricText(selected, key, currency)}</dd></div>)}</dl>
+        {notes.filter((n) => n.date >= days[selectedFrom] && n.date <= days[selectedTo]).map((n) => <p className="small" key={n.id}>✎ {label(n.date)} · {n.text}{n.client ? ` · ${n.client}` : ""}</p>)}
+        <button type="button" className="btn sm" onClick={() => router.push(`${pathname}${selectionQuery(query.toString(), days[selectedFrom], days[selectedTo])}`)}>{t("View campaigns for selection")} <span aria-hidden>{t("→")}</span></button>
+      </section>}
     </div>
   );
 }

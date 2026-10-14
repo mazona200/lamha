@@ -14,6 +14,7 @@ import { SOURCE_COLOR, SOURCE_LABEL, SOURCE_ORDER, SourceIcon } from "@/lib/sour
 import { DataTable, type Col } from "./DataTable";
 import { buildInsights } from "@/lib/insights";
 import { Funnel, Insights } from "./Insights";
+import { MetricExplorer } from "./MetricExplorer";
 import { Kpis } from "./Kpis";
 import { PerformanceChart } from "./PerformanceChart";
 import { SECTIONS, sectionPage, type ReportPage, type SectionKey, type View } from "@/lib/layout";
@@ -137,6 +138,7 @@ export async function Report({
     impressions: list.map((m) => m.impressions),
   });
   const clientName = new Map(clientList.map((c) => [c.id, c.name]));
+  const campaignRows = camps.map((c) => ({ ...c, ...derive(c), id: `${c.accountId}:${c.campaignId}`, sub: mode === "agency" ? `${clientName.get(c.clientId ?? -1) ?? t("Unassigned")} · ${c.accountName}` : c.accountName }));
   const hasRevenue = cur.revenue > 0;
   const q = (extra: Record<string, string>) => {
     const p = new URLSearchParams({ range: range.key, ...(range.key === "custom" ? { from: range.from, to: range.to } : {}), ...extra });
@@ -336,8 +338,9 @@ export async function Report({
     campaigns: () => (
       <DataTable
         key="campaigns"
+        comparison
         title={t("Campaigns")}
-        subtitle={t("Every campaign with activity in this period")}
+        subtitle={t(camps.length >= 500 ? "Showing up to {n} campaigns with the highest spend. Narrow the dashboard filters to explore more." : "Select 2–4 campaigns to compare.", { n: 500 })}
         currency={currency}
         defaultSort={{ key: "spend", dir: "desc" }}
         exportName={`campaigns-${range.from}-${range.to}`}
@@ -348,12 +351,7 @@ export async function Report({
           { key: "impressions", label: t("Impr."), kind: "count" },
           { key: "clicks", label: t("Clicks"), kind: "count" },
         ]}
-        rows={camps.map((c) => ({
-          ...c,
-          ...derive(c),
-          id: `${c.accountId}:${c.campaignId}`,
-          sub: mode === "agency" ? `${clientName.get(c.clientId ?? -1) ?? t("Unassigned")} · ${c.accountName}` : c.accountName,
-        }))}
+        rows={campaignRows}
       />
     ),
   };
@@ -362,7 +360,7 @@ export async function Report({
   const kpiAt = visible.findIndex((k) => k === "headline" || k === "metrics");
   const sideAt = show.has("chart") ? -1 : visible.findIndex((k) => k === "sources" || k === "funnel");
   return (
-    <>
+    <MetricExplorer key={`${range.from}:${range.to}:${JSON.stringify(filter)}`} cur={cur} prev={prev} sources={sources} campaigns={campaignRows} clients={clientRows.filter((c) => c.slug).map((c) => ({ ...c, id: String(c.clientId), label: c.name, href: `/app/clients/${c.slug}${q(filter.sources?.length ? { source: filter.sources.join(",") } : {})}` }))} currency={currency} from={range.from} to={range.to} campaignLimit={500}>
       {visible.map((k, i) =>
         i === kpiAt ? (
           <Kpis key="kpis" cur={cur} prev={prev} days={curDays} currency={currency} headline={view.headline} look={view.widgets.kpi} goals={singleClient != null ? goals.get(singleClient) : undefined} showHeadline={show.has("headline")} showStrip={show.has("metrics")} t={t} />
@@ -387,6 +385,6 @@ export async function Report({
           <p>{t("Use “Customize” to choose what this page shows.")}</p>
         </div>
       )}
-    </>
+    </MetricExplorer>
   );
 }

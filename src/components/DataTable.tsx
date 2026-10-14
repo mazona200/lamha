@@ -7,6 +7,7 @@ import { SOURCE_LABEL, SOURCE_ORDER, SourceIcon, SourceIcons } from "@/lib/sourc
 import { IconDownload, IconSearch } from "./icons";
 import { useDateLocale, useT } from "@/lib/i18n/client";
 import type { T } from "@/lib/i18n";
+import { ExploreDialog } from "./ExploreDialog";
 
 export type Col = {
   key: string;
@@ -56,7 +57,7 @@ function cell(col: Col, row: Row, currency: string, dayLabel: Intl.DateTimeForma
     case "pct":
       return ok(v) ? `${(v * 100).toFixed(2)}%` : "–";
     case "ratio":
-      return ok(v) && v > 0 ? `${v.toFixed(2)}×` : "–";
+      return ok(v) ? `${v.toFixed(2)}×` : "–";
     case "delta": {
       if (!ok(v)) return <span className="subtle">–</span>;
       const good = col.invert ? v < 0 : v > 0;
@@ -122,6 +123,8 @@ export function DataTable({
   pageSize = 25,
   searchable = true,
   exportName,
+  comparison = false,
+  onRowOpen,
 }: {
   title: string;
   subtitle?: string;
@@ -133,6 +136,8 @@ export function DataTable({
   pageSize?: number;
   searchable?: boolean;
   exportName?: string;
+  comparison?: boolean;
+  onRowOpen?: (row: Row) => void;
 }) {
   const t = useT();
   const locale = useDateLocale();
@@ -140,6 +145,11 @@ export function DataTable({
   const [q, setQ] = useState("");
   const [sort, setSort] = useState(defaultSort ?? { key: cols[0].key, dir: "asc" as const });
   const [page, setPage] = useState(0);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [comparing, setComparing] = useState(false);
+  const selectedRows = rows.filter((row) => selectedIds.includes(String(row.id)));
+  const rowName = (row: Row) => String(row.campaignName ?? row.label ?? row.name ?? row.id);
+  const toggleRow = (row: Row) => setSelectedIds((ids) => ids.includes(String(row.id)) ? ids.filter((id) => id !== String(row.id)) : ids.length < 4 ? [...ids, String(row.id)] : ids);
 
   const filtered = useMemo(() => {
     const textKeys = cols.filter((c) => c.kind === "text").flatMap((c) => [c.key, c.subKey].filter(Boolean) as string[]);
@@ -159,7 +169,8 @@ export function DataTable({
   }, [rows, cols, q, sort]);
 
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const shown = filtered.slice(page * pageSize, page * pageSize + pageSize);
+  const currentPage = Math.min(page, pages - 1);
+  const shown = filtered.slice(currentPage * pageSize, currentPage * pageSize + pageSize);
 
   const exportCsv = () => {
     const exportable = cols.filter((c) => c.kind !== "spark");
@@ -185,7 +196,7 @@ export function DataTable({
           {subtitle && <div className="sub">{subtitle}</div>}
         </div>
         <div className="table-tools">
-          {searchable && rows.length > 8 && (
+          {searchable && (rows.length > 8 || comparison || onRowOpen) && (
             <label style={{ position: "relative" }}>
               <span className="sr-only">{t("Search {title}", { title })}</span>
               <input
@@ -207,10 +218,19 @@ export function DataTable({
           </button>
         </div>
       </div>
+      {comparison && <div className="comparison-tray">
+        <span className="small" aria-live="polite">{selectedRows.length ? t("{n} of 4 selected", { n: selectedRows.length }) : t("Select 2–4 campaigns to compare.")}</span>
+        <div className="row">
+          {selectedRows.map((row) => <button type="button" className="chip-toggle compare-chip" key={row.id} onClick={() => toggleRow(row)} aria-label={t("Remove {name} from comparison", { name: rowName(row) })}>{rowName(row)} ×</button>)}
+          {selectedRows.length > 0 && <button type="button" className="btn secondary sm" onClick={() => setSelectedIds([])}>{t("Clear selection")}</button>}
+          <button type="button" className="btn sm" disabled={selectedRows.length < 2} onClick={() => setComparing(true)}>{t("Compare selected")}</button>
+        </div>
+      </div>}
       <div className="table-wrap">
         <table>
           <thead>
             <tr>
+              {comparison && <th scope="col"><span className="sr-only">{t("Select campaigns")}</span></th>}
               {cols.map((c) => {
                 const active = sort.key === c.key;
                 const sortable = c.kind !== "spark" && c.kind !== "sources";
@@ -243,17 +263,18 @@ export function DataTable({
           </thead>
           <tbody>
             {shown.map((r, i) => (
-              <tr key={r.id ?? i}>
-                {cols.map((c) => (
+              <tr key={r.id ?? i} className={comparison && selectedIds.includes(String(r.id)) ? "comparison-selected" : undefined}>
+                {comparison && <td><input type="checkbox" checked={selectedIds.includes(String(r.id))} disabled={selectedIds.length >= 4 && !selectedIds.includes(String(r.id))} onChange={() => toggleRow(r)} aria-label={t("Compare {name}", { name: rowName(r) })} /></td>}
+                {cols.map((c, colIndex) => (
                   <td key={c.key} className={numeric(c.kind) ? "r" : undefined}>
-                    {cell(c, r, currency, dayLabel, t)}
+                    {colIndex === 0 && onRowOpen ? <button type="button" className="explore-row-link" onClick={() => onRowOpen(r)}>{cell(c, r, currency, dayLabel, t)} <span aria-hidden>{t("→")}</span></button> : cell(c, r, currency, dayLabel, t)}
                   </td>
                 ))}
               </tr>
             ))}
             {!shown.length && (
               <tr>
-                <td colSpan={cols.length} className="subtle" style={{ textAlign: "center", padding: 28 }}>
+                <td colSpan={cols.length + (comparison ? 1 : 0)} className="subtle" style={{ textAlign: "center", padding: 28 }}>
                   {q ? t("Nothing matches your search.") : t("No data for this period.")}
                 </td>
               </tr>
@@ -262,6 +283,7 @@ export function DataTable({
           {footer && shown.length > 0 && (
             <tfoot>
               <tr>
+                {comparison && <td />}
                 {cols.map((c) => (
                   <td key={c.key} className={numeric(c.kind) ? "r" : undefined}>
                     {footer[c.key] === undefined ? "" : cell(c, footer, currency, dayLabel, t)}
@@ -275,16 +297,23 @@ export function DataTable({
       {pages > 1 && (
         <div className="pager">
           <span>
-            {t("{from}–{to} of {total}", { from: page * pageSize + 1, to: Math.min(filtered.length, (page + 1) * pageSize), total: filtered.length })}
+            {t("{from}–{to} of {total}", { from: currentPage * pageSize + 1, to: Math.min(filtered.length, (currentPage + 1) * pageSize), total: filtered.length })}
           </span>
-          <button className="btn secondary sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+          <button className="btn secondary sm" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>
             {t("Previous")}
           </button>
-          <button className="btn secondary sm" disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)}>
+          <button className="btn secondary sm" disabled={currentPage >= pages - 1} onClick={() => setPage(currentPage + 1)}>
             {t("Next")}
           </button>
         </div>
       )}
+      {comparison && <ExploreDialog open={comparing} title={t("Campaign comparison")} onClose={() => setComparing(false)}>
+        <p className="small muted explore-notice">{t("Same reporting period and currency. Results follow each client's selected conversion definition.")}</p>
+        <div className="table-wrap"><table className="comparison-table">
+          <thead><tr><th scope="col">{t("Metric")}</th>{selectedRows.map((row) => <th scope="col" key={row.id}>{rowName(row)}{row.sub && <div className="cell-sub">{row.sub}</div>}</th>)}</tr></thead>
+          <tbody>{cols.filter((col) => numeric(col.kind) || col.kind === "source").map((col) => <tr key={col.key}><th scope="row">{col.label}</th>{selectedRows.map((row) => <td key={row.id}>{cell(col, row, currency, dayLabel, t)}</td>)}</tr>)}</tbody>
+        </table></div>
+      </ExploreDialog>}
     </section>
   );
 }

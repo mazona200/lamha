@@ -1,3 +1,4 @@
+import { MetricTrigger } from "./MetricExplorer";
 import { change, count, money, pct, ratio, safeDiv } from "@/lib/format";
 import type { T } from "@/lib/i18n";
 import type { Widgets } from "@/lib/layout";
@@ -162,7 +163,8 @@ export function Kpis({
           );
           if (look === "ring") {
             return (
-              <div key={d.key} className={cls}>
+              <div key={d.key} className={`${cls} kpi-explorable`}>
+                <MetricTrigger metric={d.key} label={d.label} />
                 <Ring v={v} p={p} cls={tone(delta, d.lowerIsBetter, d.neutral)} t={t} />
                 <div className="kpi-ring-body">
                   {top}
@@ -175,7 +177,8 @@ export function Kpis({
           }
           if (look === "trend") {
             return (
-              <div key={d.key} className={cls}>
+              <div key={d.key} className={`${cls} kpi-explorable`}>
+                <MetricTrigger metric={d.key} label={d.label} />
                 {top}
                 <div className="value num">{d.fmt(v)}</div>
                 {goalLine(d.key, v)}
@@ -187,7 +190,8 @@ export function Kpis({
           if (look === "compare") {
             const most = Math.max(Math.abs(v), Math.abs(p)) || 1;
             return (
-              <div key={d.key} className={cls}>
+              <div key={d.key} className={`${cls} kpi-explorable`}>
+                <MetricTrigger metric={d.key} label={d.label} />
                 {top}
                 <div className="value num">{d.fmt(v)}</div>
                 {goalLine(d.key, v)}
@@ -203,7 +207,8 @@ export function Kpis({
             );
           }
           return (
-            <div key={d.key} className={cls}>
+            <div key={d.key} className={`${cls} kpi-explorable`}>
+                <MetricTrigger metric={d.key} label={d.label} />
               {top}
               <div className="value num">{d.fmt(v)}</div>
               {goalLine(d.key, v)}
@@ -219,7 +224,8 @@ export function Kpis({
         {rest.map((d) => {
           const v = d.value(cur);
           return (
-            <div key={d.key} className="metric">
+            <div key={d.key} className="metric metric-explorable">
+              <MetricTrigger metric={d.key} label={d.label} />
               <span className="label">{d.label}</span>
               <span className="value num">{d.fmt(v)}</span>
               <Delta d={change(v, d.value(prev))} lowerIsBetter={d.lowerIsBetter} neutral={d.neutral} t={t} />

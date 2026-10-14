@@ -5,6 +5,7 @@ import pages2 from "./pages2";
 import publicPages from "./public";
 import shell from "./shell";
 import widgets from "./widgets";
+import exploration from "./exploration";
 
 // Arabic, merged from one file per area of the app (keeps edits separate).
-export const AR: Dict = { ...publicPages, ...pages2, ...pages1, ...customize, ...widgets, ...shell };
+export const AR: Dict = { ...publicPages, ...pages2, ...pages1, ...customize, ...widgets, ...shell, ...exploration };
