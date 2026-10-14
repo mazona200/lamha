@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import type { Result } from "@/app/app/actions";
+import { useT } from "@/lib/i18n/client";
 
 // A form whose server action returns a message (and maybe a one-time password)
 // to show in place, without putting anything in the URL.
@@ -16,6 +17,7 @@ export function ActionForm({
   className?: string;
   resetOnSuccess?: boolean;
 }) {
+  const t = useT();
   const [state, formAction, pending] = useActionState(action, null);
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -32,11 +34,11 @@ export function ActionForm({
           {state.message}
           {state.password && (
             <div style={{ marginTop: 6 }}>
-              Email: <code className="copy">{state.email}</code> · Password: <code className="copy">{state.password}</code>
+              {t("Email:")} <code className="copy">{state.email}</code> · {t("Password:")} <code className="copy">{state.password}</code>
             </div>
           )}
           {state.details && state.details.length > 0 && (
-            <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+            <ul style={{ margin: "6px 0 0", paddingInlineStart: 18 }}>
               {state.details.map((d) => (
                 <li key={d}>{d}</li>
               ))}

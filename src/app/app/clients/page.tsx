@@ -5,6 +5,7 @@ import { Spark } from "@/components/Kpis";
 import { getOrg, requireAdmin } from "@/lib/auth";
 import { clients, getDb } from "@/lib/db";
 import { change, count, money, ratio, safeDiv } from "@/lib/format";
+import { getT } from "@/lib/i18n/server";
 import { byClient, parseRange, RANGE_PRESETS } from "@/lib/queries";
 import { SOURCE_LABEL, SOURCE_ORDER, SourceIcon } from "@/lib/sources";
 
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function ClientsIndex({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const session = await requireAdmin();
   const org = await getOrg(session.orgId);
+  const t = await getT();
   const range = parseRange(await searchParams, org.timezone);
   const [rows, all] = await Promise.all([
     byClient(range, { orgId: org.id }),
@@ -26,11 +28,11 @@ export default async function ClientsIndex({ searchParams }: { searchParams: Pro
     <main className="page">
       <div className="page-head">
         <div className="titles">
-          <span className="eyebrow-line">Portfolio</span>
-          <h1>Clients</h1>
-          <p className="muted small">{all.length} clients · {rows.length} active in {range.label.toLowerCase()}</p>
+          <span className="eyebrow-line">{t("Portfolio")}</span>
+          <h1>{t("Clients")}</h1>
+          <p className="muted small">{t("{n} clients · {active} active in {range}", { n: all.length, active: rows.length, range: t(range.label).toLowerCase() })}</p>
         </div>
-        <Link href="/app/team" className="btn secondary">Manage clients</Link>
+        <Link href="/app/team" className="btn secondary">{t("Manage clients")}</Link>
       </div>
       <FilterBar range={range} presets={RANGE_PRESETS} clients={[]} sources={[]} showClients={false} />
 
@@ -45,15 +47,15 @@ export default async function ClientsIndex({ searchParams }: { searchParams: Pro
               </div>
               <div className="between" style={{ alignItems: "end" }}>
                 <div>
-                  <div className="subtle small">Spend</div>
+                  <div className="subtle small">{t("Spend")}</div>
                   <div className="num" style={{ fontSize: 22, fontWeight: 650 }}>{money(r.spend, org.currency, { compact: true })}</div>
                 </div>
                 <Spark values={r.trend} />
               </div>
               <div className="between small">
-                <span><span className="subtle">Results </span><b className="num">{count(r.conversions)}</b></span>
-                <span><span className="subtle">CPR </span><b className="num">{money(safeDiv(r.spend, r.conversions), org.currency)}</b></span>
-                {r.revenue > 0 && <span><span className="subtle">ROAS </span><b className="num">{ratio(safeDiv(r.revenue, r.spend))}</b></span>}
+                <span><span className="subtle">{t("Results")} </span><b className="num">{count(r.conversions)}</b></span>
+                <span><span className="subtle">{t("CPR")} </span><b className="num">{money(safeDiv(r.spend, r.conversions), org.currency)}</b></span>
+                {r.revenue > 0 && <span><span className="subtle">{t("ROAS")} </span><b className="num">{ratio(safeDiv(r.revenue, r.spend))}</b></span>}
               </div>
               <div className="chips">
                 {SOURCE_ORDER.filter((s) => r.sources.includes(s)).map((s) => (
@@ -69,7 +71,7 @@ export default async function ClientsIndex({ searchParams }: { searchParams: Pro
           ) : (
             <Link key="none" href="/app/team" className="card platform" style={{ textDecoration: "none", borderStyle: "dashed" }}>
               {body}
-              <span className="small muted">Assign these accounts to a client →</span>
+              <span className="small muted">{t("Assign these accounts to a client →")}</span>
             </Link>
           );
         })}
@@ -79,8 +81,8 @@ export default async function ClientsIndex({ searchParams }: { searchParams: Pro
         <section className="card">
           <div className="card-head">
             <div>
-              <h2>No activity in this period</h2>
-              <div className="sub">{idle.length} client{idle.length === 1 ? "" : "s"}</div>
+              <h2>{t("No activity in this period")}</h2>
+              <div className="sub">{idle.length === 1 ? t("1 client") : t("{n} clients", { n: idle.length })}</div>
             </div>
           </div>
           <div className="card-body chips">

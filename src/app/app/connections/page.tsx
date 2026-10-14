@@ -7,6 +7,7 @@ import { dateTime } from "@/lib/format";
 import { connectors } from "@/lib/platforms";
 import { appConfigured } from "@/lib/platforms/types";
 import { SourceIcon } from "@/lib/sources";
+import { getT } from "@/lib/i18n/server";
 import { disconnect, syncNow } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,7 @@ export default async function Connections({ searchParams }: { searchParams: Prom
   const s = await requireAdmin();
   const org = await getOrg(s.orgId);
   const sp = await searchParams;
+  const t = await getT();
   const db = getDb();
   const [rows, accounts] = await Promise.all([
     db.select().from(connections).where(eq(connections.orgId, org.id)),
@@ -39,23 +41,28 @@ export default async function Connections({ searchParams }: { searchParams: Prom
     <main className="page">
       <div className="page-head">
         <div className="titles">
-          <span className="eyebrow-line">Data</span>
-          <h1>Connections</h1>
-          <p className="muted small">Sign in once per platform. Every ad account you manage is found automatically and refreshed every day.</p>
+          <span className="eyebrow-line">{t("Data")}</span>
+          <h1>{t("Connections")}</h1>
+          <p className="muted small">{t("Sign in once per platform. Every ad account you manage is found automatically and refreshed every day.")}</p>
         </div>
         {rows.length > 0 && (
           <form action={syncNow}>
-            <SubmitButton pendingText="Syncing… this can take a few minutes">Sync now</SubmitButton>
+            <SubmitButton pendingText={t("Syncing… this can take a few minutes")}>{t("Sync now")}</SubmitButton>
           </form>
         )}
       </div>
 
       {sp.connected && (
         <div className="notice ok" role="status">
-          {connectors[sp.connected as Platform]?.label ?? "Platform"} connected — found {sp.n ?? "your"} ad account{sp.n === "1" ? "" : "s"}. Click “Sync now” to pull the numbers straight away.
+          {(() => {
+            const label = t(connectors[sp.connected as Platform]?.label ?? "Platform");
+            if (sp.n === "1") return t("{platform} connected — found 1 ad account. Click “Sync now” to pull the numbers straight away.", { platform: label });
+            if (sp.n) return t("{platform} connected — found {n} ad accounts. Click “Sync now” to pull the numbers straight away.", { platform: label, n: sp.n });
+            return t("{platform} connected — found your ad accounts. Click “Sync now” to pull the numbers straight away.", { platform: label });
+          })()}
         </div>
       )}
-      {sp.err && <div className="notice err" role="status">That connection didn’t go through. The card below shows what went wrong.</div>}
+      {sp.err && <div className="notice err" role="status">{t("That connection didn’t go through. The card below shows what went wrong.")}</div>}
 
       <div className="platforms">
         {PLATFORMS.map((p) => {
@@ -63,41 +70,41 @@ export default async function Connections({ searchParams }: { searchParams: Prom
           const row = rows.find((r) => r.platform === p);
           const acc = accounts.find((a) => a.platform === p);
           const available = appConfigured(c);
-          const status = !row ? null : row.status === "connected" ? <span className="badge ok">Connected</span> : row.status === "needs_auth" ? <span className="badge warn">Reconnect needed</span> : <span className="badge bad">Error</span>;
+          const status = !row ? null : row.status === "connected" ? <span className="badge ok">{t("Connected")}</span> : row.status === "needs_auth" ? <span className="badge warn">{t("Reconnect needed")}</span> : <span className="badge bad">{t("Error")}</span>;
           return (
             <section key={p} className="card platform" id={p}>
               <div className="meta-line">
                 <SourceIcon s={p} tile size={40} />
                 <div style={{ flex: 1 }}>
-                  <h2>{c.label}</h2>
-                  <div className="small muted">{ABOUT[p].body}</div>
+                  <h2>{t(c.label)}</h2>
+                  <div className="small muted">{t(ABOUT[p].body)}</div>
                 </div>
               </div>
               <div className="between small">
-                {status ?? <span className="badge plain">Not connected</span>}
-                {row && <span className="muted">{acc?.n ?? 0} ad accounts · {acc?.last ? `updated ${dateTime(acc.last, org.timezone)}` : "waiting for first sync"}</span>}
+                {status ?? <span className="badge plain">{t("Not connected")}</span>}
+                {row && <span className="muted">{t("{n} ad accounts", { n: acc?.n ?? 0 })} · {acc?.last ? t("updated {time}", { time: dateTime(acc.last, org.timezone) }) : t("waiting for first sync")}</span>}
               </div>
               {row?.lastError && <div className="notice err small">{row.lastError}</div>}
               <div className="row">
                 {!available ? (
-                  <span className="small muted">Coming soon — this integration is awaiting platform approval.</span>
+                  <span className="small muted">{t("Coming soon — this integration is awaiting platform approval.")}</span>
                 ) : c.regions ? (
                   // Amazon: sign in on the store region the advertiser sells in.
                   <form action={`/api/connect/${p}`} method="get" className="row" style={{ alignItems: "center" }}>
-                    <select name="region" aria-label="Amazon region" defaultValue={c.regions[0].key} style={{ maxWidth: 260 }}>
-                      {c.regions.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+                    <select name="region" aria-label={t("Amazon region")} defaultValue={c.regions[0].key} style={{ maxWidth: 260 }}>
+                      {c.regions.map((r) => <option key={r.key} value={r.key}>{t(r.label)}</option>)}
                     </select>
-                    <button className={`btn ${row ? "secondary" : ""}`} type="submit">{row ? "Reconnect" : `Connect ${c.label.split(" ")[0]}`}</button>
+                    <button className={`btn ${row ? "secondary" : ""}`} type="submit">{row ? t("Reconnect") : t("Connect {platform}", { platform: c.label.split(" ")[0] })}</button>
                   </form>
                 ) : (
                   <Link className={`btn ${row ? "secondary" : ""}`} href={`/api/connect/${p}`} prefetch={false}>
-                    {row ? "Reconnect" : `Connect ${c.label.split(" ")[0]}`}
+                    {row ? t("Reconnect") : t("Connect {platform}", { platform: c.label.split(" ")[0] })}
                   </Link>
                 )}
                 {row && (
                   <form action={disconnect}>
                     <input type="hidden" name="platform" value={p} />
-                    <button className="btn ghost" type="submit">Disconnect</button>
+                    <button className="btn ghost" type="submit">{t("Disconnect")}</button>
                   </form>
                 )}
               </div>
@@ -109,18 +116,18 @@ export default async function Connections({ searchParams }: { searchParams: Prom
           <div className="meta-line">
             <SourceIcon s="manual" tile size={40} />
             <div style={{ flex: 1 }}>
-              <h2>Anything else</h2>
-              <div className="small muted">Influencers, LinkedIn, X, offline media, CRM sales — add them by hand or import a CSV.</div>
+              <h2>{t("Anything else")}</h2>
+              <div className="small muted">{t("Influencers, LinkedIn, X, offline media, CRM sales — add them by hand or import a CSV.")}</div>
             </div>
           </div>
           <div className="row">
-            <Link className="btn secondary" href="/app/manual">Add manual data</Link>
+            <Link className="btn secondary" href="/app/manual">{t("Add manual data")}</Link>
           </div>
         </section>
       </div>
 
       <p className="small subtle">
-        We only ask for read access to ad performance. We never change your campaigns or budgets. Disconnecting deletes the stored access token; past numbers stay until you delete them.
+        {t("We only ask for read access to ad performance. We never change your campaigns or budgets. Disconnecting deletes the stored access token; past numbers stay until you delete them.")}
       </p>
     </main>
   );

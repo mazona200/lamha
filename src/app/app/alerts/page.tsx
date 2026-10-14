@@ -5,17 +5,22 @@ import { getOrg, requireAdmin } from "@/lib/auth";
 import { alertStates, DONE_HIDES_MS, hiddenAsDone } from "@/lib/alerts";
 import { alertActions, getDb, users } from "@/lib/db";
 import { dateTime } from "@/lib/format";
+import { getT } from "@/lib/i18n/server";
 import { reopenAlert } from "../actions";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Alert history" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Alert history") };
+}
 
-const VERB = { assign: "assigned to", done: "marked done", reopen: "reopened" } as const;
+const VERB = { assign: "{by} assigned to {assignee}", done: "{by} marked done", reopen: "{by} reopened" } as const;
 
 // Who handled which "Needs attention" item, and the ones hidden as done.
 export default async function AlertHistory() {
   const s = await requireAdmin();
   const org = await getOrg(s.orgId);
+  const t = await getT();
   const db = getDb();
   const assignee = alias(users, "assignee");
   const by = alias(users, "by");
@@ -36,31 +41,31 @@ export default async function AlertHistory() {
     <main className="page">
       <div className="page-head">
         <div className="titles">
-          <nav className="crumbs" aria-label="Breadcrumb">
-            <Link href="/app">Overview</Link>
+          <nav className="crumbs" aria-label={t("Breadcrumb")}>
+            <Link href="/app">{t("Overview")}</Link>
             <span>/</span>
           </nav>
-          <h1>Alert history</h1>
-          <p className="muted small">Who picked up which alert. Done alerts stay hidden for {DONE_HIDES_MS / 86_400_000} days, then come back if the problem is still there.</p>
+          <h1>{t("Alert history")}</h1>
+          <p className="muted small">{t("Who picked up which alert. Done alerts stay hidden for {n} days, then come back if the problem is still there.", { n: DONE_HIDES_MS / 86_400_000 })}</p>
         </div>
       </div>
 
       {doneNow.length > 0 && (
         <section className="card">
-          <div className="card-head"><h2>Hidden as done</h2></div>
+          <div className="card-head"><h2>{t("Hidden as done")}</h2></div>
           <ul className="attn-list">
             {doneNow.map((r) => (
               <li key={r.key}>
                 <span className="attn-dot good" aria-hidden />
                 <div className="attn-text">
                   <span>{r.client && <b>{r.client}: </b>}{r.title}</span>
-                  <span className="small muted">Done by {r.by ?? "someone"} · {dateTime(r.at, org.timezone)}</span>
+                  <span className="small muted">{t("Done by {name}", { name: r.by ?? t("someone") })} · {dateTime(r.at, org.timezone)}</span>
                 </div>
                 <form action={reopenAlert}>
                   <input type="hidden" name="key" value={r.key} />
                   <input type="hidden" name="title" value={r.title} />
                   <input type="hidden" name="client" value={r.client ?? ""} />
-                  <button className="btn secondary sm" type="submit">Reopen</button>
+                  <button className="btn secondary sm" type="submit">{t("Reopen")}</button>
                 </form>
               </li>
             ))}
@@ -69,21 +74,21 @@ export default async function AlertHistory() {
       )}
 
       <section className="card">
-        <div className="card-head"><h2>Everything</h2><span className="small muted">Last {rows.length} actions</span></div>
+        <div className="card-head"><h2>{t("Everything")}</h2><span className="small muted">{t("Last {n} actions", { n: rows.length })}</span></div>
         {rows.length === 0 ? (
-          <div className="empty"><p>Nothing yet. Assign or mark alerts done from “Needs attention” on the overview.</p></div>
+          <div className="empty"><p>{t("Nothing yet. Assign or mark alerts done from “Needs attention” on the overview.")}</p></div>
         ) : (
           <div className="table-wrap">
             <table>
               <thead>
-                <tr><th scope="col">When</th><th scope="col">Alert</th><th scope="col">What happened</th></tr>
+                <tr><th scope="col">{t("When")}</th><th scope="col">{t("Alert")}</th><th scope="col">{t("What happened")}</th></tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id}>
                     <td className="muted">{dateTime(r.at, org.timezone)}</td>
                     <td><div className="truncate">{r.client && <b>{r.client}: </b>}{r.title}</div></td>
-                    <td>{r.by ?? "Someone"} {VERB[r.action]}{r.action === "assign" ? ` ${r.assignee ?? "someone"}` : ""}</td>
+                    <td>{t(VERB[r.action], { by: r.by ?? t("Someone"), assignee: r.assignee ?? t("someone") })}</td>
                   </tr>
                 ))}
               </tbody>

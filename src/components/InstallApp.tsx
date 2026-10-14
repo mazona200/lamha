@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useT } from "@/lib/i18n/client";
 
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 type Platform = "ios-safari" | "ios-other" | "android" | "desktop";
@@ -10,6 +11,7 @@ type Platform = "ios-safari" | "ios-other" | "android" | "desktop";
 // something: the browser's own install prompt when one is available, otherwise
 // step-by-step instructions for this device.
 export function InstallApp() {
+  const t = useT();
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
   const [platform, setPlatform] = useState<Platform>("desktop");
   const [installed, setInstalled] = useState(true);
@@ -62,31 +64,33 @@ export function InstallApp() {
     setHelp(true);
   };
 
+  // Step text is translated whole; **x** marks bold and {share}/{install} the icons.
+  const r = (s: string) => rich(t(s));
   const steps: Record<Platform, { title: string; items: React.ReactNode[]; note?: string }> = {
     "ios-safari": {
-      title: "Install on your iPhone",
+      title: t("Install on your iPhone"),
       items: [
-        <>Tap the <b>Share</b> button <ShareIcon /> at the bottom of Safari (top right on iPad).</>,
-        <>Scroll down and tap <b>Add to Home Screen</b>.</>,
-        <>Tap <b>Add</b>. Open the app from your home screen — it runs full screen.</>,
+        r("Tap the **Share** button {share} at the bottom of Safari (top right on iPad)."),
+        r("Scroll down and tap **Add to Home Screen**."),
+        r("Tap **Add**. Open the app from your home screen — it runs full screen."),
       ],
     },
     "ios-other": {
-      title: "Open this page in Safari to install",
-      items: [<>Copy this page’s address.</>, <>Open it in <b>Safari</b>.</>, <>Tap <b>Share</b> <ShareIcon /> → <b>Add to Home Screen</b> → <b>Add</b>.</>],
-      note: "On iPhone only Safari can install web apps.",
+      title: t("Open this page in Safari to install"),
+      items: [r("Copy this page’s address."), r("Open it in **Safari**."), r("Tap **Share** {share} → **Add to Home Screen** → **Add**.")],
+      note: t("On iPhone only Safari can install web apps."),
     },
     android: {
-      title: "Install on your phone",
-      items: [<>Tap Chrome’s <b>⋮</b> menu (top right).</>, <>Tap <b>Install app</b> (or <b>Add to Home screen</b>).</>, <>Tap <b>Install</b>.</>],
-      note: "Using Samsung Internet? Tap the menu ☰ → Add page to → Home screen.",
+      title: t("Install on your phone"),
+      items: [r("Tap Chrome’s **⋮** menu (top right)."), r("Tap **Install app** (or **Add to Home screen**)."), r("Tap **Install**.")],
+      note: t("Using Samsung Internet? Tap the menu ☰ → Add page to → Home screen."),
     },
     desktop: {
-      title: "Install on this computer",
+      title: t("Install on this computer"),
       items: [
-        <>In <b>Chrome</b> or <b>Edge</b>, click the install icon <InstallIcon /> at the right end of the address bar.</>,
-        <>Or open the browser menu → <b>Cast, save and share</b> → <b>Install page as app</b> (Chrome) / <b>Apps</b> → <b>Install this site as an app</b> (Edge).</>,
-        <>On a Mac with <b>Safari</b>: File → <b>Add to Dock</b>.</>,
+        r("In **Chrome** or **Edge**, click the install icon {install} at the right end of the address bar."),
+        r("Or open the browser menu → **Cast, save and share** → **Install page as app** (Chrome) / **Apps** → **Install this site as an app** (Edge)."),
+        r("On a Mac with **Safari**: File → **Add to Dock**."),
       ],
     },
   };
@@ -96,7 +100,7 @@ export function InstallApp() {
     <>
       <button type="button" className="install-btn" onClick={install}>
         <InstallIcon />
-        Install app
+        {t("Install app")}
       </button>
       {help &&
         mounted &&
@@ -112,7 +116,7 @@ export function InstallApp() {
               </ol>
               {s.note && <p className="small subtle">{s.note}</p>}
               <button type="button" className="btn" onClick={() => setHelp(false)} autoFocus>
-                Got it
+                {t("Got it")}
               </button>
             </div>
           </div>,
@@ -122,9 +126,21 @@ export function InstallApp() {
   );
 }
 
-function ShareIcon() {
+// Renders **bold** and the {share}/{install} icon markers in a translated step.
+function rich(s: string) {
   return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: "-3px" }} aria-label="Share">
+    <>
+      {s.split(/(\*\*[^*]+\*\*|\{share\}|\{install\})/g).map((p, i) =>
+        p === "{share}" ? <ShareIcon key={i} /> : p === "{install}" ? <InstallIcon key={i} /> : p.startsWith("**") && p.endsWith("**") && p.length > 4 ? <b key={i}>{p.slice(2, -2)}</b> : p,
+      )}
+    </>
+  );
+}
+
+function ShareIcon() {
+  const t = useT();
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: "-3px" }} aria-label={t("Share")}>
       <path d="M12 3v12M8 7l4-4 4 4" />
       <path d="M6 11v9h12v-9" />
     </svg>

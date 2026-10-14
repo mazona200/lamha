@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { adAccounts, clients, getDb, users } from "@/lib/db";
 import { SOURCE_LABEL, SOURCE_ORDER, SourceChip, SourceIcon } from "@/lib/sources";
 import { RESULT_TYPES } from "@/lib/layout";
+import { getT } from "@/lib/i18n/server";
 import { assignAccount, createClient, createLogin, deleteClient, deleteLogin, resetPassword, updateClient } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ const initials = (s: string) => s.split(/\s+/).map((w) => w[0]).slice(0, 2).join
 
 export default async function Team() {
   const session = await requireAdmin();
+  const t = await getT();
   const db = getDb();
   const [clientRows, accounts, logins] = await Promise.all([
     db.select().from(clients).where(eq(clients.orgId, session.orgId)).orderBy(asc(clients.name)),
@@ -28,23 +30,23 @@ export default async function Team() {
   const inviteForm = (
     <ActionForm action={createLogin} className="stack" resetOnSuccess>
       <label className="field">
-        Email
+        {t("Email")}
         <input name="email" type="email" required autoFocus />
       </label>
       <label className="field">
-        Name
+        {t("Name")}
         <input name="name" />
       </label>
       <div className="row">
         <label className="field" style={{ flex: "1 1 180px" }}>
-          Access
+          {t("Access")}
           <select name="role" defaultValue="client">
-            <option value="client">Client — one client only</option>
-            <option value="admin">Team member — everything</option>
+            <option value="client">{t("Client — one client only")}</option>
+            <option value="admin">{t("Team member — everything")}</option>
           </select>
         </label>
         <label className="field" style={{ flex: "1 1 160px" }}>
-          <span>Client <span className="hint">(for client access)</span></span>
+          <span>{t("Client")} <span className="hint">{t("(for client access)")}</span></span>
           <select name="clientId" defaultValue="">
             <option value="">—</option>
             {clientRows.map((c) => (
@@ -54,7 +56,7 @@ export default async function Team() {
         </label>
       </div>
       <div>
-        <button className="btn" type="submit">Create login</button>
+        <button className="btn" type="submit">{t("Create login")}</button>
       </div>
     </ActionForm>
   );
@@ -68,23 +70,23 @@ export default async function Team() {
             <div className="head">
               <span className="avatar lg" aria-hidden>{initials(u.name || u.email)}</span>
               <div>
-                <div className="name">{u.name}{u.id === session.userId && <span className="subtle small"> (you)</span>}</div>
+                <div className="name">{u.name}{u.id === session.userId && <span className="subtle small"> {t("(you)")}</span>}</div>
                 <div className="email">{u.email}</div>
               </div>
             </div>
             <div className="between">
-              <span className={`badge ${r.cls}`}>{r.label}{u.role === "client" ? ` · ${clientName.get(u.clientId ?? -1) ?? "—"}` : ""}</span>
+              <span className={`badge ${r.cls}`}>{t(r.label)}{u.role === "client" ? ` · ${clientName.get(u.clientId ?? -1) ?? "—"}` : ""}</span>
             </div>
             {u.id !== session.userId && (
               <div className="actions">
                 <ActionForm action={resetPassword}>
                   <input type="hidden" name="id" value={u.id} />
-                  <button className="btn secondary sm" type="submit">Reset password</button>
+                  <button className="btn secondary sm" type="submit">{t("Reset password")}</button>
                 </ActionForm>
                 {u.role !== "owner" && (
                   <form action={deleteLogin}>
                     <input type="hidden" name="id" value={u.id} />
-                    <button className="btn danger sm" type="submit">Remove</button>
+                    <button className="btn danger sm" type="submit">{t("Remove")}</button>
                   </form>
                 )}
               </div>
@@ -94,9 +96,9 @@ export default async function Team() {
       })}
       {logins.every((u) => u.role !== "client") && (
         <article className="card person" style={{ borderStyle: "dashed", background: "transparent", alignContent: "center", justifyItems: "start" }}>
-          <div className="name">Give a client their own login</div>
-          <p className="small muted">They’ll see a live dashboard with only their numbers — in your brand.</p>
-          <Modal trigger={<button type="button" className="btn sm"><IconPlus />Invite a client</button>} title="Invite someone" subtitle="Team members see every client. Client logins see only their own dashboard.">
+          <div className="name">{t("Give a client their own login")}</div>
+          <p className="small muted">{t("They’ll see a live dashboard with only their numbers — in your brand.")}</p>
+          <Modal trigger={<button type="button" className="btn sm"><IconPlus />{t("Invite a client")}</button>} title={t("Invite someone")} subtitle={t("Team members see every client. Client logins see only their own dashboard.")}>
             {inviteForm}
           </Modal>
         </article>
@@ -117,41 +119,41 @@ export default async function Team() {
               <div>
                 <div className="name">{c.name}</div>
                 <div className="email">
-                  {mine.length} ad account{mine.length === 1 ? "" : "s"} · {viewers} login{viewers === 1 ? "" : "s"}
+                  {mine.length === 1 ? t("1 ad account") : t("{n} ad accounts", { n: mine.length })} · {viewers === 1 ? t("1 login") : t("{n} logins", { n: viewers })}
                 </div>
               </div>
             </div>
             <div className="chips">
-              {srcs.length ? srcs.map((s) => <SourceChip key={s} s={s} />) : <span className="small subtle">No ad accounts yet</span>}
+              {srcs.length ? srcs.map((s) => <SourceChip key={s} s={s} />) : <span className="small subtle">{t("No ad accounts yet")}</span>}
             </div>
             <div className="actions">
-              <a className="btn secondary sm" href={`/app/clients/${c.slug}`}>Open dashboard</a>
-              <Modal trigger={<button type="button" className="btn ghost sm">Edit</button>} title={`Edit ${c.name}`} subtitle="Match keywords help new ad accounts find this client automatically.">
+              <a className="btn secondary sm" href={`/app/clients/${c.slug}`}>{t("Open dashboard")}</a>
+              <Modal trigger={<button type="button" className="btn ghost sm">{t("Edit")}</button>} title={t("Edit {name}", { name: c.name })} subtitle={t("Match keywords help new ad accounts find this client automatically.")}>
                 <div className="stack">
                   <form action={updateClient} className="stack">
                     <input type="hidden" name="id" value={c.id} />
                     <label className="field">
-                      Name
+                      {t("Name")}
                       <input name="name" defaultValue={c.name} required />
                     </label>
                     <label className="field">
-                      <span>Other names in their ad accounts <span className="hint">(comma-separated)</span></span>
+                      <span>{t("Other names in their ad accounts")} <span className="hint">{t("(comma-separated)")}</span></span>
                       <input name="keywords" defaultValue={c.matchKeywords} />
                     </label>
                     <label className="field">
-                      <span>A “result” for this client is <span className="hint">(drives cost per result)</span></span>
+                      <span>{t("A “result” for this client is")} <span className="hint">{t("(drives cost per result)")}</span></span>
                       <select name="resultType" defaultValue={c.resultType}>
-                        {RESULT_TYPES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+                        {RESULT_TYPES.map((r) => <option key={r.key} value={r.key}>{t(r.label)}</option>)}
                       </select>
                     </label>
                     <div>
-                      <button className="btn" type="submit">Save</button>
+                      <button className="btn" type="submit">{t("Save")}</button>
                     </div>
                   </form>
                   <form action={deleteClient} style={{ borderTop: "1px solid var(--border)", paddingTop: 14 }}>
                     <input type="hidden" name="id" value={c.id} />
-                    <button className="btn danger sm" type="submit">Delete client</button>
-                    <p className="small subtle" style={{ marginTop: 6 }}>Its ad accounts become unassigned (numbers are kept); its client logins are removed.</p>
+                    <button className="btn danger sm" type="submit">{t("Delete client")}</button>
+                    <p className="small subtle" style={{ marginTop: 6 }}>{t("Its ad accounts become unassigned (numbers are kept); its client logins are removed.")}</p>
                   </form>
                 </div>
               </Modal>
@@ -159,24 +161,24 @@ export default async function Team() {
           </article>
         );
       })}
-      {!clientRows.length && <div className="card empty"><p>No clients yet. They’re created automatically when synced accounts start spending, or add one now.</p></div>}
+      {!clientRows.length && <div className="card empty"><p>{t("No clients yet. They’re created automatically when synced accounts start spending, or add one now.")}</p></div>}
     </div>
   );
 
   const accountTable = (
     <section className="card">
       {accounts.length === 0 ? (
-        <div className="empty"><p>Ad accounts appear here after you connect a platform.</p></div>
+        <div className="empty"><p>{t("Ad accounts appear here after you connect a platform.")}</p></div>
       ) : (
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th scope="col">Account</th>
-                <th scope="col">Source</th>
-                <th scope="col">Currency</th>
-                <th scope="col">Client</th>
-                <th scope="col">Status</th>
+                <th scope="col">{t("Account")}</th>
+                <th scope="col">{t("Source")}</th>
+                <th scope="col">{t("Currency")}</th>
+                <th scope="col">{t("Client")}</th>
+                <th scope="col">{t("Status")}</th>
               </tr>
             </thead>
             <tbody>
@@ -196,17 +198,17 @@ export default async function Team() {
                   <td>
                     <form action={assignAccount} className="row" style={{ gap: 6, flexWrap: "nowrap", alignItems: "center" }}>
                       <input type="hidden" name="accountId" value={a.id} />
-                      <select name="clientId" defaultValue={a.clientId ?? ""} aria-label={`Client for ${a.name}`}>
-                        <option value="">— Needs a client —</option>
+                      <select name="clientId" defaultValue={a.clientId ?? ""} aria-label={t("Client for {account}", { account: a.name })}>
+                        <option value="">{t("— Needs a client —")}</option>
                         {clientRows.map((c) => (
                           <option key={c.id} value={c.id}>{c.name}</option>
                         ))}
                       </select>
-                      <button className="btn secondary sm" type="submit">Save</button>
+                      <button className="btn secondary sm" type="submit">{t("Save")}</button>
                     </form>
                   </td>
                   <td>
-                    {a.clientId == null ? <span className="badge warn">Unassigned</span> : a.lastError ? <span className="badge bad" title={a.lastError}>Error</span> : a.lastSyncedAt ? <span className="badge ok">Live</span> : <span className="badge">Waiting</span>}
+                    {a.clientId == null ? <span className="badge warn">{t("Unassigned")}</span> : a.lastError ? <span className="badge bad" title={a.lastError}>{t("Error")}</span> : a.lastSyncedAt ? <span className="badge ok">{t("Live")}</span> : <span className="badge">{t("Waiting")}</span>}
                   </td>
                 </tr>
               ))}
@@ -221,30 +223,30 @@ export default async function Team() {
     <main className="page">
       <div className="page-head">
         <div className="titles">
-          <span className="eyebrow-line">Workspace</span>
-          <h1>Team &amp; clients</h1>
+          <span className="eyebrow-line">{t("Workspace")}</span>
+          <h1>{t("Team & clients")}</h1>
           <p className="muted small">
-            {team} team member{team === 1 ? "" : "s"} · {logins.length - team} client login{logins.length - team === 1 ? "" : "s"} · {clientRows.length} clients · {accounts.length} ad accounts
-            {unassigned ? <> · <span style={{ color: "var(--warn)" }}>{unassigned} need a client</span></> : null}
+            {team === 1 ? t("1 team member") : t("{n} team members", { n: team })} · {logins.length - team === 1 ? t("1 client login") : t("{n} client logins", { n: logins.length - team })} · {t("{n} clients", { n: clientRows.length })} · {t("{n} ad accounts", { n: accounts.length })}
+            {unassigned ? <> · <span style={{ color: "var(--warn)" }}>{t("{n} need a client", { n: unassigned })}</span></> : null}
           </p>
         </div>
         <div className="row">
-          <Modal trigger={<button type="button" className="btn secondary"><IconPlus />Add client</button>} title="Add a client" subtitle="New ad accounts whose names match are assigned to it automatically.">
+          <Modal trigger={<button type="button" className="btn secondary"><IconPlus />{t("Add client")}</button>} title={t("Add a client")} subtitle={t("New ad accounts whose names match are assigned to it automatically.")}>
             <form action={createClient} className="stack">
               <label className="field">
-                Client name
+                {t("Client name")}
                 <input name="name" required autoFocus />
               </label>
               <label className="field">
-                <span>Other names in their ad accounts <span className="hint">(optional, comma-separated)</span></span>
-                <input name="keywords" placeholder="e.g. brand ksa, brandstore" />
+                <span>{t("Other names in their ad accounts")} <span className="hint">{t("(optional, comma-separated)")}</span></span>
+                <input name="keywords" placeholder={t("e.g. brand ksa, brandstore")} />
               </label>
               <div>
-                <button className="btn" type="submit">Add client</button>
+                <button className="btn" type="submit">{t("Add client")}</button>
               </div>
             </form>
           </Modal>
-          <Modal trigger={<button type="button" className="btn"><IconPlus />Invite someone</button>} title="Invite someone" subtitle="Team members see every client. Client logins see only their own dashboard.">
+          <Modal trigger={<button type="button" className="btn"><IconPlus />{t("Invite someone")}</button>} title={t("Invite someone")} subtitle={t("Team members see every client. Client logins see only their own dashboard.")}>
             {inviteForm}
           </Modal>
         </div>
@@ -252,9 +254,9 @@ export default async function Team() {
 
       <Tabs
         tabs={[
-          { id: "people", label: "People", count: logins.length, content: people },
-          { id: "clients", label: "Clients", count: clientRows.length, content: clientCards },
-          { id: "accounts", label: "Ad accounts", count: accounts.length, content: accountTable },
+          { id: "people", label: t("People"), count: logins.length, content: people },
+          { id: "clients", label: t("Clients"), count: clientRows.length, content: clientCards },
+          { id: "accounts", label: t("Ad accounts"), count: accounts.length, content: accountTable },
         ]}
       />
     </main>

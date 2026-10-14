@@ -20,6 +20,8 @@ import { SECTIONS, sectionPage, type ReportPage, type SectionKey, type View } fr
 import { eventsBetween } from "@/lib/events";
 import { notesBetween, pacing } from "@/lib/pacing";
 import { PacingCard } from "./PacingCard";
+import { dateLocale } from "@/lib/i18n";
+import { getLang, getT } from "@/lib/i18n/server";
 
 const derive = (m: Metrics) => ({
   cpr: safeDiv(m.spend, m.conversions),
@@ -63,6 +65,8 @@ export async function Report({
   // Last sync, for the "Today so far" tile.
   syncedAt?: Date | null;
 }) {
+  const t = await getT();
+  const lang = await getLang();
   const [cur, prev, curDaily, prevDaily, srcDaily, sources, camps, clientRows, clientList, prevSources, prevCamps] = await Promise.all([
     totals(range.from, range.to, filter),
     totals(range.prevFrom, range.prevTo, filter),
@@ -89,20 +93,21 @@ export async function Report({
   ]);
   const [attention, team]: [Attention[], { id: number; name: string }[] | undefined] = wants("attention")
     ? await Promise.all([
-        needsAttention({ orgId: filter.orgId, timeZone, currency, clientIds: filter.clientIds, pace: paceRows, isClient }),
+        needsAttention({ orgId: filter.orgId, timeZone, currency, clientIds: filter.clientIds, pace: paceRows, isClient }, t),
         isClient ? Promise.resolve(undefined) : teamOf(filter.orgId),
       ])
     : [[], undefined];
   // The planner needs one client's history, and stays with the team.
-  const plan = wants("planner") && singleClient != null && !isClient ? await plannerModel(filter, timeZone) : null;
+  const plan = wants("planner") && singleClient != null && !isClient ? await plannerModel(filter, timeZone, t) : null;
   const goals = new Map(clientList.map((c) => [c.id, { targetCpr: c.targetCpr, targetRoas: c.targetRoas }]));
-  const events = eventsBetween(range.from, range.to);
+  // Calendar labels are English keys in lib/events (the analyst reads them too).
+  const events = eventsBetween(range.from, range.to).map((e) => ({ ...e, label: t(e.label) }));
 
   if (!cur.spend && !cur.impressions && !cur.conversions) {
     return (
       <div className="card empty">
-        <h2>No data for {range.label.toLowerCase()}</h2>
-        <p>Try a wider date range or clear the filters. New connections fill in after the first sync.</p>
+        <h2>{t("No data for {range}", { range: t(range.label).toLowerCase() })}</h2>
+        <p>{t("Try a wider date range or clear the filters. New connections fill in after the first sync.")}</p>
       </div>
     );
   }
@@ -139,12 +144,12 @@ export async function Report({
   };
 
   const metricCols: Col[] = [
-    { key: "spend", label: "Spend", kind: "money" },
-    { key: "conversions", label: "Results", kind: "count" },
-    { key: "cpr", label: "Cost / result", kind: "money" },
-    { key: "ctr", label: "CTR", kind: "pct" },
-    { key: "cpc", label: "CPC", kind: "money" },
-    ...(hasRevenue ? ([{ key: "revenue", label: "Revenue", kind: "money", blankZero: true }, { key: "roas", label: "ROAS", kind: "ratio" }] as Col[]) : []),
+    { key: "spend", label: t("Spend"), kind: "money" },
+    { key: "conversions", label: t("Results"), kind: "count" },
+    { key: "cpr", label: t("Cost / result"), kind: "money" },
+    { key: "ctr", label: t("CTR"), kind: "pct" },
+    { key: "cpc", label: t("CPC"), kind: "money" },
+    ...(hasRevenue ? ([{ key: "revenue", label: t("Revenue"), kind: "money", blankZero: true }, { key: "roas", label: t("ROAS"), kind: "ratio" }] as Col[]) : []),
   ];
 
   const insightsBase = buildInsights({
@@ -156,23 +161,23 @@ export async function Report({
     prevCamps,
     clients: mode === "agency" ? clientRows : undefined,
     currency,
-  });
+  }, t);
   // Budget alerts lead the highlights: they need action this month.
   const paceAlerts = paceRows
     .filter((p) => p.status !== "on-track")
     .slice(0, 2)
     .map((p) => ({
       tone: "bad" as const,
-      label: "Budget",
+      label: t("Budget"),
       title:
         p.status === "over"
-          ? `${p.name}: on track to overspend by ${money(p.forecast - p.budget, currency, { compact: true })}`
-          : `${p.name}: on track to underspend by ${money(p.budget - p.forecast, currency, { compact: true })}`,
-      body: `${money(p.spent, currency, { compact: true })} of ${money(p.budget, currency, { compact: true })} spent, ${p.daysLeft} days left this month.`,
+          ? t("{name}: on track to overspend by {amount}", { name: p.name, amount: money(p.forecast - p.budget, currency, { compact: true }) })
+          : t("{name}: on track to underspend by {amount}", { name: p.name, amount: money(p.budget - p.forecast, currency, { compact: true }) }),
+      body: t("{spent} of {budget} spent, {n} days left this month.", { spent: money(p.spent, currency, { compact: true }), budget: money(p.budget, currency, { compact: true }), n: p.daysLeft }),
     }));
   const season = events.find((e) => e.kind === "season");
   const seasonNote = season
-    ? [{ tone: "info" as const, label: "Calendar", title: `This period includes ${season.label}`, body: `${season.from} → ${season.to}. Compare with care — demand and costs shift around it.` }]
+    ? [{ tone: "info" as const, label: t("Calendar"), title: t("This period includes {event}", { event: season.label }), body: t("{from} → {to}. Compare with care — demand and costs shift around it.", { from: season.from, to: season.to }) }]
     : [];
   // The overview shows only the three most important highlights; budget alerts
   // move to "Needs attention" when that is shown.
@@ -188,18 +193,18 @@ export async function Report({
     <section className="card" key="sources">
       <div className="card-head">
         <div>
-          <h2>By source</h2>
-          <div className="sub">Share of spend and efficiency</div>
+          <h2>{t("By source")}</h2>
+          <div className="sub">{t("Share of spend and efficiency")}</div>
         </div>
       </div>
       <div className="table-wrap">
         <table>
           <thead>
             <tr>
-              <th scope="col">Source</th>
-              <th scope="col" className="r">Spend</th>
-              <th scope="col" className="r">Share</th>
-              <th scope="col" className="r">CPR</th>
+              <th scope="col">{t("Source")}</th>
+              <th scope="col" className="r">{t("Spend")}</th>
+              <th scope="col" className="r">{t("Share")}</th>
+              <th scope="col" className="r">{t("CPR")}</th>
             </tr>
           </thead>
           <tbody>
@@ -228,7 +233,7 @@ export async function Report({
       </div>
     </section>
   );
-  const funnelCard = <Funnel key="funnel" impressions={cur.impressions} clicks={cur.clicks} results={cur.conversions} />;
+  const funnelCard = <Funnel key="funnel" impressions={cur.impressions} clicks={cur.clicks} results={cur.conversions} t={t} />;
   const side = [show.has("sources") && sourcesCard, show.has("funnel") && funnelCard].filter(Boolean);
 
   // Each section renders at its place in the saved order. "By source" and
@@ -236,8 +241,8 @@ export async function Report({
   const render: Record<SectionKey, () => React.ReactNode> = {
     headline: () => null, // rendered together with "metrics" by <Kpis>
     metrics: () => null,
-    insights: () => <Insights key="insights" items={insights} look={view.widgets.insights} />,
-    pacing: () => (paceRows.length ? <PacingCard key="pacing" rows={paceRows} currency={currency} single={mode === "client"} look={view.widgets.pacing} /> : null),
+    insights: () => <Insights key="insights" items={insights} look={view.widgets.insights} t={t} />,
+    pacing: () => (paceRows.length ? <PacingCard key="pacing" rows={paceRows} currency={currency} single={mode === "client"} look={view.widgets.pacing} t={t} /> : null),
     chart: () => (
       <div key="chart" className={side.length ? "grid-main" : undefined}>
         <section className="card card-pad">
@@ -259,27 +264,27 @@ export async function Report({
       return (
         <DataTable
           key="daily"
-          title="Daily breakdown"
-          subtitle={`${active.length} of ${range.days} days with activity · tap a day to see just that day`}
+          title={t("Daily breakdown")}
+          subtitle={t("{n} of {days} days with activity · tap a day to see just that day", { n: active.length, days: range.days })}
           currency={currency}
           defaultSort={{ key: "date", dir: "desc" }}
           exportName={`daily-${range.from}-${range.to}`}
           searchable={false}
           cols={[
-            { key: "date", label: "Day", kind: "date", hrefKey: "href", subKey: "sub" },
+            { key: "date", label: t("Day"), kind: "date", hrefKey: "href", subKey: "sub" },
             ...metricCols,
-            { key: "cpm", label: "CPM", kind: "money" },
-            { key: "impressions", label: "Impr.", kind: "count" },
-            { key: "clicks", label: "Clicks", kind: "count" },
+            { key: "cpm", label: t("CPM"), kind: "money" },
+            { key: "impressions", label: t("Impr."), kind: "count" },
+            { key: "clicks", label: t("Clicks"), kind: "count" },
           ]}
           rows={active.map((d) => ({
             ...d,
             ...derive(d),
             id: d.date,
             href: dayHref(d.date),
-            sub: d.date === today ? "Today · still running" : undefined,
+            sub: d.date === today ? t("Today · still running") : undefined,
           }))}
-          footer={{ date: "Total", ...cur, ...derive(cur) }}
+          footer={{ date: t("Total"), ...cur, ...derive(cur) }}
         />
       );
     },
@@ -290,29 +295,29 @@ export async function Report({
         <BudgetPlanner key="planner" spend30={plan.spend30} results30={plan.results30} b={plan.b} r2={plan.r2} currency={currency} />
       ) : (
         <section key="planner" className="card card-pad">
-          <h2>Budget planner</h2>
-          <p className="small muted" style={{ marginTop: 6 }}>Not enough history to plan yet: {plan.reason}</p>
+          <h2>{t("Budget planner")}</h2>
+          <p className="small muted" style={{ marginTop: 6 }}>{t("Not enough history to plan yet: {reason}", { reason: plan.reason ?? "" })}</p>
         </section>
       ),
-    attention: () => <AttentionList key="attention" items={attention} team={team} />,
-    today: () => <TodayTile key="today" today={todayTotals} yesterday={yesterdayTotals} currency={currency} timeZone={timeZone} syncedAt={syncedAt} />,
+    attention: () => <AttentionList key="attention" items={attention} team={team} t={t} />,
+    today: () => <TodayTile key="today" today={todayTotals} yesterday={yesterdayTotals} currency={currency} timeZone={timeZone} syncedAt={syncedAt} t={t} locale={dateLocale(lang)} />,
     clients: () => page === "overview" && view.widgets.clients === "cards" ? (
-      <ClientCards key="clients" rows={clientRows} pace={paceRows} goals={goals} currency={currency} query={q({})} />
+      <ClientCards key="clients" rows={clientRows} pace={paceRows} goals={goals} currency={currency} query={q({})} t={t} />
     ) : (
       <DataTable
         key="clients"
-        title="Clients"
-        subtitle={`${clientRows.length} with activity in this period`}
+        title={t("Clients")}
+        subtitle={t("{n} with activity in this period", { n: clientRows.length })}
         currency={currency}
         defaultSort={{ key: "spend", dir: "desc" }}
         exportName={`clients-${range.from}-${range.to}`}
         cols={[
-          { key: "name", label: "Client", kind: "text", hrefKey: "href" },
-          { key: "sources", label: "Sources", kind: "sources" },
-          ...(page === "details" ? ([{ key: "trend", label: "Daily spend", kind: "spark" }] as Col[]) : []),
-          { key: "spend", label: "Spend", kind: "money" },
-          { key: "share", label: "Share", kind: "share" },
-          { key: "spendChange", label: "vs prev.", kind: "delta" },
+          { key: "name", label: t("Client"), kind: "text", hrefKey: "href" },
+          { key: "sources", label: t("Sources"), kind: "sources" },
+          ...(page === "details" ? ([{ key: "trend", label: t("Daily spend"), kind: "spark" }] as Col[]) : []),
+          { key: "spend", label: t("Spend"), kind: "money" },
+          { key: "share", label: t("Share"), kind: "share" },
+          { key: "spendChange", label: t("vs prev."), kind: "delta" },
           ...(page === "overview" ? metricCols.filter((c) => ["conversions", "cpr", "roas"].includes(c.key)) : metricCols.slice(1)),
         ]}
         rows={clientRows.map((c) => ({
@@ -323,29 +328,29 @@ export async function Report({
           share: safeDiv(c.spend, cur.spend),
           spendChange: change(c.spend, c.prevSpend),
         }))}
-        footer={{ name: "Total", ...cur, ...derive(cur), share: 1, spendChange: change(cur.spend, prev.spend) }}
+        footer={{ name: t("Total"), ...cur, ...derive(cur), share: 1, spendChange: change(cur.spend, prev.spend) }}
       />
     ),
     campaigns: () => (
       <DataTable
         key="campaigns"
-        title="Campaigns"
-        subtitle="Every campaign with activity in this period"
+        title={t("Campaigns")}
+        subtitle={t("Every campaign with activity in this period")}
         currency={currency}
         defaultSort={{ key: "spend", dir: "desc" }}
         exportName={`campaigns-${range.from}-${range.to}`}
         cols={[
-          { key: "campaignName", label: "Campaign", kind: "text", subKey: "sub" },
-          { key: "source", label: "Source", kind: "source" },
+          { key: "campaignName", label: t("Campaign"), kind: "text", subKey: "sub" },
+          { key: "source", label: t("Source"), kind: "source" },
           ...metricCols,
-          { key: "impressions", label: "Impr.", kind: "count" },
-          { key: "clicks", label: "Clicks", kind: "count" },
+          { key: "impressions", label: t("Impr."), kind: "count" },
+          { key: "clicks", label: t("Clicks"), kind: "count" },
         ]}
         rows={camps.map((c) => ({
           ...c,
           ...derive(c),
           id: `${c.accountId}:${c.campaignId}`,
-          sub: mode === "agency" ? `${clientName.get(c.clientId ?? -1) ?? "Unassigned"} · ${c.accountName}` : c.accountName,
+          sub: mode === "agency" ? `${clientName.get(c.clientId ?? -1) ?? t("Unassigned")} · ${c.accountName}` : c.accountName,
         }))}
       />
     ),
@@ -358,7 +363,7 @@ export async function Report({
     <>
       {visible.map((k, i) =>
         i === kpiAt ? (
-          <Kpis key="kpis" cur={cur} prev={prev} days={curDays} currency={currency} headline={view.headline} look={view.widgets.kpi} goals={singleClient != null ? goals.get(singleClient) : undefined} showHeadline={show.has("headline")} showStrip={show.has("metrics")} />
+          <Kpis key="kpis" cur={cur} prev={prev} days={curDays} currency={currency} headline={view.headline} look={view.widgets.kpi} goals={singleClient != null ? goals.get(singleClient) : undefined} showHeadline={show.has("headline")} showStrip={show.has("metrics")} t={t} />
         ) : i === sideAt ? (
           <div key="side" className="grid-2" style={{ alignItems: "start" }}>{side}</div>
         ) : (
@@ -368,16 +373,16 @@ export async function Report({
       {page === "overview" && detailsHref && elsewhere.length > 0 && (
         <Link href={detailsHref} className="card details-link">
           <span>
-            <b>More details</b>
-            <span className="small muted">{elsewhere.map((k) => SECTIONS.find((x) => x.key === k)!.label.toLowerCase()).join(" · ")}</span>
+            <b>{t("More details")}</b>
+            <span className="small muted">{elsewhere.map((k) => t(SECTIONS.find((x) => x.key === k)!.label).toLowerCase()).join(" · ")}</span>
           </span>
           <span aria-hidden className="details-arrow">→</span>
         </Link>
       )}
       {visible.length === 0 && (
         <div className="card empty">
-          <h2>Every section here is hidden</h2>
-          <p>Use “Customize” to choose what this page shows.</p>
+          <h2>{t("Every section here is hidden")}</h2>
+          <p>{t("Use “Customize” to choose what this page shows.")}</p>
         </div>
       )}
     </>

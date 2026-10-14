@@ -12,6 +12,7 @@ import { Report } from "@/components/Report";
 import { canSeeClient, getOrg, requireSession } from "@/lib/auth";
 import { refreshIfStale } from "@/lib/autoRefresh";
 import { adAccounts, clients, getDb, users } from "@/lib/db";
+import { getT } from "@/lib/i18n/server";
 import { resolveView, RESULT_TYPES } from "@/lib/layout";
 import { campaigns, keepQuery, parseFilter, parseRange, RANGE_PRESETS, totals } from "@/lib/queries";
 import { SOURCE_ORDER } from "@/lib/sources";
@@ -27,6 +28,7 @@ export default async function ClientPage({
 }) {
   const session = await requireSession();
   const org = await getOrg(session.orgId);
+  const t = await getT();
   const { slug } = await params;
   const db = getDb();
   const [client] = await db.select().from(clients).where(and(eq(clients.orgId, org.id), eq(clients.slug, slug)));
@@ -64,21 +66,24 @@ export default async function ClientPage({
       <div className="page-head">
         <div className="titles">
           {session.role !== "client" && (
-            <nav className="crumbs" aria-label="Breadcrumb">
-              <Link href="/app/clients">Clients</Link>
+            <nav className="crumbs" aria-label={t("Breadcrumb")}>
+              <Link href="/app/clients">{t("Clients")}</Link>
               <span>/</span>
             </nav>
           )}
-          {session.role === "client" && <span className="eyebrow-line">Your dashboard</span>}
+          {session.role === "client" && <span className="eyebrow-line">{t("Your dashboard")}</span>}
           <h1>{client.name}</h1>
           <p className="muted small">
-            {accounts.length} ad account{accounts.length === 1 ? "" : "s"} · {org.currency} · results count{" "}
-            {RESULT_TYPES.find((r) => r.key === client.resultType)?.label.toLowerCase()}
+            {t(accounts.length === 1 ? "{n} ad account · {currency} · results count {type}" : "{n} ad accounts · {currency} · results count {type}", {
+              n: accounts.length,
+              currency: org.currency,
+              type: t(RESULT_TYPES.find((r) => r.key === client.resultType)?.label ?? "").toLowerCase(),
+            })}
           </p>
         </div>
         {session.role !== "client" && (
           <div className="row">
-            <Link href={`/app/clients/${client.slug}/report`} className="btn secondary">PDF report</Link>
+            <Link href={`/app/clients/${client.slug}/report`} className="btn secondary">{t("PDF report")}</Link>
             <ShareButton en={summary.en} ar={summary.ar} phone={client.whatsapp} ai={{ clientSlug: client.slug, from: range.from, to: range.to }} />
             <NotesButton notes={chartNotes} clients={[]} fixedClient={{ id: client.id, name: client.name }} today={todayISO(org.timezone)} />
             <PlanButton client={client} currency={org.currency} />
@@ -87,7 +92,7 @@ export default async function ClientPage({
         )}
         {session.role === "client" && (
           <div className="row">
-            <Link href={`/app/clients/${client.slug}/report`} className="btn secondary">PDF report</Link>
+            <Link href={`/app/clients/${client.slug}/report`} className="btn secondary">{t("PDF report")}</Link>
             <CustomizeButton session={session} view={view} workspaceLayout={org.layout} design={design} />
           </div>
         )}

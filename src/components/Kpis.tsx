@@ -1,4 +1,5 @@
 import { change, count, money, pct, ratio, safeDiv } from "@/lib/format";
+import type { T } from "@/lib/i18n";
 import type { Widgets } from "@/lib/layout";
 import type { Metrics } from "@/lib/queries";
 
@@ -48,14 +49,14 @@ function tone(d: number | null, lowerIsBetter?: boolean, neutral?: boolean) {
 }
 
 // "Ring" KPI style: this period as a share of the previous one.
-function Ring({ v, p, cls }: { v: number; p: number; cls: string }) {
+function Ring({ v, p, cls, t }: { v: number; p: number; cls: string; t: T }) {
   const share = p > 0 ? v / p : null;
   const r = 26;
   const c = 2 * Math.PI * r;
   const fill = share == null ? 0 : Math.min(1, share);
   const color = cls === "good" ? "var(--good)" : cls === "bad" ? "var(--bad)" : "var(--accent)";
   return (
-    <svg className="kpi-ring-svg" viewBox="0 0 64 64" role="img" aria-label={share == null ? "No previous period" : `${Math.round(share * 100)}% of the previous period`}>
+    <svg className="kpi-ring-svg" viewBox="0 0 64 64" role="img" aria-label={share == null ? t("No previous period") : t("{pct}% of the previous period", { pct: Math.round(share * 100) })}>
       <circle cx="32" cy="32" r={r} fill="none" stroke="var(--surface-3)" strokeWidth="7" />
       <circle cx="32" cy="32" r={r} fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" strokeDasharray={`${c * fill} ${c}`} transform="rotate(-90 32 32)" />
       <text x="32" y="36" textAnchor="middle" className="kpi-ring-text">{share == null ? "–" : `${Math.round(share * 100)}%`}</text>
@@ -63,12 +64,12 @@ function Ring({ v, p, cls }: { v: number; p: number; cls: string }) {
   );
 }
 
-function Delta({ d, lowerIsBetter, neutral }: { d: number | null; lowerIsBetter?: boolean; neutral?: boolean }) {
+function Delta({ d, lowerIsBetter, neutral, t }: { d: number | null; lowerIsBetter?: boolean; neutral?: boolean; t: T }) {
   // Nothing to compare with (no earlier data): show no badge rather than "New".
   if (d == null || !Number.isFinite(d)) return null;
   const cls = tone(d, lowerIsBetter, neutral);
   return (
-    <span className={`delta ${cls}`} title="Change vs previous period">
+    <span className={`delta ${cls}`} title={t("Change vs previous period")}>
       {d > 0 ? "↑" : d < 0 ? "↓" : ""}
       {Math.abs(d * 100).toFixed(1)}%
     </span>
@@ -87,6 +88,7 @@ export function Kpis({
   showStrip = true,
   look = "classic",
   goals,
+  t,
 }: {
   cur: Metrics;
   prev: Metrics;
@@ -98,28 +100,29 @@ export function Kpis({
   look?: Widgets["kpi"];
   // One client's goals: shown on the cost-per-result and ROAS cards.
   goals?: { targetCpr: number | null; targetRoas: number | null };
+  t: T;
 }) {
   const goalLine = (key: string, v: number) => {
     const target = key === "cpr" ? goals?.targetCpr : key === "roas" ? goals?.targetRoas : null;
     if (!target || !Number.isFinite(v)) return null;
     const ok = key === "cpr" ? v <= target * 1.1 : v >= target * 0.9;
     const fmt = key === "cpr" ? money(target, currency) : ratio(target);
-    return <span className={`kpi-goal ${ok ? "good" : "bad"}`}>{ok ? "✓ On goal" : key === "cpr" ? "Above goal" : "Below goal"} · goal {fmt}</span>;
+    return <span className={`kpi-goal ${ok ? "good" : "bad"}`}>{t(ok ? "✓ On goal · goal {goal}" : key === "cpr" ? "Above goal · goal {goal}" : "Below goal · goal {goal}", { goal: fmt })}</span>;
   };
   const defs: Def[] = [
-    { key: "spend", label: "Ad spend", value: (m) => m.spend, fmt: (n) => money(n, currency, { compact: true }), primary: true, neutral: true },
-    { key: "results", label: "Results", value: (m) => m.conversions, fmt: count },
-    { key: "cpr", label: "Cost per result", value: (m) => safeDiv(m.spend, m.conversions), fmt: (n) => money(n, currency), lowerIsBetter: true },
-    { key: "revenue", label: "Revenue", value: (m) => m.revenue, fmt: (n) => money(n, currency, { compact: true }), optional: (m) => m.revenue },
-    { key: "roas", label: "ROAS", value: (m) => safeDiv(m.revenue, m.spend), fmt: ratio, optional: (m) => m.revenue },
-    { key: "leads", label: "Leads", value: (m) => m.leads, fmt: count, optional: (m) => m.leads },
-    { key: "purchases", label: "Purchases", value: (m) => m.purchases, fmt: count, optional: (m) => m.purchases },
-    { key: "messages", label: "Conversations", value: (m) => m.messages, fmt: count, optional: (m) => m.messages },
-    { key: "impr", label: "Impressions", value: (m) => m.impressions, fmt: count },
-    { key: "clicks", label: "Clicks", value: (m) => m.clicks, fmt: count },
-    { key: "ctr", label: "CTR", value: (m) => safeDiv(m.clicks, m.impressions), fmt: (n) => pct(n) },
-    { key: "cpc", label: "CPC", value: (m) => safeDiv(m.spend, m.clicks), fmt: (n) => money(n, currency), lowerIsBetter: true },
-    { key: "cpm", label: "CPM", value: (m) => safeDiv(m.spend, m.impressions) * 1000, fmt: (n) => money(n, currency), lowerIsBetter: true },
+    { key: "spend", label: t("Ad spend"), value: (m) => m.spend, fmt: (n) => money(n, currency, { compact: true }), primary: true, neutral: true },
+    { key: "results", label: t("Results"), value: (m) => m.conversions, fmt: count },
+    { key: "cpr", label: t("Cost per result"), value: (m) => safeDiv(m.spend, m.conversions), fmt: (n) => money(n, currency), lowerIsBetter: true },
+    { key: "revenue", label: t("Revenue"), value: (m) => m.revenue, fmt: (n) => money(n, currency, { compact: true }), optional: (m) => m.revenue },
+    { key: "roas", label: t("ROAS"), value: (m) => safeDiv(m.revenue, m.spend), fmt: ratio, optional: (m) => m.revenue },
+    { key: "leads", label: t("Leads"), value: (m) => m.leads, fmt: count, optional: (m) => m.leads },
+    { key: "purchases", label: t("Purchases"), value: (m) => m.purchases, fmt: count, optional: (m) => m.purchases },
+    { key: "messages", label: t("Conversations"), value: (m) => m.messages, fmt: count, optional: (m) => m.messages },
+    { key: "impr", label: t("Impressions"), value: (m) => m.impressions, fmt: count },
+    { key: "clicks", label: t("Clicks"), value: (m) => m.clicks, fmt: count },
+    { key: "ctr", label: t("CTR"), value: (m) => safeDiv(m.clicks, m.impressions), fmt: (n) => pct(n) },
+    { key: "cpc", label: t("CPC"), value: (m) => safeDiv(m.spend, m.clicks), fmt: (n) => money(n, currency), lowerIsBetter: true },
+    { key: "cpm", label: t("CPM"), value: (m) => safeDiv(m.spend, m.impressions) * 1000, fmt: (n) => money(n, currency), lowerIsBetter: true },
   ];
 
   const tracked = (d: Def) => !d.optional || Boolean(d.optional(cur) || d.optional(prev));
@@ -131,7 +134,7 @@ export function Kpis({
   const rest = defs.filter((d) => tracked(d) && !headline.includes(d.key));
 
   return (
-    <section className="stack" style={{ gap: 14 }} aria-label="Key metrics">
+    <section className="stack" style={{ gap: 14 }} aria-label={t("Key metrics")}>
       {showHeadline && <div className="kpis kpis-4">
         {big.map((d) => {
           const v = d.value(cur);
@@ -144,7 +147,7 @@ export function Kpis({
                 </div>
                 <div className="value num subtle">–</div>
                 <div className="foot">
-                  <span className="prev">Not tracked here</span>
+                  <span className="prev">{t("Not tracked here")}</span>
                 </div>
               </div>
             );
@@ -154,18 +157,18 @@ export function Kpis({
           const top = (
             <div className="top">
               <span className="label">{d.label}</span>
-              <Delta d={delta} lowerIsBetter={d.lowerIsBetter} neutral={d.neutral} />
+              <Delta d={delta} lowerIsBetter={d.lowerIsBetter} neutral={d.neutral} t={t} />
             </div>
           );
           if (look === "ring") {
             return (
               <div key={d.key} className={cls}>
-                <Ring v={v} p={p} cls={tone(delta, d.lowerIsBetter, d.neutral)} />
+                <Ring v={v} p={p} cls={tone(delta, d.lowerIsBetter, d.neutral)} t={t} />
                 <div className="kpi-ring-body">
                   {top}
                   <div className="value num">{d.fmt(v)}</div>
                   {goalLine(d.key, v)}
-                  <span className="prev num">{hasPrev(p) ? `of last period (${d.fmt(p)})` : "No earlier data"}</span>
+                  <span className="prev num">{hasPrev(p) ? t("of last period ({value})", { value: d.fmt(p) }) : t("No earlier data")}</span>
                 </div>
               </div>
             );
@@ -176,7 +179,7 @@ export function Kpis({
                 {top}
                 <div className="value num">{d.fmt(v)}</div>
                 {goalLine(d.key, v)}
-                <span className="prev num">{hasPrev(p) ? `Prev. ${d.fmt(p)}` : "No earlier data"}</span>
+                <span className="prev num">{hasPrev(p) ? t("Prev. {value}", { value: d.fmt(p) }) : t("No earlier data")}</span>
                 <Spark values={days.map(d.value)} className="spark-fill" />
               </div>
             );
@@ -188,11 +191,11 @@ export function Kpis({
                 {top}
                 <div className="value num">{d.fmt(v)}</div>
                 {goalLine(d.key, v)}
-                <div className="kpi-compare-bars" role="img" aria-label={`This period ${d.fmt(v)}, previous period ${d.fmt(p)}`}>
-                  <span>Now</span>
+                <div className="kpi-compare-bars" role="img" aria-label={t("This period {now}, previous period {before}", { now: d.fmt(v), before: d.fmt(p) })}>
+                  <span>{t("Now")}</span>
                   <i style={{ width: `${(Math.abs(v) / most) * 100}%` }} />
                   <b className="num">{d.fmt(v)}</b>
-                  <span>Before</span>
+                  <span>{t("Before")}</span>
                   <i className="before" style={{ width: `${(Math.abs(p) / most) * 100}%` }} />
                   <b className="num">{d.fmt(p)}</b>
                 </div>
@@ -205,7 +208,7 @@ export function Kpis({
               <div className="value num">{d.fmt(v)}</div>
               {goalLine(d.key, v)}
               <div className="foot">
-                <span className="prev num">{hasPrev(p) ? `Prev. ${d.fmt(p)}` : "No earlier data"}</span>
+                <span className="prev num">{hasPrev(p) ? t("Prev. {value}", { value: d.fmt(p) }) : t("No earlier data")}</span>
                 <Spark values={days.map(d.value)} />
               </div>
             </div>
@@ -219,7 +222,7 @@ export function Kpis({
             <div key={d.key} className="metric">
               <span className="label">{d.label}</span>
               <span className="value num">{d.fmt(v)}</span>
-              <Delta d={change(v, d.value(prev))} lowerIsBetter={d.lowerIsBetter} neutral={d.neutral} />
+              <Delta d={change(v, d.value(prev))} lowerIsBetter={d.lowerIsBetter} neutral={d.neutral} t={t} />
             </div>
           );
         })}

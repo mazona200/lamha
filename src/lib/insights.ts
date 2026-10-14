@@ -2,6 +2,7 @@ import { change, money, safeDiv } from "./format";
 import type { ClientRow, Metrics } from "./queries";
 import type { Source } from "./db/schema";
 import { SOURCE_LABEL } from "./sources";
+import { makeT, type T } from "./i18n";
 
 export type Insight = { tone: "good" | "bad" | "info"; label: string; title: string; body: string };
 
@@ -22,7 +23,7 @@ export function buildInsights(args: {
   prevCamps: Camp[];
   clients?: ClientRow[];
   currency: string;
-}): Insight[] {
+}, t: T = makeT("en")): Insight[] {
   const { cur, prev, sources, prevSources, camps, prevCamps, clients, currency } = args;
   const out: Insight[] = [];
 
@@ -34,9 +35,9 @@ export function buildInsights(args: {
     const top = moves[0];
     out.push({
       tone: "info",
-      label: "Spend",
-      title: `Spend ${dSpend > 0 ? "up" : "down"} ${pctTxt(dSpend)} to ${money(cur.spend, currency, { compact: true })}`,
-      body: top ? `Biggest change: ${SOURCE_LABEL[top.s]} (${top.d > 0 ? "+" : "−"}${money(Math.abs(top.d), currency, { compact: true })}).` : "",
+      label: t("Spend"),
+      title: t(dSpend > 0 ? "Spend up {pct} to {amount}" : "Spend down {pct} to {amount}", { pct: pctTxt(dSpend), amount: money(cur.spend, currency, { compact: true }) }),
+      body: top ? t("Biggest change: {source} ({change}).", { source: SOURCE_LABEL[top.s], change: `${top.d > 0 ? "+" : "−"}${money(Math.abs(top.d), currency, { compact: true })}` }) : "",
     });
   }
 
@@ -46,9 +47,9 @@ export function buildInsights(args: {
   if (dCpr != null && Math.abs(dCpr) >= 0.05 && prev.conversions >= 20) {
     out.push({
       tone: dCpr < 0 ? "good" : "bad",
-      label: dCpr < 0 ? "Improving" : "Watch",
-      title: `Cost per result ${dCpr < 0 ? "down" : "up"} ${pctTxt(dCpr)} to ${money(cpr, currency)}`,
-      body: `${Math.round(cur.conversions).toLocaleString()} results this period vs ${Math.round(prev.conversions).toLocaleString()} before.`,
+      label: t(dCpr < 0 ? "Improving" : "Watch"),
+      title: t(dCpr < 0 ? "Cost per result down {pct} to {amount}" : "Cost per result up {pct} to {amount}", { pct: pctTxt(dCpr), amount: money(cpr, currency) }),
+      body: t("{cur} results this period vs {prev} before.", { cur: Math.round(cur.conversions).toLocaleString(), prev: Math.round(prev.conversions).toLocaleString() }),
     });
   }
 
@@ -66,9 +67,9 @@ export function buildInsights(args: {
   if (worst) {
     out.push({
       tone: "bad",
-      label: "Watch",
-      title: `“${worst.c.campaignName}” cost per result up ${pctTxt(worst.d)}`,
-      body: `${SOURCE_LABEL[worst.c.source]} · now ${money(safeDiv(worst.c.spend, worst.c.conversions), currency)} per result on ${money(worst.c.spend, currency, { compact: true })} spend.`,
+      label: t("Watch"),
+      title: t("“{campaign}” cost per result up {pct}", { campaign: worst.c.campaignName, pct: pctTxt(worst.d) }),
+      body: t("{source} · now {cpr} per result on {spend} spend.", { source: SOURCE_LABEL[worst.c.source], cpr: money(safeDiv(worst.c.spend, worst.c.conversions), currency), spend: money(worst.c.spend, currency, { compact: true }) }),
     });
   }
 
@@ -82,9 +83,9 @@ export function buildInsights(args: {
     if (best) {
       out.push({
         tone: "good",
-        label: "Improving",
-        title: `${best.c.name}: cost per result down ${pctTxt(best.d)}`,
-        body: `Now ${money(safeDiv(best.c.spend, best.c.conversions), currency)} per result across ${best.c.sources.map((s) => SOURCE_LABEL[s]).join(", ")}.`,
+        label: t("Improving"),
+        title: t("{client}: cost per result down {pct}", { client: best.c.name, pct: pctTxt(best.d) }),
+        body: t("Now {cpr} per result across {sources}.", { cpr: money(safeDiv(best.c.spend, best.c.conversions), currency), sources: best.c.sources.map((s) => SOURCE_LABEL[s]).join(t(", ")) }),
       });
     }
   } else {
@@ -92,9 +93,9 @@ export function buildInsights(args: {
     if (best) {
       out.push({
         tone: "good",
-        label: "Improving",
-        title: `“${best.c.campaignName}” cost per result down ${pctTxt(best.d)}`,
-        body: `${SOURCE_LABEL[best.c.source]} · now ${money(safeDiv(best.c.spend, best.c.conversions), currency)} per result.`,
+        label: t("Improving"),
+        title: t("“{campaign}” cost per result down {pct}", { campaign: best.c.campaignName, pct: pctTxt(best.d) }),
+        body: t("{source} · now {cpr} per result.", { source: SOURCE_LABEL[best.c.source], cpr: money(safeDiv(best.c.spend, best.c.conversions), currency) }),
       });
     }
   }
@@ -104,9 +105,9 @@ export function buildInsights(args: {
   if (out.length < 4 && cur.revenue > 0 && dRoas != null && Math.abs(dRoas) >= 0.05) {
     out.push({
       tone: dRoas > 0 ? "good" : "bad",
-      label: dRoas > 0 ? "Improving" : "Watch",
-      title: `ROAS ${dRoas > 0 ? "up" : "down"} ${pctTxt(dRoas)} to ${safeDiv(cur.revenue, cur.spend).toFixed(2)}×`,
-      body: `${money(cur.revenue, currency, { compact: true })} tracked revenue this period.`,
+      label: t(dRoas > 0 ? "Improving" : "Watch"),
+      title: t(dRoas > 0 ? "ROAS up {pct} to {value}" : "ROAS down {pct} to {value}", { pct: pctTxt(dRoas), value: `${safeDiv(cur.revenue, cur.spend).toFixed(2)}×` }),
+      body: t("{amount} tracked revenue this period.", { amount: money(cur.revenue, currency, { compact: true }) }),
     });
   }
 

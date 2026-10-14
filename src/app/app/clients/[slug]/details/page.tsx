@@ -7,6 +7,7 @@ import { Report } from "@/components/Report";
 import { canSeeClient, getOrg, requireSession } from "@/lib/auth";
 import { adAccounts, clients, getDb, users } from "@/lib/db";
 import { dateTime } from "@/lib/format";
+import { getT } from "@/lib/i18n/server";
 import { resolveView } from "@/lib/layout";
 import { keepQuery, parseFilter, parseRange, RANGE_PRESETS } from "@/lib/queries";
 import { SOURCE_ORDER, SourceChip } from "@/lib/sources";
@@ -23,6 +24,7 @@ export default async function ClientDetails({
 }) {
   const session = await requireSession();
   const org = await getOrg(session.orgId);
+  const t = await getT();
   const { slug } = await params;
   const db = getDb();
   const [client] = await db.select().from(clients).where(and(eq(clients.orgId, org.id), eq(clients.slug, slug)));
@@ -42,18 +44,18 @@ export default async function ClientDetails({
     <main className="page">
       <div className="page-head">
         <div className="titles">
-          <nav className="crumbs" aria-label="Breadcrumb">
+          <nav className="crumbs" aria-label={t("Breadcrumb")}>
             {staff && (
               <>
-                <Link href="/app/clients">Clients</Link>
+                <Link href="/app/clients">{t("Clients")}</Link>
                 <span>/</span>
               </>
             )}
             <Link href={`/app/clients/${client.slug}${keepQuery(sp)}`}>{client.name}</Link>
             <span>/</span>
           </nav>
-          <h1>Details</h1>
-          <p className="muted small">Every metric, budget pacing, day by day, sources, funnel, campaigns and ad accounts.</p>
+          <h1>{t("Details")}</h1>
+          <p className="muted small">{t("Every metric, budget pacing, day by day, sources, funnel, campaigns and ad accounts.")}</p>
         </div>
         <div className="row">
           <CustomizeButton session={session} view={view} workspaceLayout={org.layout} client={staff ? { id: client.id, name: client.name, layout: client.layout } : undefined} design={design} />
@@ -64,16 +66,16 @@ export default async function ClientDetails({
 
       <section className="card">
         <div className="card-head">
-          <h2>Ad accounts</h2>
+          <h2>{t("Ad accounts")}</h2>
         </div>
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th scope="col">Account</th>
-                <th scope="col">Source</th>
-                <th scope="col">Currency</th>
-                <th scope="col">Last updated</th>
+                <th scope="col">{t("Account")}</th>
+                <th scope="col">{t("Source")}</th>
+                <th scope="col">{t("Currency")}</th>
+                <th scope="col">{t("Last updated")}</th>
               </tr>
             </thead>
             <tbody>
@@ -82,7 +84,7 @@ export default async function ClientDetails({
                   <td>{a.name}</td>
                   <td><SourceChip s={a.platform} /></td>
                   <td>{a.currency}</td>
-                  <td className="muted">{a.lastError ? <span className="badge bad">Sync error</span> : dateTime(a.lastSyncedAt, org.timezone)}</td>
+                  <td className="muted">{a.lastError ? <span className="badge bad">{t("Sync error")}</span> : dateTime(a.lastSyncedAt, org.timezone)}</td>
                 </tr>
               ))}
             </tbody>

@@ -1,4 +1,6 @@
 // A static, illustrative dashboard for the landing page (example numbers only).
+import { getT } from "@/lib/i18n/server";
+
 const BARS = [
   [42, 18, 12, 6], [46, 20, 11, 7], [40, 17, 14, 6], [52, 22, 13, 8], [55, 21, 15, 9], [49, 19, 12, 7], [58, 24, 16, 9],
   [61, 23, 15, 10], [57, 25, 17, 9], [63, 26, 16, 11], [66, 24, 18, 10], [60, 27, 17, 12], [70, 28, 19, 11], [74, 30, 18, 12],
@@ -6,24 +8,25 @@ const BARS = [
 const COLORS = ["var(--meta)", "var(--google)", "var(--tiktok)", "var(--snapchat)"];
 const NAMES = ["Meta", "Google", "TikTok", "Snapchat"];
 
-export function HeroPreview() {
+export async function HeroPreview() {
+  const t = await getT();
   const max = 140;
   const w = 560;
   const h = 170;
   const step = w / BARS.length;
   const bw = step * 0.62;
   return (
-    <figure className="shot hero-preview" aria-label="Example dashboard with sample numbers">
+    <figure className="shot hero-preview" aria-label={t("Example dashboard with sample numbers")}>
       <div className="hp-top">
         <span className="hp-dot" /> <span className="hp-dot" /> <span className="hp-dot" />
-        <span className="subtle small" style={{ marginLeft: 8 }}>Overview · Last 14 days · example data</span>
+        <span className="subtle small" style={{ marginInlineStart: 8 }}>{t("Overview · Last 14 days · example data")}</span>
       </div>
       <div className="hp-body">
         <div className="hp-kpis">
           {[
-            ["Ad spend", "EGP 1.42M", "↑ 12%", ""],
-            ["Results", "18,940", "↑ 9%", "good"],
-            ["Cost / result", "EGP 74.90", "↓ 6%", "good"],
+            [t("Ad spend"), "EGP 1.42M", "↑ 12%", ""],
+            [t("Results"), "18,940", "↑ 9%", "good"],
+            [t("Cost / result"), "EGP 74.90", "↓ 6%", "good"],
             ["ROAS", "3.4×", "↑ 4%", "good"],
           ].map(([l, v, d, tone]) => (
             <div key={l} className="kpi">
@@ -60,8 +63,8 @@ export function HeroPreview() {
           </svg>
         </div>
         <div className="hp-insights">
-          <div className="insight good"><span className="insight-label">Improving</span><h3>Herbal Co: cost per result down 18%</h3></div>
-          <div className="insight bad"><span className="insight-label">Watch</span><h3>“Story Ads” cost per result up 31%</h3></div>
+          <div className="insight good"><span className="insight-label">{t("Improving")}</span><h3>{t("Herbal Co: cost per result down 18%")}</h3></div>
+          <div className="insight bad"><span className="insight-label">{t("Watch")}</span><h3>{t("“Story Ads” cost per result up 31%")}</h3></div>
         </div>
       </div>
     </figure>

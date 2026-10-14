@@ -1,5 +1,6 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import Link from "next/link";
+import { Fragment } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { IconDownload } from "@/components/icons";
 import { getOrg, requireAdmin } from "@/lib/auth";
@@ -7,13 +8,23 @@ import { CURRENCIES, todayISO } from "@/lib/config";
 import { clients, getDb, manualEntries } from "@/lib/db";
 import { count, money } from "@/lib/format";
 import { CSV_COLUMNS, SUGGESTED_CHANNELS } from "@/lib/manual";
+import { getT } from "@/lib/i18n/server";
 import { addManual, importManualCsv, removeManual } from "../actions";
 
 export const dynamic = "force-dynamic";
 
+// Fills {name} slots in a translated sentence with elements (e.g. bold column names).
+function rich(text: string, parts: Record<string, React.ReactNode>) {
+  return text.split(/(\{\w+\})/).map((seg, i) => {
+    const k = seg.match(/^\{(\w+)\}$/)?.[1];
+    return k && k in parts ? <Fragment key={i}>{parts[k]}</Fragment> : seg;
+  });
+}
+
 export default async function ManualData() {
   const s = await requireAdmin();
   const org = await getOrg(s.orgId);
+  const t = await getT();
   const db = getDb();
   const [clientList, entries] = await Promise.all([
     db.select().from(clients).where(eq(clients.orgId, org.id)).orderBy(asc(clients.name)),
@@ -27,68 +38,68 @@ export default async function ManualData() {
     <main className="page">
       <div className="page-head">
         <div className="titles">
-          <span className="eyebrow-line">Data</span>
-          <h1>Manual data</h1>
+          <span className="eyebrow-line">{t("Data")}</span>
+          <h1>{t("Manual data")}</h1>
           <p className="muted small">
-            For channels without an integration — influencers, LinkedIn, X, TV, print, events, or sales from your CRM. Entries show up in every report next to synced data.
+            {t("For channels without an integration — influencers, LinkedIn, X, TV, print, events, or sales from your CRM. Entries show up in every report next to synced data.")}
           </p>
         </div>
       </div>
 
       {clientList.length === 0 ? (
         <div className="notice warn">
-          Add a client first, then you can log data against it. <Link href="/app/team">Add a client →</Link>
+          {t("Add a client first, then you can log data against it.")} <Link href="/app/team">{t("Add a client →")}</Link>
         </div>
       ) : (
         <div className="grid-2" style={{ alignItems: "start" }}>
           <section className="card">
             <div className="card-head">
               <div>
-                <h2>Add an entry</h2>
-                <div className="sub">A date range is spread evenly across its days.</div>
+                <h2>{t("Add an entry")}</h2>
+                <div className="sub">{t("A date range is spread evenly across its days.")}</div>
               </div>
             </div>
             <div className="card-body">
               <ActionForm action={addManual} className="stack" resetOnSuccess>
                 <div className="row">
                   <label className="field" style={{ flex: "1 1 180px" }}>
-                    Client
+                    {t("Client")}
                     <select name="clientId" required defaultValue="">
-                      <option value="" disabled>Choose…</option>
+                      <option value="" disabled>{t("Choose…")}</option>
                       {clientList.map((c) => (
                         <option key={c.id} value={c.id}>{c.name}</option>
                       ))}
                     </select>
                   </label>
                   <label className="field" style={{ flex: "1 1 180px" }}>
-                    Channel
-                    <input name="channel" list="channels" required placeholder="e.g. Influencers" />
+                    {t("Channel")}
+                    <input name="channel" list="channels" required placeholder={t("e.g. Influencers")} />
                     <datalist id="channels">
                       {SUGGESTED_CHANNELS.map((c) => <option key={c} value={c} />)}
                     </datalist>
                   </label>
                 </div>
                 <label className="field">
-                  <span>Campaign <span className="hint">(optional)</span></span>
-                  <input name="campaign" placeholder="e.g. October creators" />
+                  <span>{t("Campaign")} <span className="hint">{t("(optional)")}</span></span>
+                  <input name="campaign" placeholder={t("e.g. October creators")} />
                 </label>
                 <div className="row">
                   <label className="field" style={{ flex: "1 1 140px" }}>
-                    From
+                    {t("From")}
                     <input name="startDate" type="date" required defaultValue={today} />
                   </label>
                   <label className="field" style={{ flex: "1 1 140px" }}>
-                    <span>To <span className="hint">(same day if blank)</span></span>
+                    <span>{t("To")} <span className="hint">{t("(same day if blank)")}</span></span>
                     <input name="endDate" type="date" />
                   </label>
                 </div>
                 <div className="row">
                   <label className="field" style={{ flex: "2 1 160px" }}>
-                    Spend
+                    {t("Spend")}
                     <input name="spend" inputMode="decimal" placeholder="0" />
                   </label>
                   <label className="field" style={{ flex: "1 1 100px" }}>
-                    Currency
+                    {t("Currency")}
                     <select name="currency" defaultValue={org.currency}>
                       {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
                     </select>
@@ -104,17 +115,17 @@ export default async function ManualData() {
                     ["revenue", "Revenue"],
                   ].map(([k, l]) => (
                     <label key={k} className="field" style={{ flex: "1 1 110px" }}>
-                      {l}
+                      {t(l)}
                       <input name={k} inputMode="decimal" placeholder="0" />
                     </label>
                   ))}
                 </div>
                 <label className="field">
-                  <span>Note <span className="hint">(optional, only you see it)</span></span>
+                  <span>{t("Note")} <span className="hint">{t("(optional, only you see it)")}</span></span>
                   <input name="note" />
                 </label>
                 <div>
-                  <button className="btn" type="submit">Add entry</button>
+                  <button className="btn" type="submit">{t("Add entry")}</button>
                 </div>
               </ActionForm>
             </div>
@@ -123,21 +134,21 @@ export default async function ManualData() {
           <section className="card">
             <div className="card-head">
               <div>
-                <h2>Import a CSV</h2>
-                <div className="sub">Up to 5,000 rows. New client names are created automatically.</div>
+                <h2>{t("Import a CSV")}</h2>
+                <div className="sub">{t("Up to 5,000 rows. New client names are created automatically.")}</div>
               </div>
               <a className="btn secondary sm" download="manual-data-template.csv" href={`data:text/csv;charset=utf-8,${encodeURIComponent(template)}`}>
                 <IconDownload />
-                Template
+                {t("Template")}
               </a>
             </div>
             <div className="card-body stack">
               <p className="small muted">
-                Columns: <code className="copy">{CSV_COLUMNS.join(", ")}</code>. Only <b>date</b>, <b>client</b> and <b>channel</b> are required. Use <b>end_date</b> to spread a row over several days. Dates are YYYY-MM-DD.
+                {t("Columns:")} <code className="copy">{CSV_COLUMNS.join(", ")}</code>. {rich(t("Only {date}, {client} and {channel} are required."), { date: <b>date</b>, client: <b>client</b>, channel: <b>channel</b> })} {rich(t("Use {col} to spread a row over several days."), { col: <b>end_date</b> })} {t("Dates are YYYY-MM-DD.")}
               </p>
               <ActionForm action={importManualCsv} className="row" resetOnSuccess>
                 <input type="file" name="file" accept=".csv,text/csv" required style={{ flex: 1 }} />
-                <button className="btn" type="submit">Import</button>
+                <button className="btn" type="submit">{t("Import")}</button>
               </ActionForm>
             </div>
           </section>
@@ -147,24 +158,24 @@ export default async function ManualData() {
       <section className="card">
         <div className="card-head">
           <div>
-            <h2>Entries</h2>
-            <div className="sub">{entries.length === 200 ? "Latest 200" : `${entries.length} total`}</div>
+            <h2>{t("Entries")}</h2>
+            <div className="sub">{entries.length === 200 ? t("Latest 200") : t("{n} total", { n: entries.length })}</div>
           </div>
         </div>
         {entries.length === 0 ? (
-          <div className="empty"><p>No manual entries yet.</p></div>
+          <div className="empty"><p>{t("No manual entries yet.")}</p></div>
         ) : (
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Dates</th>
-                  <th scope="col">Client</th>
-                  <th scope="col">Channel · campaign</th>
-                  <th scope="col" className="r">Spend</th>
-                  <th scope="col" className="r">Results</th>
-                  <th scope="col" className="r">Revenue</th>
-                  <th scope="col"><span className="sr-only">Actions</span></th>
+                  <th scope="col">{t("Dates")}</th>
+                  <th scope="col">{t("Client")}</th>
+                  <th scope="col">{t("Channel · campaign")}</th>
+                  <th scope="col" className="r">{t("Spend")}</th>
+                  <th scope="col" className="r">{t("Results")}</th>
+                  <th scope="col" className="r">{t("Revenue")}</th>
+                  <th scope="col"><span className="sr-only">{t("Actions")}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -182,7 +193,7 @@ export default async function ManualData() {
                     <td className="r">
                       <form action={removeManual}>
                         <input type="hidden" name="id" value={e.id} />
-                        <button className="btn ghost sm" type="submit" aria-label={`Delete entry ${e.channel} ${e.startDate}`}>Delete</button>
+                        <button className="btn ghost sm" type="submit" aria-label={t("Delete entry {channel} {date}", { channel: e.channel, date: e.startDate })}>{t("Delete")}</button>
                       </form>
                     </td>
                   </tr>

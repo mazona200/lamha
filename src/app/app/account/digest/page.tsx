@@ -4,13 +4,18 @@ import Link from "next/link";
 import { requireSession } from "@/lib/auth";
 import { getDb, users } from "@/lib/db";
 import { buildDigest } from "@/lib/digest";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Morning summary preview" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Morning summary preview") };
+}
 
 // Exactly what this person's morning email would say today.
 export default async function DigestPreview() {
   const s = await requireSession();
+  const t = await getT();
   const [me] = await getDb().select().from(users).where(eq(users.id, s.userId));
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
@@ -19,15 +24,15 @@ export default async function DigestPreview() {
     <main className="page">
       <div className="page-head">
         <div className="titles">
-          <nav className="crumbs" aria-label="Breadcrumb">
-            <Link href="/app/account">Your account</Link>
+          <nav className="crumbs" aria-label={t("Breadcrumb")}>
+            <Link href="/app/account">{t("Your account")}</Link>
             <span>/</span>
           </nav>
-          <h1>Morning summary</h1>
-          <p className="muted small">Subject: {d.subject}</p>
+          <h1>{t("Morning summary")}</h1>
+          <p className="muted small">{t("Subject: {subject}", { subject: d.subject })}</p>
         </div>
       </div>
-      <iframe title="Email preview" srcDoc={d.html} className="card" style={{ width: "100%", maxWidth: 640, height: 900, border: 0, background: "#f3f4f9" }} sandbox="" />
+      <iframe title={t("Email preview")} srcDoc={d.html} className="card" style={{ width: "100%", maxWidth: 640, height: 900, border: 0, background: "#f3f4f9" }} sandbox="" />
     </main>
   );
 }

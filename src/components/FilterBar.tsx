@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } 
 import type { Source } from "@/lib/db/schema";
 import { SOURCE_LABEL, SOURCE_ORDER, SourceIcon } from "@/lib/sources";
 import { IconCalendar, IconChevron, IconUsers } from "./icons";
+import { useT } from "@/lib/i18n/client";
 
 function Popover({ button, children, align = "left" }: { button: (open: boolean) => React.ReactNode; children: (close: () => void) => React.ReactNode; align?: "left" | "right" }) {
   const [open, setOpen] = useState(false);
@@ -59,6 +60,7 @@ export function FilterBar({
   sources: Source[];
   showClients?: boolean;
 }) {
+  const t = useT();
   const router = useRouter();
   const path = usePathname();
   const sp = useSearchParams();
@@ -92,7 +94,7 @@ export function FilterBar({
   };
 
   const clientLabel =
-    selClients.size === 0 ? "All clients" : selClients.size === 1 ? clients.find((c) => selClients.has(c.id))?.name ?? "1 client" : `${selClients.size} clients`;
+    selClients.size === 0 ? t("All clients") : selClients.size === 1 ? clients.find((c) => selClients.has(c.id))?.name ?? t("1 client") : t("{n} clients", { n: selClients.size });
   const shown = clients.filter((c) => c.name.toLowerCase().includes(q.toLowerCase()));
 
   return (
@@ -101,13 +103,13 @@ export function FilterBar({
         button={(open) => (
           <button type="button" className="pop-btn" aria-expanded={open} aria-haspopup="dialog">
             <IconCalendar />
-            {range.label}
+            {t(range.label)}
             <IconChevron />
           </button>
         )}
       >
         {(close) => (
-          <div role="dialog" aria-label="Date range">
+          <div role="dialog" aria-label={t("Date range")}>
             {presets.map((p) => (
               <button
                 key={p.key}
@@ -119,7 +121,7 @@ export function FilterBar({
                 }}
               >
                 <span className="check">{range.key === p.key ? "✓" : ""}</span>
-                {p.label}
+                {t(p.label)}
               </button>
             ))}
             <div className="pop-sep" />
@@ -133,9 +135,9 @@ export function FilterBar({
                 }
               }}
             >
-              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From" style={{ flex: 1 }} />
-              <input type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To" style={{ flex: 1 }} />
-              <button className="btn sm" type="submit" style={{ width: "100%" }}>Apply custom range</button>
+              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label={t("From")} style={{ flex: 1 }} />
+              <input type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label={t("To")} style={{ flex: 1 }} />
+              <button className="btn sm" type="submit" style={{ width: "100%" }}>{t("Apply custom range")}</button>
             </form>
           </div>
         )}
@@ -153,8 +155,8 @@ export function FilterBar({
           )}
         >
           {() => (
-            <div role="dialog" aria-label="Clients">
-              <input type="search" placeholder="Search clients" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+            <div role="dialog" aria-label={t("Clients")}>
+              <input type="search" placeholder={t("Search clients")} value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
               <div className="pop-scroll">
                 {shown.map((c) => (
                   <button key={c.id} type="button" className="pop-item" role="menuitemcheckbox" aria-checked={selClients.has(c.id)} onClick={() => toggleClient(c.id)}>
@@ -162,14 +164,14 @@ export function FilterBar({
                     {c.name}
                   </button>
                 ))}
-                {!shown.length && <div className="pop-item subtle">No clients match</div>}
+                {!shown.length && <div className="pop-item subtle">{t("No clients match")}</div>}
               </div>
               {selClients.size > 0 && (
                 <>
                   <div className="pop-sep" />
                   <button type="button" className="pop-item" onClick={() => go({ client: null })}>
                     <span className="check" />
-                    Clear selection
+                    {t("Clear selection")}
                   </button>
                 </>
               )}
@@ -179,7 +181,7 @@ export function FilterBar({
       )}
 
       {sources.length > 1 && (
-        <div className="chipset" role="group" aria-label="Sources">
+        <div className="chipset" role="group" aria-label={t("Sources")}>
           {SOURCE_ORDER.filter((s) => sources.includes(s)).map((s) => (
             <button key={s} type="button" className="chip-toggle" aria-pressed={selSources.has(s)} onClick={() => toggleSource(s)}>
               <SourceIcon s={s} />
@@ -191,7 +193,7 @@ export function FilterBar({
 
       {(selClients.size > 0 || selSources.size > 0) && (
         <button type="button" className="btn ghost sm" onClick={() => go({ client: null, source: null })}>
-          Reset filters
+          {t("Reset filters")}
         </button>
       )}
     </div>

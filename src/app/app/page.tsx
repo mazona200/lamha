@@ -11,6 +11,8 @@ import { getOrg, requireSession } from "@/lib/auth";
 import { refreshIfStale } from "@/lib/autoRefresh";
 import { adAccounts, clients, connections, getDb, manualEntries, syncRuns, users } from "@/lib/db";
 import { dateTime } from "@/lib/format";
+import { dateLocale, type T } from "@/lib/i18n";
+import { getLang, getT } from "@/lib/i18n/server";
 import { resolveView } from "@/lib/layout";
 import { keepQuery, parseFilter, parseRange, RANGE_PRESETS } from "@/lib/queries";
 import { SOURCE_ORDER } from "@/lib/sources";
@@ -26,6 +28,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   }
 
   const org = await getOrg(session.orgId);
+  const [t, lang] = await Promise.all([getT(), getLang()]);
   const sp = await searchParams;
   await refreshIfStale(org.id);
   const [me] = await db.select({ layout: users.layout, design: users.design }).from(users).where(eq(users.id, session.userId));
@@ -45,9 +48,11 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const broken = conns.filter((c) => c.status !== "connected");
   const chartNotes = await notesBetween(org.id, range.from, range.to, { isClient: false });
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: org.timezone }).format(new Date()));
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const greeting = hour < 12 ? "Good morning, {name}" : hour < 18 ? "Good afternoon, {name}" : "Good evening, {name}";
+  // The name sits in its own styled span, so split the sentence around it.
+  const [greetBefore, greetAfter = ""] = t(greeting).split("{name}");
   const firstName = session.name.split(/\s+/)[0];
-  const today = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: org.timezone }).format(new Date());
+  const today = new Intl.DateTimeFormat(dateLocale(lang), { weekday: "long", day: "numeric", month: "long", timeZone: org.timezone }).format(new Date());
   const hasData = conns.length > 0 || manualCount > 0 || srcs.length > 0;
 
   return (
@@ -56,15 +61,15 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         <div className="titles">
           <span className="eyebrow-line">{today}</span>
           <h1>
-            {greeting}, <span className="gradient-text">{firstName}</span>
+            {greetBefore}<span className="gradient-text">{firstName}</span>{greetAfter}
           </h1>
           <p className="muted small">
-            Here’s how {org.name}’s clients are performing · {lastRun?.finishedAt ? `last synced ${dateTime(lastRun.finishedAt, org.timezone)}` : "not synced yet"}
+            {t("Here’s how {org}’s clients are performing", { org: org.name })} · {lastRun?.finishedAt ? t("last synced {when}", { when: dateTime(lastRun.finishedAt, org.timezone) }) : t("not synced yet")}
           </p>
         </div>
         {hasData && (
           <div className="row">
-            <Link href="/tv" className="btn secondary" target="_blank">▣ Office TV</Link>
+            <Link href="/tv" className="btn secondary" target="_blank">▣ {t("Office TV")}</Link>
             <NotesButton notes={chartNotes} clients={clientList} today={todayISO(org.timezone)} />
             <CustomizeButton session={session} view={view} workspaceLayout={org.layout} design={design} />
           </div>
@@ -72,10 +77,10 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       </div>
 
       {!hasData ? (
-        <Onboarding steps={[
-          { done: conns.length > 0, title: "Connect an ad platform", body: "Sign in with Meta, Google, TikTok, Snapchat or Amazon. Every ad account you manage is found automatically.", href: "/app/connections", cta: "Connect" },
-          { done: manualCount > 0, title: "Add other spend by hand (optional)", body: "Influencers, LinkedIn, offline media or CRM sales — type them in or upload a CSV.", href: "/app/manual", cta: "Add data" },
-          { done: loginCount > 0, title: "Invite your clients", body: "Give each client a login that shows only their own numbers.", href: "/app/team", cta: "Invite" },
+        <Onboarding t={t} steps={[
+          { done: conns.length > 0, title: t("Connect an ad platform"), body: t("Sign in with Meta, Google, TikTok, Snapchat or Amazon. Every ad account you manage is found automatically."), href: "/app/connections", cta: t("Connect") },
+          { done: manualCount > 0, title: t("Add other spend by hand (optional)"), body: t("Influencers, LinkedIn, offline media or CRM sales — type them in or upload a CSV."), href: "/app/manual", cta: t("Add data") },
+          { done: loginCount > 0, title: t("Invite your clients"), body: t("Give each client a login that shows only their own numbers."), href: "/app/team", cta: t("Invite") },
         ]} />
       ) : (
         <>
@@ -83,8 +88,10 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           {/* "Needs attention" already lists broken connections when it's shown. */}
           {broken.length > 0 && !view.sections.includes("attention") && (
             <div className="notice warn" role="status">
-              {broken.length === 1 ? "One connection needs" : `${broken.length} connections need`} attention, so some numbers may be out of date.{" "}
-              <Link href="/app/connections">Fix it →</Link>
+              {broken.length === 1
+                ? t("One connection needs attention, so some numbers may be out of date.")
+                : t("{n} connections need attention, so some numbers may be out of date.", { n: broken.length })}{" "}
+              <Link href="/app/connections">{t("Fix it →")}</Link>
             </div>
           )}
           <Report range={range} filter={filter} currency={org.currency} mode="agency" view={view} timeZone={org.timezone} isClient={false} detailsHref={`/app/details${keepQuery(sp)}`} syncedAt={org.lastSyncedAt} />
@@ -94,13 +101,13 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   );
 }
 
-function Onboarding({ steps }: { steps: { done: boolean; title: string; body: string; href: string; cta: string }[] }) {
+function Onboarding({ steps, t }: { steps: { done: boolean; title: string; body: string; href: string; cta: string }[]; t: T }) {
   return (
     <section className="card">
       <div className="card-head">
         <div>
-          <h2>Get set up</h2>
-          <div className="sub">Three steps and your dashboard runs itself — data refreshes every day.</div>
+          <h2>{t("Get set up")}</h2>
+          <div className="sub">{t("Three steps and your dashboard runs itself — data refreshes every day.")}</div>
         </div>
       </div>
       <div className="card-body checklist">

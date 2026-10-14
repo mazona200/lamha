@@ -1,6 +1,7 @@
 "use client";
 
 import { DEFAULT_STYLE, STYLE_KEYS, STYLE_OPTIONS, type DesignStyle, type StyleKey } from "@/lib/branding";
+import { useT } from "@/lib/i18n/client";
 
 const label = (k: StyleKey, v: string) => (STYLE_OPTIONS[k].choices as readonly (readonly [string, string])[]).find(([c]) => c === v)?.[1] ?? v;
 
@@ -40,6 +41,7 @@ export function StyleOptions({
   // When set, the person can leave an option on the agency's value.
   inherit?: DesignStyle;
 }) {
+  const t = useT();
   return (
     <div className="style-options">
       {STYLE_KEYS.map((k) => {
@@ -49,16 +51,16 @@ export function StyleOptions({
         return (
           <div key={k} className="style-card">
             <div className="style-card-head">
-              <span className="style-title">{STYLE_OPTIONS[k].label}</span>
-              <span className="style-current">{label(k, effective)}{inherit && current === undefined ? " · agency" : ""}</span>
+              <span className="style-title">{t(STYLE_OPTIONS[k].label)}</span>
+              <span className="style-current">{t(label(k, effective))}{inherit && current === undefined ? ` · ${t("agency")}` : ""}</span>
             </div>
-            <div className="segmented" role="radiogroup" aria-label={STYLE_OPTIONS[k].label}>
+            <div className="segmented" role="radiogroup" aria-label={t(STYLE_OPTIONS[k].label)}>
               {inherit && (
                 <button
                   type="button"
                   role="radio"
                   aria-checked={current === undefined}
-                  title={`Follow the agency (${label(k, inherit[k])})`}
+                  title={t("Follow the agency ({choice})", { choice: t(label(k, inherit[k])) })}
                   onClick={() => {
                     const n = { ...value };
                     delete n[k];
@@ -66,7 +68,7 @@ export function StyleOptions({
                   }}
                 >
                   <span className="glyph-text">↺</span>
-                  <span className="seg-label">Default</span>
+                  <span className="seg-label">{t("Default")}</span>
                 </button>
               )}
               {choices.map(([c, l]) => (
@@ -78,7 +80,7 @@ export function StyleOptions({
                   onClick={() => onChange({ ...value, [k]: c })}
                 >
                   <Glyph k={k} c={c} />
-                  <span className="seg-label">{l}</span>
+                  <span className="seg-label">{t(l)}</span>
                 </button>
               ))}
             </div>

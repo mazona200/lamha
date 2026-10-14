@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { money } from "@/lib/format";
+import type { T } from "@/lib/i18n";
 import type { Widgets } from "@/lib/layout";
 import type { Pacing } from "@/lib/pacing";
 
@@ -30,33 +31,34 @@ function PaceRing({ r }: { r: Pacing }) {
   );
 }
 
-export function PacingCard({ rows, currency, single, look = "bars" }: { rows: Pacing[]; currency: string; single: boolean; look?: Widgets["pacing"] }) {
+export function PacingCard({ rows, currency, single, look = "bars", t }: { rows: Pacing[]; currency: string; single: boolean; look?: Widgets["pacing"]; t: T }) {
+  const spentOf = (r: Pacing) => t("{spent} of {budget}", { spent: money(r.spent, currency, { compact: true }), budget: money(r.budget, currency, { compact: true }) });
   const daysLeft = rows[0]?.daysLeft ?? 0;
-  const name = (r: Pacing) => (single ? <b>{money(r.spent, currency, { compact: true })} of {money(r.budget, currency, { compact: true })}</b> : <Link href={`/app/clients/${r.slug}`} className="strong">{r.name}</Link>);
+  const name = (r: Pacing) => (single ? <b>{spentOf(r)}</b> : <Link href={`/app/clients/${r.slug}`} className="strong">{r.name}</Link>);
   const off = (r: Pacing) => {
     const d = (r.forecast - r.budget) / r.budget;
-    return Math.abs(d) <= 0.02 ? "On track" : `${d > 0 ? "+" : "−"}${Math.round(Math.abs(d) * 100)}% by month end`;
+    return Math.abs(d) <= 0.02 ? t("On track") : t("{change} by month end", { change: `${d > 0 ? "+" : "−"}${Math.round(Math.abs(d) * 100)}%` });
   };
   return (
     <section className="card">
       <div className="card-head">
         <div>
-          <h2>Budget pacing</h2>
-          <div className="sub">This month · {daysLeft} day{daysLeft === 1 ? "" : "s"} left · marker = where spend should be today</div>
+          <h2>{t("Budget pacing")}</h2>
+          <div className="sub">{t(daysLeft === 1 ? "This month · {n} day left · marker = where spend should be today" : "This month · {n} days left · marker = where spend should be today", { n: daysLeft })}</div>
         </div>
         {!single && (
           <span className="small muted">
-            {rows.filter((r) => r.status === "over").length} over · {rows.filter((r) => r.status === "under").length} under
+            {t("{over} over · {under} under", { over: rows.filter((r) => r.status === "over").length, under: rows.filter((r) => r.status === "under").length })}
           </span>
         )}
       </div>
       {look === "rings" && (
         <div className="pace-rings">
           {rows.map((r) => (
-            <div key={r.clientId} className="pace-ring" role="img" aria-label={`${r.name}: ${Math.round((r.spent / r.budget) * 100)}% of budget spent, ${STATUS[r.status].label.toLowerCase()}`}>
+            <div key={r.clientId} className="pace-ring" role="img" aria-label={t("{name}: {pct}% of budget spent, {status}", { name: r.name, pct: Math.round((r.spent / r.budget) * 100), status: t(STATUS[r.status].label).toLowerCase() })}>
               <PaceRing r={r} />
               {name(r)}
-              <span className="small muted">{single ? `${daysLeft} days left` : `${money(r.spent, currency, { compact: true })} of ${money(r.budget, currency, { compact: true })}`}</span>
+              <span className="small muted">{single ? t("{n} days left", { n: daysLeft }) : spentOf(r)}</span>
               <span className={`small pace-${STATUS[r.status].cls}`}>{off(r)}</span>
             </div>
           ))}
@@ -67,7 +69,7 @@ export function PacingCard({ rows, currency, single, look = "bars" }: { rows: Pa
           {rows.map((r) => (
             <div key={r.clientId} className={`pace-tile ${STATUS[r.status].cls}`}>
               {name(r)}
-              <span className="small">{STATUS[r.status].label}</span>
+              <span className="small">{t(STATUS[r.status].label)}</span>
               <span className="small">{off(r)}</span>
             </div>
           ))}
@@ -82,17 +84,17 @@ export function PacingCard({ rows, currency, single, look = "bars" }: { rows: Pa
           return (
             <div key={r.clientId} className="pace-row">
               <div className="between" style={{ flexWrap: "nowrap" }}>
-                {single ? <b>{money(r.spent, currency, { compact: true })} of {money(r.budget, currency, { compact: true })}</b> : <Link href={`/app/clients/${r.slug}`} className="strong">{r.name}</Link>}
-                <span className={`badge ${st.cls}`}>{st.label}</span>
+                {single ? <b>{spentOf(r)}</b> : <Link href={`/app/clients/${r.slug}`} className="strong">{r.name}</Link>}
+                <span className={`badge ${st.cls}`}>{t(st.label)}</span>
               </div>
-              <div className="pace-bar" role="img" aria-label={`${Math.round(pct)}% of budget spent; ${Math.round(exp)}% expected by today`}>
+              <div className="pace-bar" role="img" aria-label={t("{pct}% of budget spent; {exp}% expected by today", { pct: Math.round(pct), exp: Math.round(exp) })}>
                 <span className={`fill ${st.cls}`} style={{ width: `${pct}%` }} />
-                <span className="marker" style={{ left: `${exp}%` }} />
+                <span className="marker" style={{ insetInlineStart: `${exp}%` }} />
               </div>
               <div className="between small muted" style={{ flexWrap: "nowrap" }}>
-                <span>{single ? `${Math.round(pct)}% spent` : `${money(r.spent, currency, { compact: true })} of ${money(r.budget, currency, { compact: true })}`}</span>
+                <span>{single ? t("{pct}% spent", { pct: Math.round(pct) }) : spentOf(r)}</span>
                 <span>
-                  Forecast {money(r.forecast, currency, { compact: true })}
+                  {t("Forecast {amount}", { amount: money(r.forecast, currency, { compact: true }) })}
                   {Math.abs(diff) > r.budget * 0.02 ? ` (${diff > 0 ? "+" : "−"}${money(Math.abs(diff), currency, { compact: true })})` : ""}
                 </span>
               </div>

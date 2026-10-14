@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getOrg, requireAdmin, requireSession, setLangCookie } from "@/lib/auth";
 import { isLang } from "@/lib/i18n";
+import { getLang, getT } from "@/lib/i18n/server";
 import { isHex, LOGO_MAX_BYTES, LOGO_TYPES, sanitizeStyle, STYLE_KEYS, THEMES, type Theme } from "@/lib/branding";
 import { CURRENCIES, TIMEZONES } from "@/lib/config";
 import { buildDigest } from "@/lib/digest";
@@ -109,35 +110,37 @@ export async function assignAccount(fd: FormData) {
 
 export async function createLogin(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireAdmin();
+  const t = await getT();
   const email = str(fd, "email").toLowerCase();
   const name = str(fd, "name") || email;
   const role = fd.get("role") === "admin" ? "admin" : "client";
-  if (!/^\S+@\S+\.\S+$/.test(email)) return { ok: false, message: "Enter a valid email." };
+  if (!/^\S+@\S+\.\S+$/.test(email)) return { ok: false, message: t("Enter a valid email.") };
   const db = getDb();
   let clientId: number | null = null;
   if (role === "client") {
     const [c] = await db.select().from(clients).where(and(eq(clients.id, Number(fd.get("clientId"))), eq(clients.orgId, s.orgId)));
-    if (!c) return { ok: false, message: "Pick which client this login can see." };
+    if (!c) return { ok: false, message: t("Pick which client this login can see.") };
     clientId = c.id;
   }
   const [exists] = await db.select().from(users).where(eq(users.email, email));
-  if (exists) return { ok: false, message: "That email already has a login." };
+  if (exists) return { ok: false, message: t("That email already has a login.") };
   const password = randomPassword();
   await db.insert(users).values({ orgId: s.orgId, email, name, role, clientId, passwordHash: await hashPassword(password) });
   revalidatePath("/app/team");
-  return { ok: true, message: "Login created. Share these details — the password won't be shown again.", email, password };
+  return { ok: true, message: t("Login created. Share these details — the password won't be shown again."), email, password };
 }
 
 export async function resetPassword(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireAdmin();
+  const t = await getT();
   const password = randomPassword();
   const [u] = await getDb()
     .update(users)
     .set({ passwordHash: await hashPassword(password) })
     .where(and(eq(users.id, Number(fd.get("id"))), eq(users.orgId, s.orgId)))
     .returning();
-  if (!u) return { ok: false, message: "Login not found." };
-  return { ok: true, message: "New password set. It won't be shown again.", email: u.email, password };
+  if (!u) return { ok: false, message: t("Login not found.") };
+  return { ok: true, message: t("New password set. It won't be shown again."), email: u.email, password };
 }
 
 export async function deleteLogin(fd: FormData) {
@@ -188,11 +191,12 @@ export async function reopenAlert(fd: FormData) {
 // ---------- invoices ----------
 export async function saveBilling(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireAdmin();
+  const t = await getT();
   const text = (k: string, max = 400) => str(fd, k).slice(0, max) || undefined;
   const tax = parseFloat(str(fd, "taxPercent"));
   const due = parseInt(str(fd, "dueDays"), 10);
-  if (str(fd, "taxPercent") && (!Number.isFinite(tax) || tax < 0 || tax > 100)) return { ok: false, message: "Tax must be between 0 and 100%." };
-  if (str(fd, "dueDays") && (!Number.isInteger(due) || due < 0 || due > 365)) return { ok: false, message: "Payment terms: 0–365 days." };
+  if (str(fd, "taxPercent") && (!Number.isFinite(tax) || tax < 0 || tax > 100)) return { ok: false, message: t("Tax must be between 0 and 100%.") };
+  if (str(fd, "dueDays") && (!Number.isInteger(due) || due < 0 || due > 365)) return { ok: false, message: t("Payment terms: 0–365 days.") };
   const billing = {
     legalName: text("legalName", 160),
     address: text("address"),
@@ -204,18 +208,25 @@ export async function saveBilling(_: Result | null, fd: FormData): Promise<Resul
   };
   await getDb().update(orgs).set({ billing }).where(eq(orgs.id, s.orgId));
   revalidatePath("/app", "layout");
-  return { ok: true, message: "Billing details saved. New invoices use them." };
+  return { ok: true, message: t("Billing details saved. New invoices use them.") };
 }
 
 export async function createMonthInvoices(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireAdmin();
+  const t = await getT();
   const ym = str(fd, "month");
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym)) return { ok: false, message: "Pick a month." };
-  const made = await draftMonth(s.orgId, ym);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym)) return { ok: false, message: t("Pick a month.") };
+  const made = await draftMonth(s.orgId, ym, t, await getLang());
   revalidatePath("/app/invoices");
   return made.length
-    ? { ok: true, message: `Created ${made.length} draft invoice${made.length === 1 ? "" : "s"}. Check them, then mark as sent.` }
-    : { ok: false, message: "Nothing new to invoice: every client with fees already has an invoice for that month, or no client has fees set." };
+    ? {
+        ok: true,
+        message:
+          made.length === 1
+            ? t("Created 1 draft invoice. Check them, then mark as sent.")
+            : t("Created {n} draft invoices. Check them, then mark as sent.", { n: made.length }),
+      }
+    : { ok: false, message: t("Nothing new to invoice: every client with fees already has an invoice for that month, or no client has fees set.") };
 }
 
 async function myInvoice(orgId: number, id: unknown) {
@@ -227,28 +238,29 @@ async function myInvoice(orgId: number, id: unknown) {
 
 export async function updateInvoice(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireAdmin();
+  const t = await getT();
   const inv = await myInvoice(s.orgId, fd.get("id"));
-  if (!inv) return { ok: false, message: "Invoice not found." };
-  if (inv.status !== "draft") return { ok: false, message: "Only drafts can be edited. Mark it as draft first." };
+  if (!inv) return { ok: false, message: t("Invoice not found.") };
+  if (inv.status !== "draft") return { ok: false, message: t("Only drafts can be edited. Mark it as draft first.") };
   const lines: InvoiceLine[] = [];
   for (let i = 0; i < 8; i++) {
     const label = str(fd, `label${i}`).slice(0, 200);
     const raw = str(fd, `amount${i}`).replace(/,/g, "");
     if (!label && !raw) continue;
     const amount = parseFloat(raw);
-    if (!label || !Number.isFinite(amount)) return { ok: false, message: `Line ${i + 1}: needs a description and an amount.` };
+    if (!label || !Number.isFinite(amount)) return { ok: false, message: t("Line {n}: needs a description and an amount.", { n: i + 1 }) };
     lines.push({ label, amount });
   }
-  if (!lines.length) return { ok: false, message: "Add at least one line." };
+  if (!lines.length) return { ok: false, message: t("Add at least one line.") };
   const tax = parseFloat(str(fd, "taxPercent") || "0");
-  if (!Number.isFinite(tax) || tax < 0 || tax > 100) return { ok: false, message: "Tax must be between 0 and 100%." };
+  if (!Number.isFinite(tax) || tax < 0 || tax > 100) return { ok: false, message: t("Tax must be between 0 and 100%.") };
   const due = str(fd, "dueAt");
   await getDb()
     .update(invoices)
     .set({ lines, taxPercent: tax, total: invoiceTotals(lines, tax).total, notes: str(fd, "notes").slice(0, 1000) || null, ...(/^\d{4}-\d{2}-\d{2}$/.test(due) ? { dueAt: due } : {}) })
     .where(eq(invoices.id, inv.id));
   revalidatePath(`/app/invoices/${inv.id}`);
-  return { ok: true, message: "Saved." };
+  return { ok: true, message: t("Saved.") };
 }
 
 export async function setInvoiceStatus(fd: FormData) {
@@ -296,157 +308,171 @@ export async function setWorkspaceLanguage(fd: FormData) {
 // ---------- morning summary ----------
 export async function saveDigest(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireSession();
+  const t = await getT();
   const on = fd.get("digest") === "on";
   await getDb().update(users).set({ digest: on }).where(eq(users.id, s.userId));
   revalidatePath("/app/account");
-  return { ok: true, message: on ? "Morning summary on. It arrives after the daily sync (around 07:00)." : "Morning summary off." };
+  return { ok: true, message: on ? t("Morning summary on. It arrives after the daily sync (around 07:00).") : t("Morning summary off.") };
 }
 
 export async function sendTestDigest(_: Result | null): Promise<Result> {
   const s = await requireSession();
+  const t = await getT();
   const [me] = await getDb().select().from(users).where(eq(users.id, s.userId));
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
   const d = await buildDigest({ orgId: s.orgId, name: me.name, clientIds: s.role === "client" && s.clientId != null ? [s.clientId] : undefined, origin });
   const r = await sendEmail({ to: me.email, ...d });
-  return r.sent ? { ok: true, message: `Sent to ${me.email}.` } : { ok: false, message: `${r.error} Use “Preview” to see it meanwhile.` };
+  return r.sent
+    ? { ok: true, message: t("Sent to {email}.", { email: me.email }) }
+    : { ok: false, message: t("{error} Use “Preview” to see it meanwhile.", { error: t(r.error ?? "") }) };
 }
 
 export async function changePassword(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireSession();
+  const t = await getT();
   const next = str(fd, "next");
-  if (next.length < 10) return { ok: false, message: "Use at least 10 characters." };
+  if (next.length < 10) return { ok: false, message: t("Use at least 10 characters.") };
   const db = getDb();
   const [u] = await db.select().from(users).where(eq(users.id, s.userId));
-  if (!u || !(await verifyPassword(str(fd, "current"), u.passwordHash))) return { ok: false, message: "Current password is wrong." };
+  if (!u || !(await verifyPassword(str(fd, "current"), u.passwordHash))) return { ok: false, message: t("Current password is wrong.") };
   await db.update(users).set({ passwordHash: await hashPassword(next) }).where(eq(users.id, s.userId));
-  return { ok: true, message: "Password changed." };
+  return { ok: true, message: t("Password changed.") };
 }
 
 // ---------- workspace ----------
 
 export async function updateWorkspace(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireAdmin();
+  const t = await getT();
   const org = await getOrg(s.orgId);
   const name = str(fd, "name");
   const currency = str(fd, "currency");
   const timezone = str(fd, "timezone");
-  if (!name) return { ok: false, message: "Workspace name is required." };
-  if (!(CURRENCIES as readonly string[]).includes(currency)) return { ok: false, message: "Pick a currency from the list." };
-  if (!(TIMEZONES as readonly string[]).includes(timezone)) return { ok: false, message: "Pick a timezone from the list." };
+  if (!name) return { ok: false, message: t("Workspace name is required.") };
+  if (!(CURRENCIES as readonly string[]).includes(currency)) return { ok: false, message: t("Pick a currency from the list.") };
+  if (!(TIMEZONES as readonly string[]).includes(timezone)) return { ok: false, message: t("Pick a timezone from the list.") };
   await getDb().update(orgs).set({ name, currency, timezone }).where(eq(orgs.id, s.orgId));
   if (currency !== org.currency) await reconvertOrg(s.orgId, currency);
   revalidatePath("/app", "layout");
-  return { ok: true, message: currency !== org.currency ? `Saved. All amounts are now shown in ${currency}.` : "Saved." };
+  return { ok: true, message: currency !== org.currency ? t("Saved. All amounts are now shown in {currency}.", { currency }) : t("Saved.") };
 }
 
 export async function saveDesign(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireAdmin();
+  const t = await getT();
   const color = str(fd, "brandColor").toLowerCase();
   const theme = str(fd, "theme") as Theme;
-  if (color && !isHex(color)) return { ok: false, message: "Colour must look like #5b4bf0." };
-  if (!(THEMES as readonly string[]).includes(theme)) return { ok: false, message: "Pick a theme." };
+  if (color && !isHex(color)) return { ok: false, message: t("Colour must look like #5b4bf0.") };
+  if (!(THEMES as readonly string[]).includes(theme)) return { ok: false, message: t("Pick a theme.") };
   const style = styleFrom(fd);
   const patch: { brandColor: string | null; theme: Theme; style: typeof style; logo?: string | null } = { brandColor: color || null, theme, style };
   const file = fd.get("logo");
   if (fd.get("removeLogo") === "on") patch.logo = null;
   else if (file instanceof File && file.size) {
-    if (!LOGO_TYPES.includes(file.type)) return { ok: false, message: "Logo must be PNG, JPG, WebP or SVG." };
-    if (file.size > LOGO_MAX_BYTES) return { ok: false, message: "Logo must be under 300 KB." };
+    if (!LOGO_TYPES.includes(file.type)) return { ok: false, message: t("Logo must be PNG, JPG, WebP or SVG.") };
+    if (file.size > LOGO_MAX_BYTES) return { ok: false, message: t("Logo must be under 300 KB.") };
     patch.logo = `data:${file.type};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}`;
   }
   await getDb().update(orgs).set(patch).where(eq(orgs.id, s.orgId));
   revalidatePath("/app", "layout");
   if (str(fd, "next") === "/app") redirect("/app");
-  return { ok: true, message: "Design saved. Your team and client logins now see it." };
+  return { ok: true, message: t("Design saved. Your team and client logins now see it.") };
 }
 
 export async function saveLayout(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireAdmin();
+  const t = await getT();
   let raw: unknown;
   try {
     raw = JSON.parse(str(fd, "layout"));
   } catch {
-    return { ok: false, message: "Couldn't read that layout." };
+    return { ok: false, message: t("Couldn't read that layout.") };
   }
   await getDb().update(orgs).set({ layout: sanitizeLayout(raw) }).where(eq(orgs.id, s.orgId));
   revalidatePath("/app", "layout");
-  return { ok: true, message: "Workspace default saved. It applies to everyone who hasn’t customised their own view." };
+  return { ok: true, message: t("Workspace default saved. It applies to everyone who hasn’t customised their own view.") };
 }
 
 // Any signed-in person — including client logins — can arrange their own view.
 export async function savePersonalLayout(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireSession();
+  const t = await getT();
   let raw: unknown;
   try {
     raw = JSON.parse(str(fd, "layout"));
   } catch {
-    return { ok: false, message: "Couldn't read that layout." };
+    return { ok: false, message: t("Couldn't read that layout.") };
   }
   const layout = sanitizePersonal(raw);
-  if (!layout) return { ok: false, message: "Couldn't read that layout." };
+  if (!layout) return { ok: false, message: t("Couldn't read that layout.") };
   await getDb().update(users).set({ layout }).where(eq(users.id, s.userId));
   revalidatePath("/app", "layout");
-  return { ok: true, message: "Saved — this is now your view. Nobody else’s changes." };
+  return { ok: true, message: t("Saved — this is now your view. Nobody else’s changes.") };
 }
 
 // Agency sets what a client's page (and that client's logins) show by default.
 export async function saveClientLayout(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireAdmin();
+  const t = await getT();
   let raw: unknown;
   try {
     raw = JSON.parse(str(fd, "layout"));
   } catch {
-    return { ok: false, message: "Couldn't read that layout." };
+    return { ok: false, message: t("Couldn't read that layout.") };
   }
   const layout = sanitizePersonal(raw);
-  if (!layout) return { ok: false, message: "Couldn't read that layout." };
+  if (!layout) return { ok: false, message: t("Couldn't read that layout.") };
   const [c] = await getDb()
     .update(clients)
     .set({ layout })
     .where(and(eq(clients.id, Number(fd.get("clientId"))), eq(clients.orgId, s.orgId)))
     .returning();
-  if (!c) return { ok: false, message: "Client not found." };
+  if (!c) return { ok: false, message: t("Client not found.") };
   revalidatePath("/app", "layout");
-  return { ok: true, message: `Saved as ${c.name}’s default. Their logins see it unless they’ve saved their own view.` };
+  return { ok: true, message: t("Saved as {name}’s default. Their logins see it unless they’ve saved their own view.", { name: c.name }) };
 }
 
 export async function resetClientLayout(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireAdmin();
+  const t = await getT();
   await getDb()
     .update(clients)
     .set({ layout: null })
     .where(and(eq(clients.id, Number(fd.get("clientId"))), eq(clients.orgId, s.orgId)));
   revalidatePath("/app", "layout");
-  return { ok: true, message: "This client now uses the workspace default." };
+  return { ok: true, message: t("This client now uses the workspace default.") };
 }
 
 export async function resetPersonalLayout(): Promise<Result> {
   const s = await requireSession();
+  const t = await getT();
   await getDb().update(users).set({ layout: null }).where(eq(users.id, s.userId));
   revalidatePath("/app", "layout");
-  return { ok: true, message: "Back to the workspace default. Reopen Customize to see it." };
+  return { ok: true, message: t("Back to the workspace default. Reopen Customize to see it.") };
 }
 
 // Each person's own theme/accent; empty means "use the agency's design".
 export async function savePersonalDesign(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireSession();
+  const t = await getT();
   const theme = str(fd, "theme");
   const color = str(fd, "color").toLowerCase();
-  if (theme && !(THEMES as readonly string[]).includes(theme)) return { ok: false, message: "Pick a theme." };
-  if (color && !isHex(color)) return { ok: false, message: "Colour must look like #5b4bf0." };
+  if (theme && !(THEMES as readonly string[]).includes(theme)) return { ok: false, message: t("Pick a theme.") };
+  if (color && !isHex(color)) return { ok: false, message: t("Colour must look like #5b4bf0.") };
   const style = styleFrom(fd);
   const design = theme || color || Object.keys(style).length ? { theme: (theme || null) as Theme | null, color: color || null, style } : null;
   await getDb().update(users).set({ design }).where(eq(users.id, s.userId));
   revalidatePath("/app", "layout");
-  return { ok: true, message: design ? "Saved — this is your design. Nobody else’s changes." : "Back to the agency’s design." };
+  return { ok: true, message: design ? t("Saved — this is your design. Nobody else’s changes.") : t("Back to the agency’s design.") };
 }
 
 export async function deleteWorkspace(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireSession();
-  if (s.role !== "owner") return { ok: false, message: "Only the workspace owner can delete it." };
+  const t = await getT();
+  if (s.role !== "owner") return { ok: false, message: t("Only the workspace owner can delete it.") };
   const org = await getOrg(s.orgId);
-  if (str(fd, "confirm") !== org.name) return { ok: false, message: `Type “${org.name}” exactly to confirm.` };
+  if (str(fd, "confirm") !== org.name) return { ok: false, message: t("Type “{name}” exactly to confirm.", { name: org.name }) };
   // Cascades remove every client, account, number, connection token and login.
   await getDb().delete(orgs).where(eq(orgs.id, s.orgId));
   (await cookies()).delete(SESSION_COOKIE);
@@ -481,16 +507,17 @@ function manualInput(fd: FormData): ManualInput {
 
 export async function addManual(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireAdmin();
+  const t = await getT();
   const input = manualInput(fd);
   const problem = validate(input);
-  if (problem) return { ok: false, message: problem };
+  if (problem) return { ok: false, message: t(problem) };
   try {
     await addManualEntry(s.orgId, s.userId, input);
   } catch (e: any) {
-    return { ok: false, message: e.message };
+    return { ok: false, message: t(e.message) };
   }
   revalidatePath("/app/manual");
-  return { ok: true, message: "Added. It's included in every report straight away." };
+  return { ok: true, message: t("Added. It's included in every report straight away.") };
 }
 
 export async function removeManual(fd: FormData) {
@@ -501,15 +528,22 @@ export async function removeManual(fd: FormData) {
 
 export async function importManualCsv(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireAdmin();
+  const t = await getT();
   const org = await getOrg(s.orgId);
   const file = fd.get("file");
-  if (!(file instanceof File) || !file.size) return { ok: false, message: "Choose a CSV file first." };
-  if (file.size > 2_000_000) return { ok: false, message: "That file is over 2 MB. Split it into smaller files." };
+  if (!(file instanceof File) || !file.size) return { ok: false, message: t("Choose a CSV file first.") };
+  if (file.size > 2_000_000) return { ok: false, message: t("That file is over 2 MB. Split it into smaller files.") };
   const { imported, errors } = await importCsv(s.orgId, s.userId, await file.text(), org.currency);
   revalidatePath("/app/manual");
   return {
     ok: imported > 0,
-    message: `Imported ${imported} row${imported === 1 ? "" : "s"}${errors.length ? `, skipped ${errors.length}` : ""}.`,
+    message: errors.length
+      ? imported === 1
+        ? t("Imported 1 row, skipped {skipped}.", { skipped: errors.length })
+        : t("Imported {n} rows, skipped {skipped}.", { n: imported, skipped: errors.length })
+      : imported === 1
+        ? t("Imported 1 row.")
+        : t("Imported {n} rows.", { n: imported }),
     details: errors.slice(0, 10),
   };
 }
@@ -518,20 +552,21 @@ export async function importManualCsv(_: Result | null, fd: FormData): Promise<R
 
 export async function addNote(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireAdmin();
+  const t = await getT();
   const date = str(fd, "date");
   const text = str(fd, "text").slice(0, 280);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, message: "Pick a date." };
-  if (!text) return { ok: false, message: "Write the note." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, message: t("Pick a date.") };
+  if (!text) return { ok: false, message: t("Write the note.") };
   let clientId: number | null = null;
   const raw = str(fd, "clientId");
   if (raw) {
     const [c] = await getDb().select().from(clients).where(and(eq(clients.id, Number(raw)), eq(clients.orgId, s.orgId)));
-    if (!c) return { ok: false, message: "Unknown client." };
+    if (!c) return { ok: false, message: t("Unknown client.") };
     clientId = c.id;
   }
   await getDb().insert(notes).values({ orgId: s.orgId, clientId, date, text, visibleToClient: fd.get("visibleToClient") === "on", createdBy: s.userId });
   revalidatePath("/app", "layout");
-  return { ok: true, message: "Note added to the chart." };
+  return { ok: true, message: t("Note added to the chart.") };
 }
 
 export async function deleteNote(fd: FormData) {
@@ -544,6 +579,7 @@ export async function deleteNote(fd: FormData) {
 
 export async function updateClientPlan(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireAdmin();
+  const t = await getT();
   const num = (k: string) => {
     const v = str(fd, k).replace(/,/g, "");
     if (!v) return null;
@@ -555,10 +591,10 @@ export async function updateClientPlan(_: Result | null, fd: FormData): Promise<
   const feePercent = num("feePercent");
   const targetCpr = num("targetCpr");
   const targetRoas = num("targetRoas");
-  if ([monthlyBudget, monthlyFee, feePercent, targetCpr, targetRoas].some((n) => Number.isNaN(n))) return { ok: false, message: "Use positive numbers only." };
-  if (feePercent != null && feePercent > 100) return { ok: false, message: "Fee percent can’t be over 100." };
+  if ([monthlyBudget, monthlyFee, feePercent, targetCpr, targetRoas].some((n) => Number.isNaN(n))) return { ok: false, message: t("Use positive numbers only.") };
+  if (feePercent != null && feePercent > 100) return { ok: false, message: t("Fee percent can’t be over 100.") };
   const whatsapp = str(fd, "whatsapp").replace(/[^\d]/g, "") || null;
-  if (whatsapp && (whatsapp.length < 8 || whatsapp.length > 15)) return { ok: false, message: "WhatsApp number: digits with country code, e.g. 201001234567." };
+  if (whatsapp && (whatsapp.length < 8 || whatsapp.length > 15)) return { ok: false, message: t("WhatsApp number: digits with country code, e.g. 201001234567.") };
   const rt = str(fd, "resultType");
   const resultType = RESULT_TYPES.some((r) => r.key === rt) ? (rt as (typeof RESULT_TYPES)[number]["key"]) : undefined;
   const [c] = await getDb()
@@ -566,7 +602,7 @@ export async function updateClientPlan(_: Result | null, fd: FormData): Promise<
     .set({ monthlyBudget, monthlyFee, feePercent, targetCpr: targetCpr || null, targetRoas: targetRoas || null, whatsapp, ...(resultType ? { resultType } : {}) })
     .where(and(eq(clients.id, Number(fd.get("id"))), eq(clients.orgId, s.orgId)))
     .returning();
-  if (!c) return { ok: false, message: "Client not found." };
+  if (!c) return { ok: false, message: t("Client not found.") };
   revalidatePath("/app", "layout");
-  return { ok: true, message: `Saved ${c.name}’s settings.` };
+  return { ok: true, message: t("Saved {name}’s settings.", { name: c.name }) };
 }

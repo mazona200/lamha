@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Source } from "@/lib/db/schema";
 import type { Widgets } from "@/lib/layout";
 import { SOURCE_COLOR, SOURCE_LABEL, SourceIcon } from "@/lib/sources";
+import { useDateLocale, useT } from "@/lib/i18n/client";
 
 type Totals = { spend: number[]; conversions: number[]; revenue: number[]; clicks: number[]; impressions: number[] };
 type Props = {
@@ -34,7 +35,6 @@ function niceMax(v: number) {
   const f = v / exp;
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * exp;
 }
-const label = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const div = (a: number, b: number) => (b ? a / b : NaN);
 
 // Rect with only the top corners rounded, anchored flat on the baseline.
@@ -44,6 +44,9 @@ function topRounded(x: number, y: number, w: number, h: number, r: number) {
 }
 
 export function PerformanceChart({ days, bySource, cur, prev, currency, initialMode = "spend", look = "platform", events = [], notes = [] }: Props) {
+  const t = useT();
+  const locale = useDateLocale();
+  const label = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" });
   const [showCal, setShowCal] = useState(true);
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(720);
@@ -60,11 +63,11 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
   }, []);
 
   const tabs: { key: Mode; label: string }[] = [
-    { key: "spend", label: "Spend" },
-    { key: "results", label: "Results" },
-    { key: "cpr", label: "Cost / result" },
-    ...(hasRevenue ? [{ key: "roas" as Mode, label: "ROAS" }] : []),
-    { key: "ctr", label: "CTR" },
+    { key: "spend", label: t("Spend") },
+    { key: "results", label: t("Results") },
+    { key: "cpr", label: t("Cost / result") },
+    ...(hasRevenue ? [{ key: "roas" as Mode, label: t("ROAS") }] : []),
+    { key: "ctr", label: t("CTR") },
   ];
 
   const stacked = look === "platform" && (mode === "spend" || mode === "results");
@@ -78,9 +81,9 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
         mode === "spend" ? t.spend[i] : mode === "results" ? t.conversions[i] : mode === "cpr" ? div(t.spend[i], t.conversions[i]) : mode === "roas" ? div(t.revenue[i], t.spend[i]) : div(t.clicks[i], t.impressions[i]) * 100,
       );
     // Templates recolour the main series to their own accent.
-    const now = { key: "cur", label: "This period", color: "var(--chart-1, var(--meta))", values: calc(cur) };
-    return bars ? [now] : [now, { key: "prev", label: "Previous period", color: "var(--text-3)", values: calc(prev) }];
-  }, [stacked, bars, bySource, mode, days, cur, prev]);
+    const now = { key: "cur", label: t("This period"), color: "var(--chart-1, var(--meta))", values: calc(cur) };
+    return bars ? [now] : [now, { key: "prev", label: t("Previous period"), color: "var(--text-3)", values: calc(prev) }];
+  }, [stacked, bars, bySource, mode, days, cur, prev, t]);
 
   const fmt = (v: number) => {
     if (!Number.isFinite(v)) return "–";
@@ -148,7 +151,7 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
   return (
     <div className="stack" style={{ gap: 14 }}>
       <div className="between">
-        <div className="tabs" role="tablist" aria-label="Chart metric">
+        <div className="tabs" role="tablist" aria-label={t("Chart metric")}>
           {tabs.map((t) => (
             <button key={t.key} role="tab" aria-selected={mode === t.key} onClick={() => setMode(t.key)}>
               {t.label}
@@ -163,8 +166,8 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
             </span>
           ))}
           {(events.length > 0 || notes.length > 0) && (
-            <button type="button" className="chip-toggle" aria-pressed={showCal} onClick={() => setShowCal((v) => !v)} title="Ramadan, Eid, White Friday and your notes">
-              ◆ Calendar & notes
+            <button type="button" className="chip-toggle" aria-pressed={showCal} onClick={() => setShowCal((v) => !v)} title={t("Ramadan, Eid, White Friday and your notes")}>
+              ◆ {t("Calendar & notes")}
             </button>
           )}
         </div>
@@ -176,7 +179,7 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
           height={H}
           viewBox={`0 0 ${width} ${H}`}
           role="img"
-          aria-label={`${tabs.find((t) => t.key === mode)?.label} per day. Use the arrow keys to read each day.`}
+          aria-label={t("{metric} per day. Use the arrow keys to read each day.", { metric: tabs.find((x) => x.key === mode)?.label ?? "" })}
           tabIndex={0}
           onPointerMove={onMove}
           onPointerDown={onMove}
@@ -326,7 +329,7 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
             ))}
             {stacked && (
               <div className="r total">
-                <span>Total</span>
+                <span>{t("Total")}</span>
                 <b>{fmt(totals[active])}</b>
               </div>
             )}

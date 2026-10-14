@@ -1,16 +1,17 @@
+import type { T } from "@/lib/i18n";
 import type { Insight } from "@/lib/insights";
 import type { Widgets } from "@/lib/layout";
 
 const ICON: Record<Insight["tone"], string> = { good: "↓", bad: "!", info: "i" };
 
-export function Insights({ items, look = "cards" }: { items: Insight[]; look?: Widgets["insights"] }) {
+export function Insights({ items, look = "cards", t }: { items: Insight[]; look?: Widgets["insights"]; t: T }) {
   if (!items.length) return null;
   if (look === "feed") {
     return (
-      <section className="card" aria-label="Highlights">
+      <section className="card" aria-label={t("Highlights")}>
         <div className="card-head">
-          <h2>Highlights</h2>
-          <span className="small subtle">{items.length} change{items.length === 1 ? "" : "s"} worth knowing</span>
+          <h2>{t("Highlights")}</h2>
+          <span className="small subtle">{t(items.length === 1 ? "{n} change worth knowing" : "{n} changes worth knowing", { n: items.length })}</span>
         </div>
         <ul className="insight-feed">
           {items.map((it, i) => (
@@ -30,7 +31,7 @@ export function Insights({ items, look = "cards" }: { items: Insight[]; look?: W
   if (look === "chips") {
     // One compact line; tapping a chip opens its detail.
     return (
-      <section className="insight-chips" aria-label="Highlights">
+      <section className="insight-chips" aria-label={t("Highlights")}>
         {items.map((it, i) => (
           <details key={i} className={`insight-chip ${it.tone}`}>
             <summary>
@@ -44,7 +45,7 @@ export function Insights({ items, look = "cards" }: { items: Insight[]; look?: W
     );
   }
   return (
-    <section className="insights" aria-label="Highlights">
+    <section className="insights" aria-label={t("Highlights")}>
       {items.map((it, i) => (
         <article key={i} className={`insight ${it.tone}`}>
           <div className="insight-top">
@@ -59,20 +60,20 @@ export function Insights({ items, look = "cards" }: { items: Insight[]; look?: W
   );
 }
 
-export function Funnel({ impressions, clicks, results }: { impressions: number; clicks: number; results: number }) {
+export function Funnel({ impressions, clicks, results, t }: { impressions: number; clicks: number; results: number; t: T }) {
   const fmt = (n: number) => (n >= 100_000 ? new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n) : Math.round(n).toLocaleString("en-US"));
   const rate = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(2)}%` : "–");
   const steps = [
-    { label: "Impressions", value: impressions },
-    { label: "Clicks", value: clicks, rate: rate(clicks, impressions), rateLabel: "CTR" },
-    { label: "Results", value: results, rate: rate(results, clicks), rateLabel: "Conversion" },
+    { label: t("Impressions"), value: impressions },
+    { label: t("Clicks"), value: clicks, rate: rate(clicks, impressions), rateLabel: t("CTR") },
+    { label: t("Results"), value: results, rate: rate(results, clicks), rateLabel: t("Conversion") },
   ];
   return (
     <section className="card">
       <div className="card-head">
         <div>
-          <h2>Funnel</h2>
-          <div className="sub">How impressions turn into results</div>
+          <h2>{t("Funnel")}</h2>
+          <div className="sub">{t("How impressions turn into results")}</div>
         </div>
       </div>
       <ol className="funnel">

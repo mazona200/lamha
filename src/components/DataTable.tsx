@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import type { Source } from "@/lib/db/schema";
 import { SOURCE_LABEL, SOURCE_ORDER, SourceIcon, SourceIcons } from "@/lib/sources";
 import { IconDownload, IconSearch } from "./icons";
+import { useDateLocale, useT } from "@/lib/i18n/client";
 
 export type Col = {
   key: string;
@@ -25,7 +26,7 @@ const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const two = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const ok = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 // "2026-10-13" → "Tue 13 Oct". Values stay ISO so the column sorts by date.
-const dayLabel = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const dayFormat = (locale: string) => new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 function Spark({ values }: { values: number[] }) {
   if (!values?.length) return null;
@@ -43,7 +44,7 @@ function Spark({ values }: { values: number[] }) {
   );
 }
 
-function cell(col: Col, row: Row, currency: string) {
+function cell(col: Col, row: Row, currency: string, dayLabel: Intl.DateTimeFormat) {
   const v = row[col.key];
   if (col.blankZero && v === 0) return <span className="subtle">–</span>;
   switch (col.kind) {
@@ -132,6 +133,9 @@ export function DataTable({
   searchable?: boolean;
   exportName?: string;
 }) {
+  const t = useT();
+  const locale = useDateLocale();
+  const dayLabel = useMemo(() => dayFormat(locale), [locale]);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState(defaultSort ?? { key: cols[0].key, dir: "asc" as const });
   const [page, setPage] = useState(0);
@@ -182,23 +186,23 @@ export function DataTable({
         <div className="table-tools">
           {searchable && rows.length > 8 && (
             <label style={{ position: "relative" }}>
-              <span className="sr-only">Search {title}</span>
+              <span className="sr-only">{t("Search {title}", { title })}</span>
               <input
                 type="search"
-                placeholder="Search…"
+                placeholder={t("Search…")}
                 value={q}
                 onChange={(e) => {
                   setQ(e.target.value);
                   setPage(0);
                 }}
-                style={{ paddingLeft: 30, width: 200 }}
+                style={{ paddingInlineStart: 30, width: 200 }}
               />
               <IconSearch className="subtle" />
             </label>
           )}
           <button className="btn secondary sm" type="button" onClick={exportCsv}>
             <IconDownload />
-            Export CSV
+            {t("Export CSV")}
           </button>
         </div>
       </div>
@@ -241,7 +245,7 @@ export function DataTable({
               <tr key={r.id ?? i}>
                 {cols.map((c) => (
                   <td key={c.key} className={numeric(c.kind) ? "r" : undefined}>
-                    {cell(c, r, currency)}
+                    {cell(c, r, currency, dayLabel)}
                   </td>
                 ))}
               </tr>
@@ -249,7 +253,7 @@ export function DataTable({
             {!shown.length && (
               <tr>
                 <td colSpan={cols.length} className="subtle" style={{ textAlign: "center", padding: 28 }}>
-                  {q ? "Nothing matches your search." : "No data for this period."}
+                  {q ? t("Nothing matches your search.") : t("No data for this period.")}
                 </td>
               </tr>
             )}
@@ -259,7 +263,7 @@ export function DataTable({
               <tr>
                 {cols.map((c) => (
                   <td key={c.key} className={numeric(c.kind) ? "r" : undefined}>
-                    {footer[c.key] === undefined ? "" : cell(c, footer, currency)}
+                    {footer[c.key] === undefined ? "" : cell(c, footer, currency, dayLabel)}
                   </td>
                 ))}
               </tr>
@@ -270,13 +274,13 @@ export function DataTable({
       {pages > 1 && (
         <div className="pager">
           <span>
-            {page * pageSize + 1}–{Math.min(filtered.length, (page + 1) * pageSize)} of {filtered.length}
+            {t("{from}–{to} of {total}", { from: page * pageSize + 1, to: Math.min(filtered.length, (page + 1) * pageSize), total: filtered.length })}
           </span>
           <button className="btn secondary sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-            Previous
+            {t("Previous")}
           </button>
           <button className="btn secondary sm" disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)}>
-            Next
+            {t("Next")}
           </button>
         </div>
       )}

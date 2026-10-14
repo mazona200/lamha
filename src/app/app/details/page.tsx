@@ -6,12 +6,16 @@ import { FilterBar } from "@/components/FilterBar";
 import { Report } from "@/components/Report";
 import { getOrg, requireSession } from "@/lib/auth";
 import { adAccounts, clients, getDb, users } from "@/lib/db";
+import { getT } from "@/lib/i18n/server";
 import { resolveView } from "@/lib/layout";
 import { keepQuery, parseFilter, parseRange, RANGE_PRESETS } from "@/lib/queries";
 import { SOURCE_ORDER } from "@/lib/sources";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Details" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Details") };
+}
 
 // The deeper half of the overview: every metric, budget pacing, the daily
 // breakdown, sources, funnel and campaigns, with the same filters.
@@ -25,6 +29,7 @@ export default async function Details({ searchParams }: { searchParams: Promise<
   }
 
   const org = await getOrg(session.orgId);
+  const t = await getT();
   const [me] = await db.select({ layout: users.layout, design: users.design }).from(users).where(eq(users.id, session.userId));
   const design = { agencyTheme: org.theme, agencyColor: org.brandColor, agencyStyle: org.style ?? null, logo: org.logo, workspace: org.name, mine: me?.design ?? null };
   const view = resolveView(org.layout, me?.layout, session.role);
@@ -39,12 +44,12 @@ export default async function Details({ searchParams }: { searchParams: Promise<
     <main className="page">
       <div className="page-head">
         <div className="titles">
-          <nav className="crumbs" aria-label="Breadcrumb">
-            <Link href={`/app${keepQuery(sp)}`}>Overview</Link>
+          <nav className="crumbs" aria-label={t("Breadcrumb")}>
+            <Link href={`/app${keepQuery(sp)}`}>{t("Overview")}</Link>
             <span>/</span>
           </nav>
-          <h1>Details</h1>
-          <p className="muted small">Every metric, budget pacing, day by day, sources, funnel and campaigns.</p>
+          <h1>{t("Details")}</h1>
+          <p className="muted small">{t("Every metric, budget pacing, day by day, sources, funnel and campaigns.")}</p>
         </div>
         <div className="row">
           <CustomizeButton session={session} view={view} workspaceLayout={org.layout} design={design} />

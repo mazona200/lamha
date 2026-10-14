@@ -4,6 +4,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, isToolUIPart } from "ai";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useT } from "@/lib/i18n/client";
 
 const TOOL_LABEL: Record<string, string> = {
   listClients: "Checking clients",
@@ -34,6 +35,7 @@ function Rich({ text }: { text: string }) {
 }
 
 export function AnalystPanel({ isClient, clientNames }: { isClient: boolean; clientNames: Record<string, string> }) {
+  const t = useT();
   const path = usePathname();
   const slug = path.match(/^\/app\/clients\/([^/]+)/)?.[1];
   const clientName = slug ? clientNames[slug] : undefined;
@@ -63,35 +65,40 @@ export function AnalystPanel({ isClient, clientNames }: { isClient: boolean; cli
   };
 
   const suggestions = clientName
-    ? [`How is ${clientName} doing this month?`, `What changed for ${clientName} vs last month?`, `Which ${clientName} campaign should get more budget?`, `لخّص أداء ${clientName} في آخر 30 يوم`]
+    ? [
+        t("How is {name} doing this month?", { name: clientName }),
+        t("What changed for {name} vs last month?", { name: clientName }),
+        t("Which {name} campaign should get more budget?", { name: clientName }),
+        `لخّص أداء ${clientName} في آخر 30 يوم`,
+      ]
     : isClient
-      ? ["How did we do last week?", "What should we improve?", "لخّص الأداء في آخر 30 يوم"]
-      : ["Which clients need attention this week?", "Whose cost per result got worse this month?", "Where did spend grow the most vs last month?", "ما هي أفضل حملة أداءً في آخر 30 يوم؟"];
+      ? [t("How did we do last week?"), t("What should we improve?"), "لخّص الأداء في آخر 30 يوم"]
+      : [t("Which clients need attention this week?"), t("Whose cost per result got worse this month?"), t("Where did spend grow the most vs last month?"), "ما هي أفضل حملة أداءً في آخر 30 يوم؟"];
 
   return (
     <>
-      <button type="button" className="ai-fab" onClick={() => setOpen(true)} aria-label="Ask the AI analyst" aria-expanded={open}>
-        <span aria-hidden>✦</span> Ask AI
+      <button type="button" className="ai-fab" onClick={() => setOpen(true)} aria-label={t("Ask the AI analyst")} aria-expanded={open}>
+        <span aria-hidden>✦</span> {t("Ask AI")}
       </button>
       {open && <div className="ai-scrim" onClick={() => setOpen(false)} />}
-      <aside className={`ai-panel${open ? " open" : ""}`} aria-label="AI analyst" aria-hidden={!open}>
+      <aside className={`ai-panel${open ? " open" : ""}`} aria-label={t("AI analyst")} aria-hidden={!open}>
         <header className="ai-head">
           <div>
-            <b>✦ AI analyst</b>
-            <div className="small subtle">{clientName ? `About ${clientName}` : isClient ? "About your account" : "About all clients"} · English or العربية</div>
+            <b>✦ {t("AI analyst")}</b>
+            <div className="small subtle">{clientName ? t("About {name}", { name: clientName }) : isClient ? t("About your account") : t("About all clients")} · {t("English or العربية")}</div>
           </div>
           <div className="row" style={{ gap: 4 }}>
             {messages.length > 0 && (
-              <button type="button" className="btn ghost sm" onClick={() => setMessages([])}>New chat</button>
+              <button type="button" className="btn ghost sm" onClick={() => setMessages([])}>{t("New chat")}</button>
             )}
-            <button type="button" className="icon-btn" onClick={() => setOpen(false)} aria-label="Close">✕</button>
+            <button type="button" className="icon-btn" onClick={() => setOpen(false)} aria-label={t("Close")}>✕</button>
           </div>
         </header>
 
         <div className="ai-body">
           {messages.length === 0 && (
             <div className="ai-empty">
-              <p className="muted">Ask anything about your ad performance. Answers use your live numbers.</p>
+              <p className="muted">{t("Ask anything about your ad performance. Answers use your live numbers.")}</p>
               <div className="ai-suggest">
                 {suggestions.map((s) => (
                   <button key={s} type="button" onClick={() => ask(s)} dir="auto">{s}</button>
@@ -108,7 +115,7 @@ export function AnalystPanel({ isClient, clientNames }: { isClient: boolean; cli
                   const done = p.state === "output-available" || p.state === "output-error";
                   return (
                     <div key={i} className={`ai-tool${done ? " done" : ""}`}>
-                      {done ? "✓" : "…"} {TOOL_LABEL[name] ?? name}
+                      {done ? "✓" : "…"} {TOOL_LABEL[name] ? t(TOOL_LABEL[name]) : name}
                     </div>
                   );
                 }
@@ -116,16 +123,16 @@ export function AnalystPanel({ isClient, clientNames }: { isClient: boolean; cli
               })}
             </div>
           ))}
-          {status === "submitted" && <div className="ai-msg assistant"><div className="ai-tool">… Thinking</div></div>}
+          {status === "submitted" && <div className="ai-msg assistant"><div className="ai-tool">… {t("Thinking")}</div></div>}
           {error && (
             <div className="notice err" role="alert">
               {/limit/i.test(error.message)
-                ? "You’ve reached the hourly limit for AI questions."
+                ? t("You’ve reached the hourly limit for AI questions.")
                 : /AI_NOT_ENABLED/.test(error.message)
-                  ? "The AI analyst isn’t switched on yet for this workspace."
+                  ? t("The AI analyst isn’t switched on yet for this workspace.")
                   : /AI_BUSY/.test(error.message)
-                    ? "The AI is busy right now — try again in a minute."
-                    : "The AI analyst couldn’t answer just now. Please try again."}
+                    ? t("The AI is busy right now — try again in a minute.")
+                    : t("The AI analyst couldn’t answer just now. Please try again.")}
             </div>
           )}
           <div ref={end} />
@@ -138,11 +145,11 @@ export function AnalystPanel({ isClient, clientNames }: { isClient: boolean; cli
             ask(input);
           }}
         >
-          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask about spend, results, clients…" dir="auto" aria-label="Your question" />
+          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={t("Ask about spend, results, clients…")} dir="auto" aria-label={t("Your question")} />
           {busy ? (
-            <button type="button" className="btn secondary" onClick={() => stop()}>Stop</button>
+            <button type="button" className="btn secondary" onClick={() => stop()}>{t("Stop")}</button>
           ) : (
-            <button type="submit" className="btn" disabled={!input.trim()}>Ask</button>
+            <button type="submit" className="btn" disabled={!input.trim()}>{t("Ask")}</button>
           )}
         </form>
       </aside>

@@ -92,9 +92,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {children}
       <AnalystPanel isClient={session.role === "client"} clientNames={clientNames} />
       <footer className="app-foot">
-        Amounts in {org.currency}; other currencies converted at daily rates.{" "}
+        {t("Amounts in {currency}; other currencies converted at daily rates.", { currency: org.currency })}{" "}
         <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">
-          Rates by Exchange Rate API
+          {t("Rates by Exchange Rate API")}
         </a>
       </footer>
     </AppShell>

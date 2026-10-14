@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import type { Result } from "@/app/app/actions";
 import { useClosingAction } from "./Tabs";
+import { useT } from "@/lib/i18n/client";
 import { CHART_MODES, DEFAULT_LAYOUT, METRICS, PRESETS, SECTIONS, WIDGET_KEYS, WIDGET_STYLES, type Layout, type PersonalLayout, type SectionKey, type WidgetKey, type Widgets } from "@/lib/layout";
 
 type Action = (prev: Result | null, fd: FormData) => Promise<Result>;
@@ -36,21 +37,23 @@ function move<T>(list: T[], i: number, d: -1 | 1) {
 }
 
 function Movers({ i, n, name, onMove }: { i: number; n: number; name: string; onMove: (d: -1 | 1) => void }) {
+  const t = useT();
   return (
     <span className="mover">
-      <button type="button" className="icon-btn" aria-label={`Move ${name} up`} disabled={i === 0} onClick={() => onMove(-1)}>↑</button>
-      <button type="button" className="icon-btn" aria-label={`Move ${name} down`} disabled={i === n - 1} onClick={() => onMove(1)}>↓</button>
+      <button type="button" className="icon-btn" aria-label={t("Move {name} up", { name })} disabled={i === 0} onClick={() => onMove(-1)}>↑</button>
+      <button type="button" className="icon-btn" aria-label={t("Move {name} down", { name })} disabled={i === n - 1} onClick={() => onMove(1)}>↓</button>
     </span>
   );
 }
 
 // One-click templates; picking one fills the editor, nothing is saved until Save.
 function Presets({ onPick }: { onPick: (p: Omit<PersonalLayout, "widgets">, key: string) => void }) {
+  const t = useT();
   const [picked, setPicked] = useState<string | null>(null);
   return (
     <div className="stack" style={{ gap: 8 }}>
-      <h3>Start from a template</h3>
-      <div className="presets" role="group" aria-label="Templates">
+      <h3>{t("Start from a template")}</h3>
+      <div className="presets" role="group" aria-label={t("Templates")}>
         {PRESETS.map((p) => (
           <button
             key={p.key}
@@ -62,8 +65,8 @@ function Presets({ onPick }: { onPick: (p: Omit<PersonalLayout, "widgets">, key:
               onPick(structuredClone(p.layout), p.key);
             }}
           >
-            <b>{p.label}</b>
-            <span>{p.hint}</span>
+            <b>{t(p.label)}</b>
+            <span>{t(p.hint)}</span>
           </button>
         ))}
       </div>
@@ -98,23 +101,24 @@ function WidgetGlyph({ k, c }: { k: WidgetKey; c: string }) {
 }
 
 function WidgetStyles({ value, onChange }: { value: Widgets; onChange: (v: Widgets) => void }) {
+  const t = useT();
   return (
     <div className="stack" style={{ gap: 8 }}>
-      <h3>Widget styles</h3>
+      <h3>{t("Widget styles")}</h3>
       <div className="style-options">
         {WIDGET_KEYS.map((k) => {
           const choices = WIDGET_STYLES[k].choices as readonly (readonly [string, string])[];
           return (
             <div key={k} className="style-card">
               <div className="style-card-head">
-                <span className="style-title">{WIDGET_STYLES[k].label}</span>
-                <span className="style-current">{choices.find(([c]) => c === value[k])?.[1]}</span>
+                <span className="style-title">{t(WIDGET_STYLES[k].label)}</span>
+                <span className="style-current">{t(choices.find(([c]) => c === value[k])?.[1] ?? "")}</span>
               </div>
-              <div className="segmented" role="radiogroup" aria-label={WIDGET_STYLES[k].label}>
+              <div className="segmented" role="radiogroup" aria-label={t(WIDGET_STYLES[k].label)}>
                 {choices.map(([c, l]) => (
                   <button key={c} type="button" role="radio" aria-checked={value[k] === c} onClick={() => onChange({ ...value, [k]: c })}>
                     <WidgetGlyph k={k} c={c} />
-                    <span className="seg-label">{l}</span>
+                    <span className="seg-label">{t(l)}</span>
                   </button>
                 ))}
               </div>
@@ -128,6 +132,7 @@ function WidgetStyles({ value, onChange }: { value: Widgets; onChange: (v: Widge
 
 // Headline-card pickers, default range/chart and widget styles, shared by every editor.
 function Defaults<T extends { headline: Layout["headline"]; range: Layout["range"]; chart: Layout["chart"]; widgets: Widgets }>({ value, onChange }: { value: T; onChange: (v: T) => void }) {
+  const t = useT();
   const setHeadline = (i: number, k: string) => {
     const h = [...value.headline];
     const other = h.indexOf(k as Layout["headline"][number]);
@@ -138,13 +143,13 @@ function Defaults<T extends { headline: Layout["headline"]; range: Layout["range
   return (
     <>
       <div className="stack" style={{ gap: 8 }}>
-        <h3>Headline numbers</h3>
+        <h3>{t("Headline numbers")}</h3>
         <div className="row">
           {value.headline.map((m, i) => (
             <label key={i} className="field" style={{ flex: "1 1 120px" }}>
-              Card {i + 1}
+              {t("Card {n}", { n: i + 1 })}
               <select value={m} onChange={(e) => setHeadline(i, e.target.value)}>
-                {METRICS.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+                {METRICS.map((x) => <option key={x.key} value={x.key}>{t(x.label)}</option>)}
               </select>
             </label>
           ))}
@@ -152,15 +157,15 @@ function Defaults<T extends { headline: Layout["headline"]; range: Layout["range
       </div>
       <div className="row">
         <label className="field" style={{ flex: "1 1 180px" }}>
-          Opens on
+          {t("Opens on")}
           <select value={value.range} onChange={(e) => onChange({ ...value, range: e.target.value as Layout["range"] })}>
-            {Object.entries(RANGE_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            {Object.entries(RANGE_LABELS).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}
           </select>
         </label>
         <label className="field" style={{ flex: "1 1 180px" }}>
-          Chart starts on
+          {t("Chart starts on")}
           <select value={value.chart} onChange={(e) => onChange({ ...value, chart: e.target.value as Layout["chart"] })}>
-            {CHART_MODES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+            {CHART_MODES.map((c) => <option key={c.key} value={c.key}>{t(c.label)}</option>)}
           </select>
         </label>
       </div>
@@ -197,6 +202,7 @@ function ViewEditor({
   // Sections that don't apply here (e.g. "Clients table" on a client's page).
   omit?: SectionKey[];
 }) {
+  const t = useT();
   const [state, act, pending] = useActionState(useClosingAction(save), null);
   const [resetState, resetAct, resetting] = useActionState(useClosingAction(reset), null);
   const [v, setV] = useState<PersonalLayout>(draft);
@@ -213,8 +219,8 @@ function ViewEditor({
         {extra}
         <div className="stack" style={{ gap: 8 }}>
           <div className="between">
-            <h3>Sections</h3>
-            <span className="small subtle" style={{ width: 64, textAlign: "center" }}>Show</span>
+            <h3>{t("Sections")}</h3>
+            <span className="small subtle" style={{ width: 64, textAlign: "center" }}>{t("Show")}</span>
           </div>
           <ol className="section-list">
             {v.order.map((k, i) => {
@@ -235,16 +241,16 @@ function ViewEditor({
               };
               return (
                 <li key={k} style={locked ? { opacity: 0.55 } : undefined}>
-                  <Movers i={vi} n={shown.length} name={s.label} onMove={onMove} />
+                  <Movers i={vi} n={shown.length} name={t(s.label)} onMove={onMove} />
                   <span className="what">
-                    <b>{s.label}</b>
-                    <span className="small subtle">{locked ? lockedHint : s.hint}{s.page === "details" && <span className="page-tag">Details page</span>}</span>
+                    <b>{t(s.label)}</b>
+                    <span className="small subtle">{locked ? lockedHint : t(s.hint)}{s.page === "details" && <span className="page-tag">{t("Details page")}</span>}</span>
                   </span>
                   <span className="toggles">
                     <Switch
                       checked={!locked && !v.hidden.includes(k)}
                       disabled={locked}
-                      label={`Show ${s.label}`}
+                      label={t("Show {name}", { name: t(s.label) })}
                       onChange={(on) => setV({ ...v, hidden: on ? v.hidden.filter((x) => x !== k) : [...v.hidden, k] })}
                     />
                   </span>
@@ -256,7 +262,7 @@ function ViewEditor({
         <Defaults value={v} onChange={setV} />
         {msg && <div className={`notice ${msg.ok ? "ok" : "err"}`} role="status">{msg.message}</div>}
         <div className="row" style={{ justifyContent: "flex-end" }}>
-          <button className="btn" type="submit" disabled={pending}>{pending ? "Saving…" : saveLabel}</button>
+          <button className="btn" type="submit" disabled={pending}>{pending ? t("Saving…") : saveLabel}</button>
         </div>
       </form>
       {showReset && (
@@ -270,8 +276,10 @@ function ViewEditor({
 }
 
 function WorkspaceDefault({ initial, save }: { initial: Layout; save: Action }) {
+  const t = useT();
   const [state, act, pending] = useActionState(useClosingAction(save), null);
   const [v, setV] = useState<Layout>(initial);
+  const [introA, introB] = t("The starting layout for anyone without their own (or their client’s) layout. The {clients} column is also a limit: client logins can never show a section you switch off there.").split("{clients}");
   const toggle = (who: "team" | "clients", k: SectionKey, on: boolean) => {
     const set = new Set(v[who]);
     on ? set.add(k) : set.delete(k);
@@ -280,7 +288,7 @@ function WorkspaceDefault({ initial, save }: { initial: Layout; save: Action }) 
   return (
     <div className="stack" style={{ gap: 20 }}>
       <p className="small muted">
-        The starting layout for anyone without their own (or their client’s) layout. The <b>Clients</b> column is also a limit: client logins can never show a section you switch off there.
+        {introA}<b>{t("Clients")}</b>{introB}
       </p>
       <Presets
         onPick={(p) => setV({ ...v, order: p.order, team: p.order.filter((k) => !p.hidden.includes(k)), headline: p.headline, range: p.range, chart: p.chart })}
@@ -289,10 +297,10 @@ function WorkspaceDefault({ initial, save }: { initial: Layout; save: Action }) 
         <input type="hidden" name="layout" value={JSON.stringify(v)} />
         <div className="stack" style={{ gap: 8 }}>
           <div className="between">
-            <h3>Sections</h3>
+            <h3>{t("Sections")}</h3>
             <span className="small subtle">
-              <span style={{ display: "inline-block", width: 52, textAlign: "center" }}>Team</span>
-              <span style={{ display: "inline-block", width: 52, textAlign: "center" }}>Clients</span>
+              <span style={{ display: "inline-block", width: 52, textAlign: "center" }}>{t("Team")}</span>
+              <span style={{ display: "inline-block", width: 52, textAlign: "center" }}>{t("Clients")}</span>
             </span>
           </div>
           <ol className="section-list">
@@ -300,14 +308,14 @@ function WorkspaceDefault({ initial, save }: { initial: Layout; save: Action }) 
               const s = sectionInfo(k);
               return (
                 <li key={k}>
-                  <Movers i={i} n={v.order.length} name={s.label} onMove={(d) => setV({ ...v, order: move(v.order, i, d) })} />
+                  <Movers i={i} n={v.order.length} name={t(s.label)} onMove={(d) => setV({ ...v, order: move(v.order, i, d) })} />
                   <span className="what">
-                    <b>{s.label}</b>
-                    <span className="small subtle">{s.hint}{s.page === "details" && <span className="page-tag">Details page</span>}</span>
+                    <b>{t(s.label)}</b>
+                    <span className="small subtle">{t(s.hint)}{s.page === "details" && <span className="page-tag">{t("Details page")}</span>}</span>
                   </span>
                   <span className="toggles">
-                    <Switch checked={v.team.includes(k)} onChange={(on) => toggle("team", k, on)} label={`Show ${s.label} to the team by default`} />
-                    <Switch checked={v.clients.includes(k)} onChange={(on) => toggle("clients", k, on)} label={`Allow ${s.label} for client logins`} />
+                    <Switch checked={v.team.includes(k)} onChange={(on) => toggle("team", k, on)} label={t("Show {name} to the team by default", { name: t(s.label) })} />
+                    <Switch checked={v.clients.includes(k)} onChange={(on) => toggle("clients", k, on)} label={t("Allow {name} for client logins", { name: t(s.label) })} />
                   </span>
                 </li>
               );
@@ -317,8 +325,8 @@ function WorkspaceDefault({ initial, save }: { initial: Layout; save: Action }) 
         <Defaults value={v} onChange={setV} />
         {state && <div className={`notice ${state.ok ? "ok" : "err"}`} role="status">{state.message}</div>}
         <div className="row" style={{ justifyContent: "space-between" }}>
-          <button type="button" className="btn ghost" onClick={() => setV(DEFAULT_LAYOUT)}>Reset to built-in default</button>
-          <button className="btn" type="submit" disabled={pending}>{pending ? "Saving…" : "Save workspace default"}</button>
+          <button type="button" className="btn ghost" onClick={() => setV(DEFAULT_LAYOUT)}>{t("Reset to built-in default")}</button>
+          <button className="btn" type="submit" disabled={pending}>{pending ? t("Saving…") : t("Save workspace default")}</button>
         </div>
       </form>
     </div>
@@ -356,35 +364,36 @@ export function CustomizePanel({
   // "My design" (theme + accent) editor, rendered by the server.
   designTab?: React.ReactNode;
 }) {
+  const t = useT();
   const [tab, setTab] = useState<"me" | "design" | "client" | "ws">("me");
   const mine = (
     <ViewEditor
       draft={draft}
       allowed={allowed}
-      lockedHint="Not shared with you by the agency"
-      note={isClient ? "Only you see these changes." : "Only you see these changes — everyone else keeps their own view."}
-      saveLabel="Save my view"
+      lockedHint={t("Not shared with you by the agency")}
+      note={isClient ? t("Only you see these changes.") : t("Only you see these changes — everyone else keeps their own view.")}
+      saveLabel={t("Save my view")}
       save={savePersonal}
       reset={resetPersonal}
-      resetLabel="Reset to the default"
+      resetLabel={t("Reset to the default")}
       showReset={personal}
       omit={isClient ? ["clients"] : []}
     />
   );
   const admin = Boolean(workspace && saveWorkspace);
   const tabs: { key: typeof tab; label: string }[] = [
-    { key: "me", label: "My view" },
-    ...(designTab ? [{ key: "design" as const, label: "My design" }] : []),
-    ...(admin && client && saveClient ? [{ key: "client" as const, label: `${client.name} default` }] : []),
-    ...(admin ? [{ key: "ws" as const, label: "Workspace default" }] : []),
+    { key: "me", label: t("My view") },
+    ...(designTab ? [{ key: "design" as const, label: t("My design") }] : []),
+    ...(admin && client && saveClient ? [{ key: "client" as const, label: t("{name} default", { name: client.name }) }] : []),
+    ...(admin ? [{ key: "ws" as const, label: t("Workspace default") }] : []),
   ];
   if (tabs.length === 1) return mine;
   return (
     <div className="stack" style={{ gap: 18 }}>
       <div className="tabs" role="tablist" style={{ justifySelf: "start" }}>
-        {tabs.map((t) => (
-          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}>
-            {t.label}
+        {tabs.map((x) => (
+          <button key={x.key} type="button" role="tab" aria-selected={tab === x.key} onClick={() => setTab(x.key)}>
+            {x.label}
           </button>
         ))}
       </div>
@@ -395,12 +404,12 @@ export function CustomizePanel({
           <ViewEditor
             draft={client.draft}
             allowed={client.allowed}
-            lockedHint="Switched off for clients in the workspace default"
-            note={`What ${client.name}’s page and ${client.name}’s logins show, unless someone has saved their own view.`}
-            saveLabel={`Save as ${client.name}’s default`}
+            lockedHint={t("Switched off for clients in the workspace default")}
+            note={t("What {name}’s page and {name}’s logins show, unless someone has saved their own view.", { name: client.name })}
+            saveLabel={t("Save as {name}’s default", { name: client.name })}
             save={saveClient}
             reset={resetClient}
-            resetLabel="Use the workspace default for this client"
+            resetLabel={t("Use the workspace default for this client")}
             showReset={client.custom}
             hidden={{ clientId: String(client.id) }}
             omit={["clients"]}

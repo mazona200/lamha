@@ -1,10 +1,13 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { dirOf } from "@/lib/i18n";
+import { useLang, useT } from "@/lib/i18n/client";
 
 // Segmented tabs over server-rendered panels; the active tab is kept in the
 // URL hash so reloads and links land on the same tab.
 export function Tabs({ tabs }: { tabs: { id: string; label: string; count?: number; content: React.ReactNode }[] }) {
+  const rtl = dirOf(useLang()) === "rtl";
   const [active, setActive] = useState(tabs[0]?.id);
   useEffect(() => {
     const h = window.location.hash.slice(1);
@@ -15,7 +18,8 @@ export function Tabs({ tabs }: { tabs: { id: string; label: string; count?: numb
     history.replaceState(null, "", `#${id}`);
   };
   const onKey = (e: React.KeyboardEvent, i: number) => {
-    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    // Arrow keys follow the reading direction (right goes back in Arabic).
+    const d = (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0) * (rtl ? -1 : 1);
     if (!d) return;
     e.preventDefault();
     const next = tabs[(i + d + tabs.length) % tabs.length];
@@ -70,6 +74,7 @@ export function useClosingAction<R extends { ok: boolean }>(action: (prev: R | n
 }
 
 export function Modal({ trigger, title, subtitle, children, wide = false }: { trigger: React.ReactNode; title: string; subtitle?: string; children: React.ReactNode; wide?: boolean }) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const downOutside = useRef(false);
   const close = useCallback(() => ref.current?.close(), []);
@@ -98,7 +103,7 @@ export function Modal({ trigger, title, subtitle, children, wide = false }: { tr
             <h2 style={{ fontSize: 18 }}>{title}</h2>
             {subtitle && <p className="small muted" style={{ marginTop: 4 }}>{subtitle}</p>}
           </div>
-          <button type="button" className="icon-btn" aria-label="Close" onClick={close}>
+          <button type="button" className="icon-btn" aria-label={t("Close")} onClick={close}>
             ✕
           </button>
         </div>

@@ -1,11 +1,12 @@
 import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { PublicFooter, PublicHeader } from "@/components/PublicChrome";
+import { PublicFooter, PublicHeader, rich } from "@/components/PublicChrome";
 import { SubmitButton } from "@/components/SubmitButton";
 import { getSession, startSession } from "@/lib/auth";
 import { verifyPassword } from "@/lib/crypto";
 import { clients, getDb, users } from "@/lib/db";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Sign in" };
 
@@ -27,27 +28,28 @@ async function login(formData: FormData) {
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   if (await getSession()) redirect("/app");
   const { error } = await searchParams;
+  const t = await getT();
   return (
     <div className="public backdrop theme-dark">
       <PublicHeader minimal />
       <div className="auth">
         <form action={login} className="card">
           <div>
-            <h1>Welcome back</h1>
-            <p className="muted small" style={{ marginTop: 4 }}>Sign in to your agency or client dashboard.</p>
+            <h1>{t("Welcome back")}</h1>
+            <p className="muted small" style={{ marginTop: 4 }}>{t("Sign in to your agency or client dashboard.")}</p>
           </div>
-          {error && <div className="notice err" role="alert">That email and password don’t match.</div>}
+          {error && <div className="notice err" role="alert">{t("That email and password don’t match.")}</div>}
           <label className="field">
-            Email
+            {t("Email")}
             <input name="email" type="email" autoComplete="username" required autoFocus />
           </label>
           <label className="field">
-            Password
+            {t("Password")}
             <input name="password" type="password" autoComplete="current-password" required />
           </label>
-          <SubmitButton className="btn lg block" pendingText="Signing in…">Sign in</SubmitButton>
+          <SubmitButton className="btn lg block" pendingText={t("Signing in…")}>{t("Sign in")}</SubmitButton>
           <p className="small muted" style={{ textAlign: "center" }}>
-            New agency? <Link href="/signup">Create a workspace</Link>
+            {rich(t("New agency? {link}"), { link: <Link href="/signup">{t("Create a workspace")}</Link> })}
           </p>
         </form>
       </div>

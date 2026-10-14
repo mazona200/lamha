@@ -1,5 +1,6 @@
 import { resetClientLayout, resetPersonalLayout, saveClientLayout, saveLayout, savePersonalDesign, savePersonalLayout } from "@/app/app/actions";
 import type { DesignStyle, Theme } from "@/lib/branding";
+import { getT } from "@/lib/i18n/server";
 import { resolveView, sanitizeLayout, type View } from "@/lib/layout";
 import type { Session } from "@/lib/session";
 import { CustomizePanel } from "./CustomizePanel";
@@ -9,7 +10,7 @@ import { Modal } from "./Tabs";
 
 // "Customize" for any signed-in person. Owners/admins also get the workspace
 // default tab, and — on a client page — that client's default tab.
-export function CustomizeButton({
+export async function CustomizeButton({
   session,
   view,
   workspaceLayout,
@@ -30,6 +31,7 @@ export function CustomizeButton({
     mine: { theme: Theme | null; color: string | null; style?: Partial<DesignStyle> } | null;
   };
 }) {
+  const t = await getT();
   const admin = session.role !== "client";
   // What a client login would see for this client (ignoring personal views).
   const clientView = client ? resolveView(workspaceLayout, null, "client", client.layout) : null;
@@ -39,11 +41,11 @@ export function CustomizeButton({
       trigger={
         <button type="button" className="btn secondary">
           <IconSettings />
-          Customize{view.personal ? <span className="badge accent plain" style={{ marginLeft: 4 }}>Mine</span> : null}
+          {t("Customize")}{view.personal ? <span className="badge accent plain" style={{ marginInlineStart: 4 }}>{t("Mine")}</span> : null}
         </button>
       }
-      title="Customize your dashboard"
-      subtitle={admin ? "Arrange your own view, or set the defaults your team and clients see." : "Arrange the dashboard the way you like it."}
+      title={t("Customize your dashboard")}
+      subtitle={admin ? t("Arrange your own view, or set the defaults your team and clients see.") : t("Arrange the dashboard the way you like it.")}
     >
       <CustomizePanel
         // Remount with fresh state whenever the saved layouts change (save/reset).

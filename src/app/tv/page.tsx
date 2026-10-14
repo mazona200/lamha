@@ -9,9 +9,13 @@ import { change, count, money, safeDiv } from "@/lib/format";
 import { pacing } from "@/lib/pacing";
 import { byClient, parseRange, totals } from "@/lib/queries";
 import { SOURCE_LABEL, SourceIcon } from "@/lib/sources";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Office TV" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Office TV") };
+}
 
 function Delta({ d, invert }: { d: number | null; invert?: boolean }) {
   if (d == null) return null;
@@ -23,6 +27,7 @@ function Delta({ d, invert }: { d: number | null; invert?: boolean }) {
 export default async function Tv() {
   const s = await requireAdmin();
   const org = await getOrg(s.orgId);
+  const t = await getT();
   const range = parseRange({ range: "7d" }, org.timezone);
   const f = { orgId: org.id };
   const [cur, prev, rows, pace, all] = await Promise.all([
@@ -38,13 +43,13 @@ export default async function Tv() {
 
   const slides = [
     <div key="agency" className="tv-slide">
-      <div className="tv-eyebrow">{org.name} · last 7 days</div>
-      <h1 className="tv-title">All clients</h1>
+      <div className="tv-eyebrow">{org.name} · {t("last 7 days")}</div>
+      <h1 className="tv-title">{t("All clients")}</h1>
       <div className="tv-grid">
-        <div className="tv-stat"><span>Ad spend</span><b>{money(cur.spend, org.currency, { compact: true })}</b><Delta d={change(cur.spend, prev.spend)} /></div>
-        <div className="tv-stat"><span>Results</span><b>{count(cur.conversions)}</b><Delta d={change(cur.conversions, prev.conversions)} /></div>
-        <div className="tv-stat"><span>Cost per result</span><b>{money(cpr(cur), org.currency)}</b><Delta d={change(cpr(cur), cpr(prev))} invert /></div>
-        <div className="tv-stat"><span>Active clients</span><b>{rows.filter((r) => r.clientId != null).length}<small> / {all.length}</small></b></div>
+        <div className="tv-stat"><span>{t("Ad spend")}</span><b>{money(cur.spend, org.currency, { compact: true })}</b><Delta d={change(cur.spend, prev.spend)} /></div>
+        <div className="tv-stat"><span>{t("Results")}</span><b>{count(cur.conversions)}</b><Delta d={change(cur.conversions, prev.conversions)} /></div>
+        <div className="tv-stat"><span>{t("Cost per result")}</span><b>{money(cpr(cur), org.currency)}</b><Delta d={change(cpr(cur), cpr(prev))} invert /></div>
+        <div className="tv-stat"><span>{t("Active clients")}</span><b>{rows.filter((r) => r.clientId != null).length}<small> / {all.length}</small></b></div>
       </div>
       <div className="tv-list">
         {rows.slice(0, 6).map((r) => (
@@ -62,12 +67,12 @@ export default async function Tv() {
         const p = paceBy.get(r.clientId!);
         return (
           <div key={r.clientId} className="tv-slide">
-            <div className="tv-eyebrow">Last 7 days</div>
+            <div className="tv-eyebrow">{t("Last 7 days")}</div>
             <h1 className="tv-title">{r.name}</h1>
             <div className="tv-grid">
-              <div className="tv-stat"><span>Ad spend</span><b>{money(r.spend, org.currency, { compact: true })}</b><Delta d={change(r.spend, r.prevSpend)} /></div>
-              <div className="tv-stat"><span>Results</span><b>{count(r.conversions)}</b><Delta d={change(r.conversions, r.prevConversions)} /></div>
-              <div className="tv-stat"><span>Cost per result</span><b>{money(cpr(r), org.currency)}</b></div>
+              <div className="tv-stat"><span>{t("Ad spend")}</span><b>{money(r.spend, org.currency, { compact: true })}</b><Delta d={change(r.spend, r.prevSpend)} /></div>
+              <div className="tv-stat"><span>{t("Results")}</span><b>{count(r.conversions)}</b><Delta d={change(r.conversions, r.prevConversions)} /></div>
+              <div className="tv-stat"><span>{t("Cost per result")}</span><b>{money(cpr(r), org.currency)}</b></div>
               <div className="tv-stat">
                 <span>{r.revenue > 0 ? "ROAS" : "CTR"}</span>
                 <b>{r.revenue > 0 ? `${safeDiv(r.revenue, r.spend).toFixed(2)}×` : `${(safeDiv(r.clicks, r.impressions) * 100).toFixed(2)}%`}</b>
@@ -77,13 +82,13 @@ export default async function Tv() {
               <div className="tv-spark"><Spark values={r.trend} className="spark tv" /></div>
               <div className="chips">
                 {r.sources.map((src) => (
-                  <span key={src} className="chip"><SourceIcon s={src} />{SOURCE_LABEL[src]}</span>
+                  <span key={src} className="chip"><SourceIcon s={src} />{t(SOURCE_LABEL[src])}</span>
                 ))}
               </div>
               {p && (
                 <div className={`tv-pace ${p.status}`}>
-                  Budget: {money(p.spent, org.currency, { compact: true })} of {money(p.budget, org.currency, { compact: true })} ·{" "}
-                  {p.status === "on-track" ? "on track" : p.status === "over" ? "overspending" : "underspending"}
+                  {t("Budget: {spent} of {budget}", { spent: money(p.spent, org.currency, { compact: true }), budget: money(p.budget, org.currency, { compact: true }) })} ·{" "}
+                  {t(p.status === "on-track" ? "on track" : p.status === "over" ? "overspending" : "underspending")}
                 </div>
               )}
             </div>

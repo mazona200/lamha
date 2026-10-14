@@ -5,6 +5,7 @@ import { HeroPreview } from "@/components/HeroPreview";
 import { PublicFooter, PublicHeader } from "@/components/PublicChrome";
 import { getSession } from "@/lib/auth";
 import { BRAND } from "@/lib/config";
+import { getT } from "@/lib/i18n/server";
 
 const FEATURES = [
   { icon: IconBolt, title: "Connect once, never export again", body: "Sign in with Meta, Google Ads, TikTok, Snapchat and Amazon Ads. Every client ad account is found and refreshed every morning." },
@@ -17,20 +18,21 @@ const FEATURES = [
 
 export default async function Landing() {
   if (await getSession()) redirect("/app");
+  const t = await getT();
   return (
     <div className="public backdrop theme-dark">
       <PublicHeader />
       <section className="hero">
-        <span className="eyebrow">Free during beta</span>
-        <h1>All your clients’ ads. One dashboard. Updated every morning.</h1>
+        <span className="eyebrow">{t("Free during beta")}</span>
+        <h1>{t("All your clients’ ads. One dashboard. Updated every morning.")}</h1>
         <p className="lead">
-          {BRAND.name} pulls Meta, Google, TikTok, Snapchat and Amazon ads for every client into one place — so your team stops building reports and your clients stop asking for them.
+          {t("{brand} pulls Meta, Google, TikTok, Snapchat and Amazon ads for every client into one place — so your team stops building reports and your clients stop asking for them.", { brand: BRAND.name })}
         </p>
         <div className="row" style={{ justifyContent: "center" }}>
-          <Link href="/signup" className="btn lg">Create your agency workspace</Link>
-          <Link href="/login" className="btn secondary lg">Sign in</Link>
+          <Link href="/signup" className="btn lg">{t("Create your agency workspace")}</Link>
+          <Link href="/login" className="btn secondary lg">{t("Sign in")}</Link>
         </div>
-        <p className="small subtle">No credit card. Set up in about five minutes.</p>
+        <p className="small subtle">{t("No credit card. Set up in about five minutes.")}</p>
         <HeroPreview />
       </section>
 
@@ -39,33 +41,33 @@ export default async function Landing() {
           {FEATURES.map((f) => (
             <div key={f.title} className="card feature">
               <span className="icon"><f.icon /></span>
-              <h3 style={{ fontSize: 15 }}>{f.title}</h3>
-              <p>{f.body}</p>
+              <h3 style={{ fontSize: 15 }}>{t(f.title)}</h3>
+              <p>{t(f.body)}</p>
             </div>
           ))}
         </div>
       </section>
 
       <section className="section">
-        <h2 className="big">How it works</h2>
+        <h2 className="big">{t("How it works")}</h2>
         <div className="features">
           {[
             ["1", "Create your workspace", "Pick your reporting currency and timezone."],
             ["2", "Connect your ad platforms", "One sign-in per platform finds every client account you manage."],
             ["3", "Invite your clients", "Each gets a login to their own always-current dashboard."],
-          ].map(([n, t, b]) => (
+          ].map(([n, title, b]) => (
             <div key={n} className="card feature">
               <span className="icon" style={{ fontWeight: 700 }}>{n}</span>
-              <h3 style={{ fontSize: 15 }}>{t}</h3>
-              <p>{b}</p>
+              <h3 style={{ fontSize: 15 }}>{t(title)}</h3>
+              <p>{t(b)}</p>
             </div>
           ))}
         </div>
       </section>
 
       <section className="section" style={{ textAlign: "center", display: "grid", gap: 16, justifyItems: "center" }}>
-        <h2 className="big" style={{ marginBottom: 0 }}>Stop building reports by hand.</h2>
-        <Link href="/signup" className="btn lg">Start free</Link>
+        <h2 className="big" style={{ marginBottom: 0 }}>{t("Stop building reports by hand.")}</h2>
+        <Link href="/signup" className="btn lg">{t("Start free")}</Link>
       </section>
       <PublicFooter />
     </div>

@@ -6,6 +6,7 @@ import { ACCENT_PRESETS, brandTokens, isHex, resolveStyle, styleClasses, THEME_I
 import { StyleOptions } from "./StyleOptions";
 import { PreviewDashboard, ThemeTiles } from "./DesignPicker";
 import { useClosingAction } from "./Tabs";
+import { useT } from "@/lib/i18n/client";
 
 const DEFAULT_ACCENT = "#5b4bf0";
 const TEMPLATES = THEMES.filter((k) => THEME_INFO[k].template);
@@ -25,6 +26,7 @@ export function PersonalDesign({
   logo: string | null;
   action: (prev: Result | null, fd: FormData) => Promise<Result>;
 }) {
+  const tr = useT();
   const [state, formAction, pending] = useActionState(useClosingAction(action), null);
   const [theme, setTheme] = useState<Theme | null>(initial.theme);
   const [color, setColor] = useState<string | null>(initial.color);
@@ -46,8 +48,8 @@ export function PersonalDesign({
   const tokens = useMemo(() => brandTokens(isHex(effColor) ? effColor : DEFAULT_ACCENT)!, [effColor]);
   const template = THEME_INFO[effTheme]?.template ?? false;
   const dark = THEME_INFO[effTheme]?.base === "dark" || (effTheme === "auto" && deviceDark);
-  const t = dark ? tokens.dark : tokens.light;
-  const previewStyle = { "--accent": t.fill, "--accent-ink": t.ink, "--accent-text": t.text, "--accent-soft": t.soft, "--glow-1": t.glow, "--brand": isHex(effColor) ? effColor : DEFAULT_ACCENT, "--brand-ink": tokens.light.ink } as React.CSSProperties;
+  const tk = dark ? tokens.dark : tokens.light;
+  const previewStyle = { "--accent": tk.fill, "--accent-ink": tk.ink, "--accent-text": tk.text, "--accent-soft": tk.soft, "--glow-1": tk.glow, "--brand": isHex(effColor) ? effColor : DEFAULT_ACCENT, "--brand-ink": tokens.light.ink } as React.CSSProperties;
   const agencyAccent = agency.color ?? DEFAULT_ACCENT;
 
   return (
@@ -55,26 +57,26 @@ export function PersonalDesign({
       <input type="hidden" name="theme" value={theme ?? ""} />
       <input type="hidden" name="color" value={color ?? ""} />
       <fieldset disabled={pending} className="stack" style={{ border: 0, padding: 0, margin: 0, gap: 22, minWidth: 0 }}>
-        <p className="small muted">Only you see this. Your agency’s logo stays the same.</p>
+        <p className="small muted">{tr("Only you see this. Your agency’s logo stays the same.")}</p>
         <div className="stack">
-          <h3>Template</h3>
+          <h3>{tr("Template")}</h3>
           <ThemeTiles keys={[null, ...TEMPLATES]} value={theme} onPick={setTheme} agency={agency.theme} accent={tokens} />
-          <h3 style={{ marginTop: 6 }}>Or a classic theme</h3>
+          <h3 style={{ marginTop: 6 }}>{tr("Or a classic theme")}</h3>
           <ThemeTiles keys={CLASSICS} value={theme} onPick={setTheme} accent={tokens} />
         </div>
 
-        {template && <p className="notice small">Templates come with their own colours, fonts and layout. Pick a classic theme to use an accent colour and style options.</p>}
+        {template && <p className="notice small">{tr("Templates come with their own colours, fonts and layout. Pick a classic theme to use an accent colour and style options.")}</p>}
         <div className="stack" hidden={template}>
-          <h3>Accent colour</h3>
-          <div className="swatches" role="group" aria-label="Accent colour">
-            <button type="button" className="swatch agency" title="Agency default" aria-label="Agency default colour" aria-pressed={color === null} onClick={() => setColor(null)} style={{ background: agencyAccent, color: agencyAccent }}>
+          <h3>{tr("Accent colour")}</h3>
+          <div className="swatches" role="group" aria-label={tr("Accent colour")}>
+            <button type="button" className="swatch agency" title={tr("Agency default")} aria-label={tr("Agency default colour")} aria-pressed={color === null} onClick={() => setColor(null)} style={{ background: agencyAccent, color: agencyAccent }}>
               <span aria-hidden>A</span>
             </button>
             {ACCENT_PRESETS.map((p) => (
-              <button key={p.hex} type="button" className="swatch" title={p.name} aria-label={p.name} aria-pressed={color === p.hex} onClick={() => setColor(p.hex)} style={{ background: p.hex, color: p.hex }} />
+              <button key={p.hex} type="button" className="swatch" title={tr(p.name)} aria-label={tr(p.name)} aria-pressed={color === p.hex} onClick={() => setColor(p.hex)} style={{ background: p.hex, color: p.hex }} />
             ))}
-            <label className="swatch" title="Custom colour" style={{ background: "conic-gradient(#f43f5e,#f59e0b,#22c55e,#06b6d4,#6366f1,#d946ef,#f43f5e)", display: "grid", placeItems: "center", overflow: "hidden" }}>
-              <span className="sr-only">Custom colour</span>
+            <label className="swatch" title={tr("Custom colour")} style={{ background: "conic-gradient(#f43f5e,#f59e0b,#22c55e,#06b6d4,#6366f1,#d946ef,#f43f5e)", display: "grid", placeItems: "center", overflow: "hidden" }}>
+              <span className="sr-only">{tr("Custom colour")}</span>
               <input
                 type="color"
                 value={isHex(custom) ? custom : DEFAULT_ACCENT}
@@ -86,25 +88,25 @@ export function PersonalDesign({
               />
             </label>
           </div>
-          <span className="small subtle">The “A” swatch is your agency’s colour.</span>
+          <span className="small subtle">{tr("The “A” swatch is your agency’s colour.")}</span>
         </div>
 
         <div className="stack" hidden={template}>
-          <h3>Style</h3>
+          <h3>{tr("Style")}</h3>
           <StyleOptions value={style} onChange={setStyle} inherit={agencyStyle} />
         </div>
 
         {state && <div className={`notice ${state.ok ? "ok" : "err"}`} role="status">{state.message}</div>}
         <div className="row" style={{ justifyContent: "space-between" }}>
           <button type="button" className="btn ghost" onClick={() => { setTheme(null); setColor(null); setStyle({}); }}>
-            Back to agency default
+            {tr("Back to agency default")}
           </button>
-          <button className="btn" type="submit">{pending ? "Saving…" : "Save my design"}</button>
+          <button className="btn" type="submit">{pending ? tr("Saving…") : tr("Save my design")}</button>
         </div>
       </fieldset>
 
       <div className="stack" style={{ position: "sticky", top: 0 }}>
-        <span className="small subtle">Live preview</span>
+        <span className="small subtle">{tr("Live preview")}</span>
         <div
           className={`preview-frame backdrop ${template ? themeClass(effTheme) : `${themeClass(dark ? "dark" : "light")} ${styleClasses(resolveStyle(agency.style, style))}`}`}
           style={template ? undefined : previewStyle}
