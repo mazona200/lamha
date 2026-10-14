@@ -212,6 +212,8 @@ export default {
   "Logo must be PNG, JPG, WebP or SVG.": "يجب أن يكون الشعار بصيغة PNG أو JPG أو WebP أو SVG.",
   "Logo must be under 300 KB.": "يجب أن يكون حجم الشعار أقل من 300 KB.",
   "Design saved. Your team and client logins now see it.": "تم حفظ التصميم. يراه الآن فريقك وحسابات دخول العملاء.",
+  "Design saved. Your own design was switched back to this one; your team and client logins see it too.":
+    "تم حفظ التصميم. أُعيد تصميمك الشخصي إلى هذا التصميم، ويراه أيضًا فريقك وحسابات دخول العملاء.",
   "Couldn't read that layout.": "تعذّرت قراءة هذا التخطيط.",
   "Workspace default saved. It applies to everyone who hasn’t customised their own view.":
     "تم حفظ الإعداد الافتراضي لمساحة العمل. ينطبق على كل من لم يخصّص عرضه الخاص.",

@@ -386,10 +386,20 @@ export async function saveDesign(_: Result | null, fd: FormData): Promise<Result
     if (file.size > LOGO_MAX_BYTES) return { ok: false, message: t("Logo must be under 300 KB.") };
     patch.logo = `data:${file.type};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}`;
   }
-  await getDb().update(orgs).set(patch).where(eq(orgs.id, s.orgId));
+  const db = getDb();
+  await db.update(orgs).set(patch).where(eq(orgs.id, s.orgId));
+  // A personal design (Your account) wins over the workspace's, so without this
+  // the person who just picked a new template would keep seeing their old one.
+  const [me] = await db.select({ design: users.design }).from(users).where(eq(users.id, s.userId));
+  if (me?.design) await db.update(users).set({ design: null }).where(eq(users.id, s.userId));
   revalidatePath("/app", "layout");
   if (str(fd, "next") === "/app") redirect("/app");
-  return { ok: true, message: t("Design saved. Your team and client logins now see it.") };
+  return {
+    ok: true,
+    message: me?.design
+      ? t("Design saved. Your own design was switched back to this one; your team and client logins see it too.")
+      : t("Design saved. Your team and client logins now see it."),
+  };
 }
 
 export async function saveLayout(_: Result | null, fd: FormData): Promise<Result> {
