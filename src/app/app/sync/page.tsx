@@ -4,7 +4,7 @@ import { getOrg, requireAdmin } from "@/lib/auth";
 import { getDb, syncRuns, type Platform } from "@/lib/db";
 import { dateTime } from "@/lib/format";
 import { connectors } from "@/lib/platforms";
-import { getT } from "@/lib/i18n/server";
+import { getLang, getT } from "@/lib/i18n/server";
 import { syncNow } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ const STATUS = {
 export default async function SyncLog() {
   const s = await requireAdmin();
   const org = await getOrg(s.orgId);
-  const t = await getT();
+  const [t, lang] = await Promise.all([getT(), getLang()]);
   const runs = await getDb().select().from(syncRuns).where(eq(syncRuns.orgId, org.id)).orderBy(desc(syncRuns.startedAt)).limit(30);
 
   return (
@@ -55,7 +55,7 @@ export default async function SyncLog() {
                   const sm = r.summary;
                   return (
                     <tr key={r.id} style={{ verticalAlign: "top" }}>
-                      <td>{dateTime(r.startedAt, org.timezone)}</td>
+                      <td>{dateTime(r.startedAt, org.timezone, lang)}</td>
                       <td>{t(r.trigger === "cron" ? "Daily" : r.trigger === "auto" ? "Auto refresh" : "Manual")}</td>
                       <td><span className={STATUS[r.status].cls}>{t(STATUS[r.status].label)}</span></td>
                       <td className="small">

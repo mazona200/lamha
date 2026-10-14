@@ -5,7 +5,7 @@ import { Spark } from "@/components/Kpis";
 import { getOrg, requireAdmin } from "@/lib/auth";
 import { clients, getDb } from "@/lib/db";
 import { change, count, money, ratio, safeDiv } from "@/lib/format";
-import { getT } from "@/lib/i18n/server";
+import { getLang, getT } from "@/lib/i18n/server";
 import { byClient, parseRange, RANGE_PRESETS } from "@/lib/queries";
 import { SOURCE_LABEL, SOURCE_ORDER, SourceIcon } from "@/lib/sources";
 
@@ -14,8 +14,8 @@ export const dynamic = "force-dynamic";
 export default async function ClientsIndex({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const session = await requireAdmin();
   const org = await getOrg(session.orgId);
-  const t = await getT();
-  const range = parseRange(await searchParams, org.timezone);
+  const [t, lang] = await Promise.all([getT(), getLang()]);
+  const range = parseRange(await searchParams, org.timezone, "30d", lang);
   const [rows, all] = await Promise.all([
     byClient(range, { orgId: org.id }),
     getDb().select().from(clients).where(eq(clients.orgId, org.id)).orderBy(asc(clients.name)),

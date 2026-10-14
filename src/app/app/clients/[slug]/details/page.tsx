@@ -7,7 +7,7 @@ import { Report } from "@/components/Report";
 import { canSeeClient, getOrg, requireSession } from "@/lib/auth";
 import { adAccounts, clients, getDb, users } from "@/lib/db";
 import { dateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n/server";
+import { getLang, getT } from "@/lib/i18n/server";
 import { resolveView } from "@/lib/layout";
 import { keepQuery, parseFilter, parseRange, RANGE_PRESETS } from "@/lib/queries";
 import { SOURCE_ORDER, SourceChip } from "@/lib/sources";
@@ -24,7 +24,7 @@ export default async function ClientDetails({
 }) {
   const session = await requireSession();
   const org = await getOrg(session.orgId);
-  const t = await getT();
+  const [t, lang] = await Promise.all([getT(), getLang()]);
   const { slug } = await params;
   const db = getDb();
   const [client] = await db.select().from(clients).where(and(eq(clients.orgId, org.id), eq(clients.slug, slug)));
@@ -34,7 +34,7 @@ export default async function ClientDetails({
   const [me] = await db.select({ layout: users.layout, design: users.design }).from(users).where(eq(users.id, session.userId));
   const design = { agencyTheme: org.theme, agencyColor: org.brandColor, agencyStyle: org.style ?? null, logo: org.logo, workspace: org.name, mine: me?.design ?? null };
   const view = resolveView(org.layout, me?.layout, session.role, client.layout);
-  const range = parseRange(sp, org.timezone, view.range);
+  const range = parseRange(sp, org.timezone, view.range, lang);
   const filter = { ...parseFilter(sp, org.id), clientIds: [client.id] };
   const accounts = await db.select().from(adAccounts).where(and(eq(adAccounts.orgId, org.id), eq(adAccounts.clientId, client.id)));
   const sources = SOURCE_ORDER.filter((s) => accounts.some((a) => a.platform === s));
@@ -84,7 +84,7 @@ export default async function ClientDetails({
                   <td>{a.name}</td>
                   <td><SourceChip s={a.platform} /></td>
                   <td>{a.currency}</td>
-                  <td className="muted">{a.lastError ? <span className="badge bad">{t("Sync error")}</span> : dateTime(a.lastSyncedAt, org.timezone)}</td>
+                  <td className="muted">{a.lastError ? <span className="badge bad">{t("Sync error")}</span> : dateTime(a.lastSyncedAt, org.timezone, lang)}</td>
                 </tr>
               ))}
             </tbody>

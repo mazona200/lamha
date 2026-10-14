@@ -7,7 +7,7 @@ import { dateTime } from "@/lib/format";
 import { connectors } from "@/lib/platforms";
 import { appConfigured } from "@/lib/platforms/types";
 import { SourceIcon } from "@/lib/sources";
-import { getT } from "@/lib/i18n/server";
+import { getLang, getT } from "@/lib/i18n/server";
 import { disconnect, syncNow } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +26,7 @@ export default async function Connections({ searchParams }: { searchParams: Prom
   const s = await requireAdmin();
   const org = await getOrg(s.orgId);
   const sp = await searchParams;
-  const t = await getT();
+  const [t, lang] = await Promise.all([getT(), getLang()]);
   const db = getDb();
   const [rows, accounts] = await Promise.all([
     db.select().from(connections).where(eq(connections.orgId, org.id)),
@@ -82,7 +82,7 @@ export default async function Connections({ searchParams }: { searchParams: Prom
               </div>
               <div className="between small">
                 {status ?? <span className="badge plain">{t("Not connected")}</span>}
-                {row && <span className="muted">{t("{n} ad accounts", { n: acc?.n ?? 0 })} · {acc?.last ? t("updated {time}", { time: dateTime(acc.last, org.timezone) }) : t("waiting for first sync")}</span>}
+                {row && <span className="muted">{t("{n} ad accounts", { n: acc?.n ?? 0 })} · {acc?.last ? t("updated {time}", { time: dateTime(acc.last, org.timezone, lang) }) : t("waiting for first sync")}</span>}
               </div>
               {row?.lastError && <div className="notice err small">{row.lastError}</div>}
               <div className="row">

@@ -34,7 +34,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const [me] = await db.select({ layout: users.layout, design: users.design }).from(users).where(eq(users.id, session.userId));
   const design = { agencyTheme: org.theme, agencyColor: org.brandColor, agencyStyle: org.style ?? null, logo: org.logo, workspace: org.name, mine: me?.design ?? null };
   const view = resolveView(org.layout, me?.layout, session.role);
-  const range = parseRange(sp, org.timezone, view.range);
+  const range = parseRange(sp, org.timezone, view.range, lang);
   const filter = parseFilter(sp, org.id);
 
   const [conns, [lastRun], clientList, srcs, [{ n: manualCount }], [{ n: loginCount }]] = await Promise.all([
@@ -64,7 +64,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
             {greetBefore}<span className="gradient-text">{firstName}</span>{greetAfter}
           </h1>
           <p className="muted small">
-            {t("Here’s how {org}’s clients are performing", { org: org.name })} · {lastRun?.finishedAt ? t("last synced {when}", { when: dateTime(lastRun.finishedAt, org.timezone) }) : t("not synced yet")}
+            {t("Here’s how {org}’s clients are performing", { org: org.name })} · {lastRun?.finishedAt ? t("last synced {when}", { when: dateTime(lastRun.finishedAt, org.timezone, lang) }) : t("not synced yet")}
           </p>
         </div>
         {hasData && (

@@ -5,7 +5,7 @@ import { getOrg, requireAdmin } from "@/lib/auth";
 import { alertStates, DONE_HIDES_MS, hiddenAsDone } from "@/lib/alerts";
 import { alertActions, getDb, users } from "@/lib/db";
 import { dateTime } from "@/lib/format";
-import { getT } from "@/lib/i18n/server";
+import { getLang, getT } from "@/lib/i18n/server";
 import { reopenAlert } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ const VERB = { assign: "{by} assigned to {assignee}", done: "{by} marked done", 
 export default async function AlertHistory() {
   const s = await requireAdmin();
   const org = await getOrg(s.orgId);
-  const t = await getT();
+  const [t, lang] = await Promise.all([getT(), getLang()]);
   const db = getDb();
   const assignee = alias(users, "assignee");
   const by = alias(users, "by");
@@ -59,7 +59,7 @@ export default async function AlertHistory() {
                 <span className="attn-dot good" aria-hidden />
                 <div className="attn-text">
                   <span>{r.client && <b>{r.client}: </b>}{r.title}</span>
-                  <span className="small muted">{t("Done by {name}", { name: r.by ?? t("someone") })} · {dateTime(r.at, org.timezone)}</span>
+                  <span className="small muted">{t("Done by {name}", { name: r.by ?? t("someone") })} · {dateTime(r.at, org.timezone, lang)}</span>
                 </div>
                 <form action={reopenAlert}>
                   <input type="hidden" name="key" value={r.key} />
@@ -86,7 +86,7 @@ export default async function AlertHistory() {
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id}>
-                    <td className="muted">{dateTime(r.at, org.timezone)}</td>
+                    <td className="muted">{dateTime(r.at, org.timezone, lang)}</td>
                     <td><div className="truncate">{r.client && <b>{r.client}: </b>}{r.title}</div></td>
                     <td>{t(VERB[r.action], { by: r.by ?? t("Someone"), assignee: r.assignee ?? t("someone") })}</td>
                   </tr>

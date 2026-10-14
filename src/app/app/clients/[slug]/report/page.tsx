@@ -31,7 +31,7 @@ export default async function ClientReport({ params, searchParams }: { params: P
   const [client] = await getDb().select().from(clients).where(and(eq(clients.orgId, org.id), eq(clients.slug, slug)));
   if (!client || !canSeeClient(session, client.id)) notFound();
   const sp = await searchParams;
-  const range = parseRange(sp, org.timezone, "lastmonth");
+  const range = parseRange(sp, org.timezone, "lastmonth", lang);
   const f = { orgId: org.id, clientIds: [client.id] };
   const [cur, prev, days, srcs, camps, notes] = await Promise.all([
     totals(range.from, range.to, f),

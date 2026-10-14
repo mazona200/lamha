@@ -1,6 +1,7 @@
 import "server-only";
 import { and, between, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { addDays, todayISO } from "./config";
+import { dateLocale, type Lang } from "./i18n";
 import { adAccounts, clients, dailyStats, getDb, SOURCES, type Source } from "./db";
 
 export type Range = { key: string; label: string; from: string; to: string; prevFrom: string; prevTo: string; days: number };
@@ -29,15 +30,16 @@ export function keepQuery(sp: SP) {
 }
 const str = (v: SP[string]) => (typeof v === "string" ? v : undefined);
 
-const dayName = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const shortDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const dayName = (lang: Lang) => new Intl.DateTimeFormat(dateLocale(lang), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const shortDay = (lang: Lang) => new Intl.DateTimeFormat(dateLocale(lang), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const fmtDay = (d: string, f: Intl.DateTimeFormat) => f.format(new Date(`${d}T00:00:00Z`));
 
 function dayCount(from: string, to: string) {
   return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
 }
 
-export function parseRange(sp: SP, timeZone: string, defaultKey = "30d"): Range {
+// `lang` only affects custom-range labels; preset labels are English keys for t().
+export function parseRange(sp: SP, timeZone: string, defaultKey = "30d", lang: Lang = "en"): Range {
   const today = todayISO(timeZone);
   const key = str(sp.range) ?? defaultKey;
   const iso = /^\d{4}-\d{2}-\d{2}$/;
@@ -52,7 +54,7 @@ export function parseRange(sp: SP, timeZone: string, defaultKey = "30d"): Range 
     from = from0;
     to = to0;
     k = "custom";
-    label = from === to ? fmtDay(from, dayName) : `${fmtDay(from, shortDay)} → ${fmtDay(to, shortDay)}`;
+    label = from === to ? fmtDay(from, dayName(lang)) : `${fmtDay(from, shortDay(lang))} – ${fmtDay(to, shortDay(lang))}`;
   } else if (k === "today") from = today;
   else if (k === "yesterday") from = to = addDays(today, -1);
   else if (k === "7d") from = addDays(today, -6);

@@ -1,3 +1,5 @@
+import { dateLocale, type Lang } from "./i18n";
+
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const two = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -31,10 +33,10 @@ export function change(cur: number, prev: number) {
   return (cur - prev) / prev;
 }
 
-export function shortDate(iso: string) {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+export function shortDate(iso: string, lang: Lang = "en") {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString(dateLocale(lang), { day: "numeric", month: "short", timeZone: "UTC" });
 }
 
-export function dateTime(d: Date | null | undefined, timeZone: string) {
-  return d ? d.toLocaleString("en-GB", { timeZone, dateStyle: "medium", timeStyle: "short" }) : "—";
+export function dateTime(d: Date | null | undefined, timeZone: string, lang: Lang = "en") {
+  return d ? d.toLocaleString(dateLocale(lang), { timeZone, dateStyle: "medium", timeStyle: "short" }) : "—";
 }

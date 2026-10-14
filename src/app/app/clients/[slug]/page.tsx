@@ -12,7 +12,7 @@ import { Report } from "@/components/Report";
 import { canSeeClient, getOrg, requireSession } from "@/lib/auth";
 import { refreshIfStale } from "@/lib/autoRefresh";
 import { adAccounts, clients, getDb, users } from "@/lib/db";
-import { getT } from "@/lib/i18n/server";
+import { getLang, getT } from "@/lib/i18n/server";
 import { resolveView, RESULT_TYPES } from "@/lib/layout";
 import { campaigns, keepQuery, parseFilter, parseRange, RANGE_PRESETS, totals } from "@/lib/queries";
 import { SOURCE_ORDER } from "@/lib/sources";
@@ -28,7 +28,7 @@ export default async function ClientPage({
 }) {
   const session = await requireSession();
   const org = await getOrg(session.orgId);
-  const t = await getT();
+  const [t, lang] = await Promise.all([getT(), getLang()]);
   const { slug } = await params;
   const db = getDb();
   const [client] = await db.select().from(clients).where(and(eq(clients.orgId, org.id), eq(clients.slug, slug)));
@@ -39,7 +39,7 @@ export default async function ClientPage({
   const [me] = await db.select({ layout: users.layout, design: users.design }).from(users).where(eq(users.id, session.userId));
   const design = { agencyTheme: org.theme, agencyColor: org.brandColor, agencyStyle: org.style ?? null, logo: org.logo, workspace: org.name, mine: me?.design ?? null };
   const view = resolveView(org.layout, me?.layout, session.role, client.layout);
-  const range = parseRange(sp, org.timezone, view.range);
+  const range = parseRange(sp, org.timezone, view.range, lang);
   const filter = { ...parseFilter(sp, org.id), clientIds: [client.id] };
   const accounts = await db.select().from(adAccounts).where(and(eq(adAccounts.orgId, org.id), eq(adAccounts.clientId, client.id)));
   const sources = SOURCE_ORDER.filter((s) => accounts.some((a) => a.platform === s));
