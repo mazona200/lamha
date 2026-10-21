@@ -5,10 +5,10 @@ import { getOrg, requireAdmin } from "@/lib/auth";
 import { CURRENCIES, TIMEZONES } from "@/lib/config";
 import { LANG_NAMES, LANGS } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
-import { and, count, eq, inArray } from "drizzle-orm";
-import { PlanPicker } from "@/components/Plans";
-import { clients, getDb, users } from "@/lib/db";
-import { isPlanKey, planOf } from "@/lib/plans";
+import { count, eq } from "drizzle-orm";
+import { PackageBuilder } from "@/components/PackageBuilder";
+import { adAccounts, clients, getDb, stores } from "@/lib/db";
+import { cleanPackage, DEFAULT_PACKAGE, PACKAGE_SOURCES, sourceOfPlatform, type PackageSource } from "@/lib/plans";
 import { deleteWorkspace, saveBilling, saveDesign, savePlan, setWorkspaceLanguage, updateWorkspace } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -25,12 +25,17 @@ export default async function Settings() {
   const org = await getOrg(s.orgId);
   const t = await getT();
   const [pwBefore, pwAfter = ""] = t("Your own password is under {link}.").split("{link}");
-  const plan = planOf(org.plan);
-  const [[{ n: clientCount }], [{ n: teamCount }]] = await Promise.all([
+  const pkg = cleanPackage(org.package);
+  const [[{ n: clientCount }], used, [{ n: storeCount }]] = await Promise.all([
     getDb().select({ n: count() }).from(clients).where(eq(clients.orgId, org.id)),
-    getDb().select({ n: count() }).from(users).where(and(eq(users.orgId, org.id), inArray(users.role, ["owner", "admin"]))),
+    getDb().selectDistinct({ p: adAccounts.platform }).from(adAccounts).where(eq(adAccounts.orgId, org.id)),
+    getDb().select({ n: count() }).from(stores).where(eq(stores.orgId, org.id)),
   ]);
-  const over = (used: number, max: number | null) => max != null && used > max;
+  // Platforms with data that the package doesn't include (fine during the beta).
+  const inUse = new Set(used.map((u) => sourceOfPlatform(u.p)).filter((x): x is PackageSource => x != null));
+  if (storeCount) inUse.add("stores");
+  const outside = pkg ? [...inUse].filter((k) => !pkg.platforms.includes(k)) : [];
+  const label = (k: PackageSource) => t(PACKAGE_SOURCES.find((s) => s.key === k)!.label);
 
   return (
     <main className="page">
@@ -47,16 +52,21 @@ export default async function Settings() {
           <div>
             <h2>{t("Package")}</h2>
             <div className="sub">
-              {t("{clients} of {max} clients", { clients: clientCount, max: plan.clients ?? "∞" })} · {t("{team} of {max} team members", { team: teamCount, max: plan.seats ?? "∞" })}
+              {pkg
+                ? t("{clients} of {max} clients · {platforms}", { clients: clientCount, max: pkg.clients, platforms: pkg.platforms.map(label).join(", ") })
+                : t("No package picked yet. Choose the platforms you run and how many clients you manage.")}
             </div>
           </div>
         </div>
         <div className="card-body stack">
-          {(over(clientCount, plan.clients) || over(teamCount, plan.seats)) && (
-            <div className="notice warn">{t("You're over this package's limits. That's fine during the beta; once billing starts you'd move up a package.")}</div>
+          {pkg && (clientCount > pkg.clients || outside.length > 0) && (
+            <div className="notice warn">
+              {clientCount > pkg.clients && t("You have more clients than this package covers.")} {outside.length > 0 && t("You also have data from {platforms}, which isn't in it.", { platforms: outside.map(label).join(", ") })}{" "}
+              {t("That's fine during the beta; adjust it here before billing starts.")}
+            </div>
           )}
           <ActionForm action={savePlan} className="stack">
-            <PlanPicker t={t} value={isPlanKey(org.plan) ? org.plan : "agency"} />
+            <PackageBuilder initial={pkg ?? { ...DEFAULT_PACKAGE, platforms: inUse.size ? PACKAGE_SOURCES.map((s) => s.key).filter((k) => inUse.has(k)) : DEFAULT_PACKAGE.platforms, clients: Math.max(1, clientCount) }} />
             <div><button className="btn" type="submit">{t("Save package")}</button></div>
           </ActionForm>
           <p className="small subtle" style={{ margin: 0 }}>{t("Every package is free while we're in beta. We'll tell you well before billing starts.")}</p>
@@ -80,7 +90,7 @@ export default async function Settings() {
           <div className="card-head">
             <div>
               <h2>{t("Workspace")}</h2>
-              <div className="sub">{t("Package: {plan} · free during beta", { plan: t(plan.name) })}</div>
+              <div className="sub">{t("Free during beta")}</div>
             </div>
           </div>
           <div className="card-body">

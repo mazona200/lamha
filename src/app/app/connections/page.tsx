@@ -5,6 +5,7 @@ import { getOrg, requireAdmin } from "@/lib/auth";
 import { adAccounts, connections, getDb, MARKETPLACES, PLATFORMS, type Platform } from "@/lib/db";
 import { dateTime } from "@/lib/format";
 import { MARKET_LABEL } from "@/lib/marketplace";
+import { cleanPackage, sourceOfPlatform } from "@/lib/plans";
 import { connectors } from "@/lib/platforms";
 import { appConfigured } from "@/lib/platforms/types";
 import { SourceIcon } from "@/lib/sources";
@@ -48,6 +49,13 @@ export default async function Connections({ searchParams }: { searchParams: Prom
       .where(eq(adAccounts.orgId, org.id))
       .groupBy(adAccounts.platform),
   ]);
+
+  // Platforms outside the workspace's package still work during the beta; just say so.
+  const pkg = cleanPackage(org.package);
+  const outside = (platform: string) => {
+    const src = sourceOfPlatform(platform);
+    return pkg != null && src != null && !pkg.platforms.includes(src) ? <span className="badge plain" title={t("Change it in Settings → Package")}>{t("Not in your package · free in beta")}</span> : null;
+  };
 
   return (
     <main className="page">
@@ -93,7 +101,7 @@ export default async function Connections({ searchParams }: { searchParams: Prom
                 </div>
               </div>
               <div className="between small">
-                {status ?? <span className="badge plain">{t("Not connected")}</span>}
+                <span className="row" style={{ gap: 6 }}>{status ?? <span className="badge plain">{t("Not connected")}</span>}{outside(p)}</span>
                 {row && <span className="muted">{t("{n} ad accounts", { n: acc?.n ?? 0 })} · {acc?.last ? t("updated {time}", { time: dateTime(acc.last, org.timezone, lang) }) : t("waiting for first sync")}</span>}
               </div>
               {row?.lastError && <div className="notice err small">{row.lastError}</div>}
@@ -136,7 +144,7 @@ export default async function Connections({ searchParams }: { searchParams: Prom
                 </div>
               </div>
               <div className="between small">
-                <span className={`badge ${acc ? "ok" : "plain"}`}>{acc ? t("Reports imported") : t("Nothing imported yet")}</span>
+                <span className="row" style={{ gap: 6 }}><span className={`badge ${acc ? "ok" : "plain"}`}>{acc ? t("Reports imported") : t("Nothing imported yet")}</span>{outside(m)}</span>
                 {acc && <span className="muted">{t("{n} ad accounts", { n: acc.n })} · {acc.last ? t("updated {time}", { time: dateTime(acc.last, org.timezone, lang) }) : ""}</span>}
               </div>
               <div className="small muted">{t("No live connection is offered, so you add its report here.")}</div>

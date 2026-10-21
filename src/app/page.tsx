@@ -3,7 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { IconBolt, IconChart, IconEdit, IconGlobe, IconLock, IconUsers } from "@/components/icons";
 import { HeroPreview } from "@/components/HeroPreview";
-import { PlanCards } from "@/components/Plans";
+import { PackageBuilder } from "@/components/PackageBuilder";
+import { ALWAYS_INCLUDED, DEFAULT_PACKAGE } from "@/lib/plans";
 import { PublicFooter, PublicHeader } from "@/components/PublicChrome";
 import { getSession } from "@/lib/auth";
 import { BRAND } from "@/lib/config";
@@ -76,9 +77,15 @@ export default async function Landing() {
       </section>
 
       <section className="section" id="pricing">
-        <h2 className="big" style={{ marginBottom: 8 }}>{t("Packages")}</h2>
-        <p className="muted" style={{ textAlign: "center", margin: "0 0 30px" }}>{t("Every package is free while we're in beta. No credit card.")}</p>
-        <PlanCards t={t} />
+        <h2 className="big" style={{ marginBottom: 8 }}>{t("Build your package")}</h2>
+        <p className="muted" style={{ textAlign: "center", margin: "0 0 30px" }}>{t("Pay only for the platforms you run and the clients you manage. Free while we're in beta, no credit card.")}</p>
+        <div className="card pkg-card">
+          <PackageBuilder initial={DEFAULT_PACKAGE} cta />
+          <div>
+            <h3 className="small muted" style={{ margin: "0 0 8px" }}>{t("Every package includes")}</h3>
+            <ul className="pkg-included">{ALWAYS_INCLUDED.map((f) => <li key={f}>{t(f)}</li>)}</ul>
+          </div>
+        </div>
       </section>
 
       <section className="section" style={{ textAlign: "center", display: "grid", gap: 16, justifyItems: "center" }}>

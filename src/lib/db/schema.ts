@@ -32,8 +32,10 @@ export const orgs = pgTable("orgs", {
   // Reporting currency and the timezone "today" is computed in.
   currency: text("currency").notNull().default("EGP"),
   timezone: text("timezone").notNull().default("Africa/Cairo"),
-  // Package picked at sign-up (lib/plans.ts); "beta" = before packages existed.
-  plan: text("plan").$type<import("../plans").OrgPlan>().notNull().default("beta"),
+  // "custom" once a package is picked (see `package`); "beta" = before packages existed.
+  plan: text("plan").notNull().default("beta"),
+  // Platforms and number of clients picked at sign-up or in Settings (lib/plans.ts).
+  package: jsonb("package").$type<import("../plans").Package>(),
   // White-label: accent colour (#rrggbb) and a small logo stored as a data URL.
   brandColor: text("brand_color"),
   // Font, corners, density, effects, background, numbers, sidebar (lib/branding.ts).

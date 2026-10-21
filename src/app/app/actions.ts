@@ -20,7 +20,7 @@ import { draftMonth, invoiceTotals } from "@/lib/invoices";
 import { addManualEntry, deleteManualEntry, importCsv, validate, type ManualInput } from "@/lib/manual";
 import { sanitizeLayout, sanitizePersonal, RESULT_TYPES } from "@/lib/layout";
 import { slugify } from "@/lib/matching";
-import { isPlanKey } from "@/lib/plans";
+import { packageFromForm } from "@/lib/plans";
 import { SESSION_COOKIE } from "@/lib/session";
 import { reconvertOrg, runOrgSync } from "@/lib/sync";
 
@@ -507,9 +507,9 @@ export async function deleteWorkspace(_: Result | null, fd: FormData): Promise<R
 export async function savePlan(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireAdmin();
   const t = await getT();
-  const plan = str(fd, "plan");
-  if (!isPlanKey(plan)) return { ok: false, message: t("Pick a package.") };
-  await getDb().update(orgs).set({ plan }).where(eq(orgs.id, s.orgId));
+  const pkg = packageFromForm(fd);
+  if (!pkg) return { ok: false, message: t("Pick at least one platform.") };
+  await getDb().update(orgs).set({ plan: "custom", package: pkg }).where(eq(orgs.id, s.orgId));
   revalidatePath("/app/settings");
   return { ok: true, message: t("Package saved.") };
 }

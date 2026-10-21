@@ -1,52 +1,65 @@
-// Packages shown on the landing page, at sign-up and in Settings. Everything
-// is free during the beta; the plan an agency picks is saved so billing can
-// start from it later. PRICES ARE PLACEHOLDERS until Mazen and Ali set them.
-export const PLAN_KEYS = ["starter", "growth", "agency"] as const;
-export type PlanKey = (typeof PLAN_KEYS)[number];
-// "beta" = workspaces made before packages existed; treated like Agency.
-export type OrgPlan = PlanKey | "beta";
+// Build-your-own packages: an agency picks the platforms it runs and how many
+// clients it manages, and the price follows. Everything is free during the
+// beta; the choice is saved so billing can start from it later.
+// THE RATE AND BRACKET ARE PLACEHOLDERS until Mazen and Ali set the prices.
+export const PRICE_PER_PLATFORM_PER_BRACKET_USD = 5;
+export const CLIENTS_PER_BRACKET = 5;
+export const MAX_CLIENTS = 100; // the slider's top; more is "100+" (talk to us)
 
-export type Plan = {
-  key: PlanKey;
-  name: string;
-  tagline: string;
-  priceUsd: number; // per month after the beta
-  clients: number | null; // null = unlimited
-  seats: number | null; // team members (client logins are always free)
-  features: string[];
-  popular?: boolean;
-};
+export const PACKAGE_SOURCES = [
+  { key: "meta", label: "Meta", detail: "Facebook & Instagram" },
+  { key: "google", label: "Google Ads", detail: "Search, YouTube, Performance Max" },
+  { key: "tiktok", label: "TikTok", detail: "TikTok Ads" },
+  { key: "snapchat", label: "Snapchat", detail: "Snap Ads" },
+  { key: "amazon", label: "Amazon Ads", detail: "Sponsored ads, Egypt, UAE, Saudi" },
+  { key: "delivery", label: "Delivery apps", detail: "Talabat, HungerStation, Noon Minutes" },
+  { key: "stores", label: "Stores (true ROAS)", detail: "Shopify, WooCommerce, Salla, Zid" },
+] as const;
+export type PackageSource = (typeof PACKAGE_SOURCES)[number]["key"];
+export type Package = { platforms: PackageSource[]; clients: number };
 
-export const PLANS: Plan[] = [
-  {
-    key: "starter",
-    name: "Starter",
-    tagline: "For freelancers and small teams",
-    priceUsd: 29,
-    clients: 5,
-    seats: 2,
-    features: ["Meta, Google, TikTok, Snapchat and Amazon", "Client logins", "PDF reports and WhatsApp summaries", "Arabic and English"],
-  },
-  {
-    key: "growth",
-    name: "Growth",
-    tagline: "For growing agencies",
-    priceUsd: 79,
-    clients: 20,
-    seats: 6,
-    popular: true,
-    features: ["Everything in Starter", "True ROAS from Shopify, WooCommerce, Salla and Zid", "Talabat, HungerStation and Noon Minutes", "Value ledger and client approvals", "Invoices and profit view"],
-  },
-  {
-    key: "agency",
-    name: "Agency",
-    tagline: "For agencies running many brands",
-    priceUsd: 199,
-    clients: null,
-    seats: null,
-    features: ["Everything in Growth", "Unlimited clients and team", "Live war room for the office", "Prospect audit pages with your brand", "Priority support on WhatsApp"],
-  },
+// Included whatever the package.
+export const ALWAYS_INCLUDED = [
+  "Unlimited team members and client logins",
+  "PDF reports and WhatsApp summaries",
+  "Value ledger and client approvals",
+  "Live war room and prospect audits",
+  "Arabic and English",
 ];
 
-export const isPlanKey = (v: unknown): v is PlanKey => (PLAN_KEYS as readonly string[]).includes(v as string);
-export const planOf = (p: OrgPlan | string | null | undefined): Plan => PLANS.find((x) => x.key === p) ?? PLANS[PLANS.length - 1];
+export const DEFAULT_PACKAGE: Package = { platforms: ["meta", "tiktok"], clients: 10 };
+
+const isSource = (v: unknown): v is PackageSource => PACKAGE_SOURCES.some((s) => s.key === v);
+
+export function cleanPackage(raw: { platforms?: unknown; clients?: unknown } | null | undefined): Package | null {
+  if (!raw) return null;
+  const list = Array.isArray(raw.platforms) ? raw.platforms : [];
+  const platforms = PACKAGE_SOURCES.map((s) => s.key).filter((k) => list.includes(k)) as PackageSource[];
+  const clients = Math.round(Number(raw.clients));
+  if (!platforms.length || !Number.isFinite(clients) || clients < 1) return null;
+  return { platforms, clients: Math.min(clients, MAX_CLIENTS + 1) };
+}
+
+// From a submitted form: platforms checkboxes + a clients number.
+export function packageFromForm(fd: FormData): Package | null {
+  return cleanPackage({ platforms: fd.getAll("platforms").map(String).filter(isSource), clients: fd.get("clients") });
+}
+
+// From a link like /signup?platforms=meta,tiktok&clients=12.
+export function packageFromQuery(platforms?: string, clients?: string): Package {
+  return cleanPackage({ platforms: (platforms ?? "").split(","), clients }) ?? DEFAULT_PACKAGE;
+}
+
+export const brackets = (clients: number) => Math.max(1, Math.ceil(clients / CLIENTS_PER_BRACKET));
+
+// Monthly price after the beta; null = above the slider, priced by hand.
+export function monthlyPrice(p: Package): number | null {
+  if (p.clients > MAX_CLIENTS) return null;
+  return p.platforms.length * brackets(p.clients) * PRICE_PER_PLATFORM_PER_BRACKET_USD;
+}
+
+// Which package source an ad account's platform falls under.
+export function sourceOfPlatform(platform: string): PackageSource | null {
+  if (platform === "talabat" || platform === "hungerstation" || platform === "noonminutes") return "delivery";
+  return isSource(platform) ? platform : null;
+}
