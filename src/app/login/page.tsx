@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { PublicFooter, PublicHeader, rich } from "@/components/PublicChrome";
+import { PublicFooter, PublicHeader } from "@/components/PublicChrome";
+import { AuthShowcase } from "@/components/AuthShowcase";
 import { SubmitButton } from "@/components/SubmitButton";
 import { getSession, startSession } from "@/lib/auth";
 import { verifyPassword } from "@/lib/crypto";
@@ -33,13 +34,15 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { error } = await searchParams;
   const t = await getT();
   return (
-    <div className="public backdrop theme-dark">
+    <div className="public backdrop theme-dark auth-page">
+      <div className="aurora" aria-hidden><i /><i /><i /></div>
       <PublicHeader minimal />
-      <div className="auth">
-        <form action={login} className="card">
-          <div>
+      <div className="auth-split">
+        <form action={login} className="card auth-card auth-login">
+          <div className="auth-title">
+            <span className="eyebrow">{t("Lamha")}</span>
             <h1>{t("Welcome back")}</h1>
-            <p className="muted small" style={{ marginTop: 4 }}>{t("Sign in to your agency or client dashboard.")}</p>
+            <p className="muted">{t("Sign in to your agency or client dashboard.")}</p>
           </div>
           {error && <div className="notice err" role="alert">{t("That email and password don’t match.")}</div>}
           <label className="field">
@@ -50,11 +53,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             {t("Password")}
             <input name="password" type="password" autoComplete="current-password" required />
           </label>
-          <SubmitButton className="btn lg block" pendingText={t("Signing in…")}>{t("Sign in")}</SubmitButton>
-          <p className="small muted" style={{ textAlign: "center" }}>
-            {rich(t("New agency? {link}"), { link: <Link href="/signup">{t("Create a workspace")}</Link> })}
-          </p>
+          <SubmitButton className="btn lg block glow" pendingText={t("Signing in…")}>{t("Sign in")} →</SubmitButton>
+          <div className="auth-or"><span>{t("New here?")}</span></div>
+          <Link href="/signup" className="btn secondary lg block">{t("Create a workspace")}</Link>
         </form>
+        <AuthShowcase />
       </div>
       <PublicFooter />
     </div>

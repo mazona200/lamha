@@ -63,27 +63,31 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   const { error, platforms, clients } = await searchParams;
   const t = await getT();
   return (
-    <div className="public backdrop theme-dark">
+    <div className="public backdrop theme-dark auth-page">
+      <div className="aurora" aria-hidden><i /><i /><i /></div>
       <PublicHeader minimal />
-      <div className="auth">
-        <form action={signup} className="card">
-          <div>
+      <form action={signup} className="auth-wide">
+        <div className="card auth-card auth-a">
+          <div className="auth-title">
+            <span className="eyebrow">{t("Free during beta")}</span>
             <h1>{t("Create your agency workspace")}</h1>
-            <p className="muted small" style={{ marginTop: 4 }}>{t("Step 1 of 2 · Free during beta. No credit card.")}</p>
+            <p className="muted">{t("Every client's ads in one place, by tomorrow morning.")}</p>
           </div>
           {error && <div className="notice err" role="alert">{t(ERRORS[error] ?? "Something went wrong.")}</div>}
           <label className="field">
             {t("Agency name")}
             <input name="agency" required autoFocus />
           </label>
-          <label className="field">
-            {t("Your name")}
-            <input name="name" autoComplete="name" required />
-          </label>
-          <label className="field">
-            {t("Work email")}
-            <input name="email" type="email" autoComplete="email" required />
-          </label>
+          <div className="row">
+            <label className="field" style={{ flex: "1 1 160px" }}>
+              {t("Your name")}
+              <input name="name" autoComplete="name" required />
+            </label>
+            <label className="field" style={{ flex: "1 1 200px" }}>
+              {t("Work email")}
+              <input name="email" type="email" autoComplete="email" required />
+            </label>
+          </div>
           <label className="field">
             <span>{t("Password")} <span className="hint">{t("(10+ characters)")}</span></span>
             <input name="password" type="password" autoComplete="new-password" minLength={10} required />
@@ -102,10 +106,17 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
               </select>
             </label>
           </div>
-          <PackageBuilder initial={packageFromQuery(platforms, clients)} compact />
-          <p className="small muted" style={{ margin: "-6px 0 0" }}>
-            {rich(t("Every package is free while we're in beta. {link}"), { link: <Link href="/#pricing" target="_blank">{t("Compare packages")}</Link> })}
-          </p>
+        </div>
+
+        <div className="card auth-card auth-b">
+          <div className="auth-title">
+            <h2>{t("Build your package")}</h2>
+            <p className="muted small">{t("Pay only for the platforms you run and the clients you manage.")}</p>
+          </div>
+          <PackageBuilder initial={packageFromQuery(platforms, clients)} />
+        </div>
+
+        <div className="card auth-card auth-c">
           <label className="small muted" style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
             <input type="checkbox" name="terms" required style={{ marginTop: 2 }} />
             <span>
@@ -115,12 +126,12 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
               })}
             </span>
           </label>
-          <SubmitButton className="btn lg block" pendingText={t("Creating…")}>{t("Create workspace")}</SubmitButton>
-          <p className="small muted" style={{ textAlign: "center" }}>
+          <SubmitButton className="btn lg block glow" pendingText={t("Creating…")}>{t("Create workspace")} →</SubmitButton>
+          <p className="small muted" style={{ textAlign: "center", margin: 0 }}>
             {rich(t("Already have an account? {link}"), { link: <Link href="/login">{t("Sign in")}</Link> })}
           </p>
-        </form>
-      </div>
+        </div>
+      </form>
       <PublicFooter />
     </div>
   );

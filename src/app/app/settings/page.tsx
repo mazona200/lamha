@@ -65,7 +65,7 @@ export default async function Settings() {
               {t("That's fine during the beta; adjust it here before billing starts.")}
             </div>
           )}
-          <ActionForm action={savePlan} className="stack">
+          <ActionForm action={savePlan} className="stack settings-pkg">
             <PackageBuilder initial={pkg ?? { ...DEFAULT_PACKAGE, platforms: inUse.size ? PACKAGE_SOURCES.map((s) => s.key).filter((k) => inUse.has(k)) : DEFAULT_PACKAGE.platforms, clients: Math.max(1, clientCount) }} />
             <div><button className="btn" type="submit">{t("Save package")}</button></div>
           </ActionForm>
