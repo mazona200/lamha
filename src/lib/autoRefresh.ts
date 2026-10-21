@@ -9,7 +9,8 @@ const STALE_MS = 60 * 60 * 1000;
 // The daily cron (Hobby plan) leaves "today" empty most of the day. When
 // someone opens the dashboard and the last sync is over an hour old, pull
 // today and yesterday in the background; the next page load shows them.
-export async function refreshIfStale(orgId: number) {
+// `staleMs` defaults to an hour; the war room asks for fresher numbers.
+export async function refreshIfStale(orgId: number, staleMs = STALE_MS) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return;
   const db = getDb();
@@ -17,9 +18,9 @@ export async function refreshIfStale(orgId: number) {
     db.select({ at: syncRuns.startedAt }).from(syncRuns).where(eq(syncRuns.orgId, orgId)).orderBy(desc(syncRuns.startedAt)).limit(1),
     db.select({ n: count() }).from(connections).where(eq(connections.orgId, orgId)),
   ]);
-  if (!n || (last && Date.now() - last.at.getTime() < STALE_MS)) return;
+  if (!n || (last && Date.now() - last.at.getTime() < staleMs)) return;
   // Several page loads can arrive at once; the row lock lets exactly one claim the refresh.
-  const cutoff = new Date(Date.now() - STALE_MS);
+  const cutoff = new Date(Date.now() - staleMs);
   const claimed = await db
     .update(orgs)
     .set({ refreshClaimedAt: new Date() })

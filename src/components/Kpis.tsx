@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { MetricTrigger } from "./MetricExplorer";
 import { change, count, money, pct, ratio, safeDiv } from "@/lib/format";
 import type { T } from "@/lib/i18n";
@@ -28,8 +29,8 @@ export function Spark({ values, className = "spark" }: { values: number[]; class
   const x = (i: number) => (i / (pts.length - 1)) * w;
   const y = (v: number) => (max === min ? h / 2 : h - 2 - ((v - min) / (max - min)) * (h - 4));
   const d = pts.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
-  // Server-rendered, so a random id is stable (no hydration).
-  const id = `sp${Math.random().toString(36).slice(2, 9)}`;
+  // useId is the same on the server and in the browser, so this also hydrates cleanly.
+  const id = `sp${useId().replace(/:/g, "")}`;
   return (
     <svg className={className} viewBox={`0 0 ${w} ${h}`} aria-hidden preserveAspectRatio="none">
       <defs>

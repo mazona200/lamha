@@ -23,6 +23,7 @@ export default function manifest(): MetadataRoute.Manifest {
     shortcuts: [
       { name: "Overview", url: "/app", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Clients", url: "/app/clients", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "War room", url: "/war", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Office TV", url: "/tv", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
     ],
   };

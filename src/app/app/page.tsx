@@ -69,6 +69,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         </div>
         {hasData && (
           <div className="row">
+            <Link href="/war" className="btn secondary" target="_blank">◉ {t("War room")}</Link>
             <Link href="/tv" className="btn secondary" target="_blank">▣ {t("Office TV")}</Link>
             <NotesButton notes={chartNotes} clients={clientList} today={todayISO(org.timezone)} />
             <CustomizeButton session={session} view={view} workspaceLayout={org.layout} design={design} />
