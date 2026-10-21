@@ -58,6 +58,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           { href: "/app", label: "Overview", icon: "home" },
           { href: "/app/details", label: "Details", icon: "list" },
           { href: "/app/clients", label: "Clients", icon: "chart" },
+          { href: "/app/delivery", label: "Delivery", icon: "layers" },
           { href: "/app/profit", label: "Profit", icon: "layers" },
           { href: "/app/invoices", label: "Invoices", icon: "receipt" },
         ],
@@ -66,6 +67,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         label: "Data",
         links: [
           { href: "/app/connections", label: "Connections", icon: "plug", badge: broken.length ? `${broken.length}` : undefined },
+          { href: "/app/import", label: "Delivery reports", icon: "receipt" },
           { href: "/app/manual", label: "Manual data", icon: "edit" },
           { href: "/app/sync", label: "Sync log", icon: "refresh" },
         ],

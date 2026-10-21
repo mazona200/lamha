@@ -4,7 +4,7 @@ import { SOURCE_ICON } from "./sourceIcons";
 
 // Fixed order + fixed colour per source, so a source keeps its colour whatever
 // is filtered (validated palette slots 1–5).
-export const SOURCE_ORDER: Source[] = ["meta", "google", "tiktok", "snapchat", "amazon", "manual"];
+export const SOURCE_ORDER: Source[] = ["meta", "google", "tiktok", "snapchat", "amazon", "talabat", "hungerstation", "noonminutes", "manual"];
 
 export const SOURCE_LABEL: Record<Source, string> = {
   meta: "Meta",
@@ -12,6 +12,9 @@ export const SOURCE_LABEL: Record<Source, string> = {
   tiktok: "TikTok",
   snapchat: "Snapchat",
   amazon: "Amazon",
+  talabat: "Talabat",
+  hungerstation: "HungerStation",
+  noonminutes: "Noon Minutes",
   manual: "Manual",
 };
 
@@ -21,6 +24,9 @@ export const SOURCE_COLOR: Record<Source, string> = {
   tiktok: "var(--tiktok)",
   snapchat: "var(--snapchat)",
   amazon: "var(--amazon)",
+  talabat: "var(--talabat)",
+  hungerstation: "var(--hungerstation)",
+  noonminutes: "var(--noonminutes)",
   manual: "var(--manual)",
 };
 

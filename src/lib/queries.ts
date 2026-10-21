@@ -215,3 +215,6 @@ export function allDays(from: string, to: string) {
   for (let d = from; d <= to; d = addDays(d, 1)) out.push(d);
   return out;
 }
+
+// Shared with lib/delivery.ts, which slices the same daily stats differently.
+export { where as statsWhere, metricCols };

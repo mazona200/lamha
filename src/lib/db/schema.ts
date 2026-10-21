@@ -17,7 +17,12 @@ import {
 export const PLATFORMS = ["meta", "google", "tiktok", "snapchat", "amazon"] as const;
 export type Platform = (typeof PLATFORMS)[number];
 // Where an ad account's numbers come from: a connected platform, or entered by hand.
-export const SOURCES = [...PLATFORMS, "manual"] as const;
+// Delivery-app ad portals with no public API: their reports are imported from
+// the portal's CSV/Excel export (lib/marketplace.ts). "Orders" are stored as
+// purchases and the sales they brought as revenue.
+export const MARKETPLACES = ["talabat", "hungerstation", "noonminutes"] as const;
+export type Marketplace = (typeof MARKETPLACES)[number];
+export const SOURCES = [...PLATFORMS, ...MARKETPLACES, "manual"] as const;
 export type Source = (typeof SOURCES)[number];
 
 // An agency workspace. Everything below belongs to exactly one org.
