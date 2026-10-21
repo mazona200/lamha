@@ -22,11 +22,10 @@ async function accessToken(s: Secrets) {
 }
 
 function headers(token: string, loginCustomerId?: string) {
-  const h: Record<string, string> = {
-    authorization: `Bearer ${token}`,
-    "developer-token": env("GOOGLE_ADS_DEVELOPER_TOKEN"),
-    "content-type": "application/json",
-  };
+  const h: Record<string, string> = { authorization: `Bearer ${token}`, "content-type": "application/json" };
+  // Since 10 Sep 2026 access comes from the Google Cloud project behind the
+  // OAuth client and the API ignores this header; still sent when set.
+  if (process.env.GOOGLE_ADS_DEVELOPER_TOKEN) h["developer-token"] = process.env.GOOGLE_ADS_DEVELOPER_TOKEN;
   if (loginCustomerId) h["login-customer-id"] = loginCustomerId;
   return h;
 }
@@ -44,7 +43,7 @@ async function gaql(s: Secrets, token: string, customerId: string, loginCustomer
 export const google: Connector = {
   platform: "google",
   label: "Google Ads",
-  requiredEnv: ["GOOGLE_ADS_DEVELOPER_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
+  requiredEnv: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
   isReady: (s) => Boolean(s.refreshToken),
 
   oauth: {

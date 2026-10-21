@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 
 case "${1:-}" in
   meta)     vars=("META_APP_ID:App ID" "META_APP_SECRET:App secret:secret" "META_LOGIN_CONFIG_ID:Facebook Login for Business configuration ID") ;;
-  google)   vars=("GOOGLE_ADS_DEVELOPER_TOKEN:Google Ads developer token:secret" "GOOGLE_CLIENT_ID:OAuth client ID" "GOOGLE_CLIENT_SECRET:OAuth client secret:secret") ;;
+  google)   vars=("GOOGLE_CLIENT_ID:OAuth client ID" "GOOGLE_CLIENT_SECRET:OAuth client secret:secret" "GOOGLE_ADS_DEVELOPER_TOKEN:Google Ads developer token (optional, press Enter to skip):secret") ;;
   tiktok)   vars=("TIKTOK_APP_ID:App ID" "TIKTOK_APP_SECRET:App secret:secret") ;;
   snapchat) vars=("SNAP_CLIENT_ID:OAuth client ID" "SNAP_CLIENT_SECRET:OAuth client secret:secret") ;;
   amazon)   vars=("AMAZON_CLIENT_ID:Login with Amazon client ID" "AMAZON_CLIENT_SECRET:Login with Amazon client secret:secret") ;;
