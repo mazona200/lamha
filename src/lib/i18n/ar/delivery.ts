@@ -18,6 +18,8 @@ const dict: Dict = {
   "Sponsored listings and promotions from the Talabat advertiser portal.": "القوائم المموّلة والعروض من بوابة معلني طلبات.",
   "Campaign reports from the HungerStation vendor and ads portal.": "تقارير الحملات من بوابة التجار والإعلانات في هنقرستيشن.",
   "Noon Minutes ads and sales reports from noon’s partner portal.": "تقارير إعلانات ومبيعات نون ميتس من بوابة شركاء نون.",
+  "Reports imported": "تم استيراد التقارير",
+  "No live connection is offered, so you add its report here.": "لا يوفّر ربطًا مباشرًا، لذلك تضيف تقريره من هنا.",
   "Nothing imported yet": "لم يُستورد شيء بعد",
   "Platform": "المنصة",
   "Client": "العميل",

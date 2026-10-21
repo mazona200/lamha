@@ -2,8 +2,9 @@ import { and, count, eq, max } from "drizzle-orm";
 import Link from "next/link";
 import { SubmitButton } from "@/components/SubmitButton";
 import { getOrg, requireAdmin } from "@/lib/auth";
-import { adAccounts, connections, getDb, PLATFORMS, type Platform } from "@/lib/db";
+import { adAccounts, connections, getDb, MARKETPLACES, PLATFORMS, type Platform } from "@/lib/db";
 import { dateTime } from "@/lib/format";
+import { MARKET_LABEL } from "@/lib/marketplace";
 import { connectors } from "@/lib/platforms";
 import { appConfigured } from "@/lib/platforms/types";
 import { SourceIcon } from "@/lib/sources";
@@ -18,6 +19,12 @@ export async function generateMetadata() {
 }
 // "Sync now" runs inside this page's server action.
 export const maxDuration = 300;
+
+const MARKET_ABOUT = {
+  talabat: "Sponsored listings and promotions from the Talabat advertiser portal.",
+  hungerstation: "Campaign reports from the HungerStation vendor and ads portal.",
+  noonminutes: "Noon Minutes ads and sales reports from noon’s partner portal.",
+} as const;
 
 const ABOUT: Record<Platform, { letter: string; body: string }> = {
   meta: { letter: "M", body: "Facebook & Instagram ad accounts you can access in Business Manager." },
@@ -112,6 +119,29 @@ export default async function Connections({ searchParams }: { searchParams: Prom
                     <button className="btn ghost" type="submit">{t("Disconnect")}</button>
                   </form>
                 )}
+              </div>
+            </section>
+          );
+        })}
+
+        {MARKETPLACES.map((m) => {
+          const acc = accounts.find((a) => a.platform === m);
+          return (
+            <section key={m} className="card platform" id={m}>
+              <div className="meta-line">
+                <SourceIcon s={m} tile size={40} />
+                <div style={{ flex: 1 }}>
+                  <h2>{MARKET_LABEL[m]}</h2>
+                  <div className="small muted">{t(MARKET_ABOUT[m])}</div>
+                </div>
+              </div>
+              <div className="between small">
+                <span className={`badge ${acc ? "ok" : "plain"}`}>{acc ? t("Reports imported") : t("Nothing imported yet")}</span>
+                {acc && <span className="muted">{t("{n} ad accounts", { n: acc.n })} · {acc.last ? t("updated {time}", { time: dateTime(acc.last, org.timezone, lang) }) : ""}</span>}
+              </div>
+              <div className="small muted">{t("No live connection is offered, so you add its report here.")}</div>
+              <div className="row">
+                <Link className={`btn ${acc ? "secondary" : ""}`} href="/app/import">{t("Import a report")}</Link>
               </div>
             </section>
           );
