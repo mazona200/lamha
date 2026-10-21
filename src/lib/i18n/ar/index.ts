@@ -9,6 +9,7 @@ import exploration from "./exploration";
 import delivery from "./delivery";
 import war from "./war";
 import stores from "./stores";
+import features from "./features";
 
 // Arabic, merged from one file per area of the app (keeps edits separate).
-export const AR: Dict = { ...stores, ...war, ...delivery, ...publicPages, ...pages2, ...pages1, ...customize, ...widgets, ...shell, ...exploration };
+export const AR: Dict = { ...features, ...stores, ...war, ...delivery, ...publicPages, ...pages2, ...pages1, ...customize, ...widgets, ...shell, ...exploration };

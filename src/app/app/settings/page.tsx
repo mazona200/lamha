@@ -5,7 +5,11 @@ import { getOrg, requireAdmin } from "@/lib/auth";
 import { CURRENCIES, TIMEZONES } from "@/lib/config";
 import { LANG_NAMES, LANGS } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
-import { deleteWorkspace, saveBilling, saveDesign, setWorkspaceLanguage, updateWorkspace } from "../actions";
+import { and, count, eq, inArray } from "drizzle-orm";
+import { PlanPicker } from "@/components/Plans";
+import { clients, getDb, users } from "@/lib/db";
+import { isPlanKey, planOf } from "@/lib/plans";
+import { deleteWorkspace, saveBilling, saveDesign, savePlan, setWorkspaceLanguage, updateWorkspace } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +25,12 @@ export default async function Settings() {
   const org = await getOrg(s.orgId);
   const t = await getT();
   const [pwBefore, pwAfter = ""] = t("Your own password is under {link}.").split("{link}");
+  const plan = planOf(org.plan);
+  const [[{ n: clientCount }], [{ n: teamCount }]] = await Promise.all([
+    getDb().select({ n: count() }).from(clients).where(eq(clients.orgId, org.id)),
+    getDb().select({ n: count() }).from(users).where(and(eq(users.orgId, org.id), inArray(users.role, ["owner", "admin"]))),
+  ]);
+  const over = (used: number, max: number | null) => max != null && used > max;
 
   return (
     <main className="page">
@@ -31,6 +41,27 @@ export default async function Settings() {
           <p className="muted small">{pwBefore}<Link href="/app/account">{t("Your account")}</Link>{pwAfter}</p>
         </div>
       </div>
+
+      <section className="card">
+        <div className="card-head">
+          <div>
+            <h2>{t("Package")}</h2>
+            <div className="sub">
+              {t("{clients} of {max} clients", { clients: clientCount, max: plan.clients ?? "∞" })} · {t("{team} of {max} team members", { team: teamCount, max: plan.seats ?? "∞" })}
+            </div>
+          </div>
+        </div>
+        <div className="card-body stack">
+          {(over(clientCount, plan.clients) || over(teamCount, plan.seats)) && (
+            <div className="notice warn">{t("You're over this package's limits. That's fine during the beta; once billing starts you'd move up a package.")}</div>
+          )}
+          <ActionForm action={savePlan} className="stack">
+            <PlanPicker t={t} value={isPlanKey(org.plan) ? org.plan : "agency"} />
+            <div><button className="btn" type="submit">{t("Save package")}</button></div>
+          </ActionForm>
+          <p className="small subtle" style={{ margin: 0 }}>{t("Every package is free while we're in beta. We'll tell you well before billing starts.")}</p>
+        </div>
+      </section>
 
       <section className="card">
         <div className="card-head">
@@ -49,7 +80,7 @@ export default async function Settings() {
           <div className="card-head">
             <div>
               <h2>{t("Workspace")}</h2>
-              <div className="sub">{t("Plan: Free beta")}</div>
+              <div className="sub">{t("Package: {plan} · free during beta", { plan: t(plan.name) })}</div>
             </div>
           </div>
           <div className="card-body">

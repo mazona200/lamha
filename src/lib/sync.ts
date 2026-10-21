@@ -6,6 +6,7 @@ import { loadConverter, type Converter } from "./fx";
 import { clientNameFrom, matchClient, slugify } from "./matching";
 import { connectors } from "./platforms";
 import { syncStores } from "./storeSync";
+import { recordCatches } from "./ledger";
 import { AuthError, type DailyRow } from "./platforms/types";
 
 // Platforms keep revising recent numbers (late conversions, invalid clicks), so
@@ -57,6 +58,8 @@ export async function runOrgSync(orgId: number, trigger: "cron" | "manual" | "au
   const status = failed || summary.accountErrors.length || summary.skipped ? "partial" : "ok";
   await db.update(syncRuns).set({ finishedAt: new Date(), status, summary }).where(eq(syncRuns.id, run.id));
   await db.update(orgs).set({ lastSyncedAt: new Date() }).where(eq(orgs.id, orgId));
+  // Value ledger: log what's flagged now (never fails the sync).
+  await recordCatches(orgId).catch(() => {});
   return { id: run.id, status, summary };
 }
 

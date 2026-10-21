@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { IconBolt, IconChart, IconEdit, IconGlobe, IconLock, IconUsers } from "@/components/icons";
 import { HeroPreview } from "@/components/HeroPreview";
+import { PlanCards } from "@/components/Plans";
 import { PublicFooter, PublicHeader } from "@/components/PublicChrome";
 import { getSession } from "@/lib/auth";
 import { BRAND } from "@/lib/config";
@@ -72,6 +73,12 @@ export default async function Landing() {
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="section" id="pricing">
+        <h2 className="big" style={{ marginBottom: 8 }}>{t("Packages")}</h2>
+        <p className="muted" style={{ textAlign: "center", margin: "0 0 30px" }}>{t("Every package is free while we're in beta. No credit card.")}</p>
+        <PlanCards t={t} />
       </section>
 
       <section className="section" style={{ textAlign: "center", display: "grid", gap: 16, justifyItems: "center" }}>

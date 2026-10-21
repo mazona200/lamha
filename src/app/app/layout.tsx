@@ -42,6 +42,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           ? [
               { href: `/app/clients/${c.slug}`, label: c.name, icon: "chart" },
               { href: `/app/clients/${c.slug}/details`, label: "Details", icon: "list" },
+              { href: "/app/ledger", label: "What we caught", icon: "receipt" },
             ]
           : [],
       },
@@ -58,9 +59,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           { href: "/app", label: "Overview", icon: "home" },
           { href: "/app/details", label: "Details", icon: "list" },
           { href: "/app/clients", label: "Clients", icon: "chart" },
+          { href: "/app/ledger", label: "Value ledger", icon: "receipt" },
           { href: "/app/delivery", label: "Delivery", icon: "layers" },
           { href: "/app/profit", label: "Profit", icon: "layers" },
           { href: "/app/invoices", label: "Invoices", icon: "receipt" },
+          { href: "/app/audits", label: "Prospect audits", icon: "users" },
         ],
       },
       {

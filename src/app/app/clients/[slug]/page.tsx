@@ -17,6 +17,7 @@ import { resolveView, RESULT_TYPES } from "@/lib/layout";
 import { campaigns, keepQuery, parseFilter, parseRange, RANGE_PRESETS, totals } from "@/lib/queries";
 import { SOURCE_ORDER } from "@/lib/sources";
 import { TruthCard } from "@/components/TruthCard";
+import { Approvals } from "@/components/Approvals";
 import { truthByClient, unsettled } from "@/lib/truth";
 
 export const dynamic = "force-dynamic";
@@ -103,8 +104,10 @@ export default async function ClientPage({
         )}
       </div>
       <FilterBar range={range} presets={RANGE_PRESETS} clients={[]} sources={sources} showClients={false} />
+      {session.role === "client" && <Approvals orgId={org.id} client={client} isClient currency={org.currency} timeZone={org.timezone} lang={lang} t={t} appUrl={origin} />}
       {hasStore && truth && <TruthCard truth={truth} currency={org.currency} t={t} unsettled={unsettled(range, org.timezone)} />}
       <Report range={range} filter={filter} currency={org.currency} mode="client" view={view} timeZone={org.timezone} isClient={session.role === "client"} detailsHref={`/app/clients/${client.slug}/details${keepQuery(sp)}`} syncedAt={org.lastSyncedAt} />
+      {staff && <Approvals orgId={org.id} client={client} isClient={false} currency={org.currency} timeZone={org.timezone} lang={lang} t={t} appUrl={origin} />}
 
     </main>
   );

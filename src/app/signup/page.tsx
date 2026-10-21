@@ -2,7 +2,9 @@ import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PublicFooter, PublicHeader, rich } from "@/components/PublicChrome";
+import { PlanPicker } from "@/components/Plans";
 import { SubmitButton } from "@/components/SubmitButton";
+import { isPlanKey } from "@/lib/plans";
 import { getSession, startSession } from "@/lib/auth";
 import { CURRENCIES, TIMEZONES } from "@/lib/config";
 import { hashPassword } from "@/lib/crypto";
@@ -23,6 +25,7 @@ async function signup(formData: FormData) {
   const password = String(formData.get("password") ?? "");
   const currency = get("currency");
   const timezone = get("timezone");
+  const plan = get("plan");
   const fail = (code: string) => redirect(`/signup?error=${code}`);
 
   if (!agency || !name) fail("missing");
@@ -30,13 +33,14 @@ async function signup(formData: FormData) {
   if (password.length < 10) fail("password");
   if (!(CURRENCIES as readonly string[]).includes(currency) || !(TIMEZONES as readonly string[]).includes(timezone)) fail("missing");
   if (formData.get("terms") !== "on") fail("terms");
+  if (!isPlanKey(plan)) fail("plan");
 
   const db = getDb();
   const [taken] = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
   if (taken) fail("taken");
 
   // Whoever signs up in Arabic gets an Arabic workspace (startSession sets the cookie from it).
-  const [org] = await db.insert(orgs).values({ name: agency, currency, timezone, lang: await getLang() }).returning();
+  const [org] = await db.insert(orgs).values({ name: agency, currency, timezone, lang: await getLang(), plan: plan as "starter" }).returning();
   const [user] = await db
     .insert(users)
     .values({ orgId: org.id, email, name, role: "owner", passwordHash: await hashPassword(password) })
@@ -51,11 +55,12 @@ const ERRORS: Record<string, string> = {
   password: "Use a password with at least 10 characters.",
   terms: "Please accept the Terms and Privacy Policy.",
   taken: "That email already has an account. Sign in instead.",
+  plan: "Pick a package.",
 };
 
-export default async function SignupPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function SignupPage({ searchParams }: { searchParams: Promise<{ error?: string; plan?: string }> }) {
   if (await getSession()) redirect("/app");
-  const { error } = await searchParams;
+  const { error, plan } = await searchParams;
   const t = await getT();
   return (
     <div className="public backdrop theme-dark">
@@ -97,6 +102,10 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
               </select>
             </label>
           </div>
+          <PlanPicker t={t} value={isPlanKey(plan) ? plan : "growth"} />
+          <p className="small muted" style={{ margin: "-6px 0 0" }}>
+            {rich(t("Every package is free while we're in beta. {link}"), { link: <Link href="/#pricing" target="_blank">{t("Compare packages")}</Link> })}
+          </p>
           <label className="small muted" style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
             <input type="checkbox" name="terms" required style={{ marginTop: 2 }} />
             <span>

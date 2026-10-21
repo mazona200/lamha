@@ -32,7 +32,8 @@ export const orgs = pgTable("orgs", {
   // Reporting currency and the timezone "today" is computed in.
   currency: text("currency").notNull().default("EGP"),
   timezone: text("timezone").notNull().default("Africa/Cairo"),
-  plan: text("plan").$type<"beta">().notNull().default("beta"),
+  // Package picked at sign-up (lib/plans.ts); "beta" = before packages existed.
+  plan: text("plan").$type<import("../plans").OrgPlan>().notNull().default("beta"),
   // White-label: accent colour (#rrggbb) and a small logo stored as a data URL.
   brandColor: text("brand_color"),
   // Font, corners, density, effects, background, numbers, sidebar (lib/branding.ts).
@@ -350,4 +351,89 @@ export const storeDaily = pgTable(
     lostBase: doublePrecision("lost_base").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.storeId, t.date] })],
+);
+
+// ---------- value ledger ----------
+
+// Every issue Lamha flagged, kept after it's fixed, so an agency can show a
+// client what was caught and roughly what was at stake. One open row per key;
+// it closes (resolvedAt) when the issue stops showing up.
+export const catches = pgTable(
+  "catches",
+  {
+    id: serial("id").primaryKey(),
+    orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
+    clientId: integer("client_id").references(() => clients.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    tone: text("tone").$type<"bad" | "warn">().notNull(),
+    title: text("title").notNull(),
+    detail: text("detail"),
+    // Estimated money at stake in the org's reporting currency, and how it was worked out.
+    value: doublePrecision("value").notNull().default(0),
+    basis: text("basis"),
+    detectedAt: timestamp("detected_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (t) => [index("catches_org_detected_idx").on(t.orgId, t.detectedAt), index("catches_org_open_idx").on(t.orgId, t.key, t.resolvedAt)],
+);
+
+// ---------- client approvals ----------
+
+// The agency asks, the client decides in their login: budget changes, new
+// creatives, campaigns. Every decision stays as a record.
+export const approvals = pgTable(
+  "approvals",
+  {
+    id: serial("id").primaryKey(),
+    orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
+    clientId: integer("client_id").notNull().references(() => clients.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<"budget" | "creative" | "campaign" | "other">().notNull(),
+    title: text("title").notNull(),
+    details: text("details").notNull().default(""),
+    // Reporting currency, e.g. the new monthly budget.
+    amount: doublePrecision("amount"),
+    link: text("link"),
+    status: text("status").$type<"pending" | "approved" | "rejected" | "withdrawn">().notNull().default("pending"),
+    // The client's note with their decision.
+    comment: text("comment"),
+    createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
+    decidedBy: integer("decided_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+  },
+  (t) => [index("approvals_org_client_idx").on(t.orgId, t.clientId, t.createdAt)],
+);
+
+// ---------- prospect audits ----------
+
+export type AuditInputs = {
+  spend: number; // monthly ad spend
+  results: number; // monthly results of `resultType`
+  resultType: "purchases" | "leads" | "messages";
+  revenue: number | null; // monthly sales from ads, if known
+  returnRate: number | null; // 0–1, cancelled/returned share of orders (COD)
+  platforms: string[];
+};
+
+// A shareable audit page an agency makes for a prospect (/a/<token>): the
+// prospect's numbers against the agency's own portfolio, with findings.
+export const audits = pgTable(
+  "audits",
+  {
+    id: serial("id").primaryKey(),
+    orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
+    token: text("token").notNull(),
+    prospect: text("prospect").notNull(),
+    currency: text("currency").notNull(),
+    inputs: jsonb("inputs").$type<AuditInputs>().notNull(),
+    // How the prospect reaches the agency from the page.
+    whatsapp: text("whatsapp"),
+    email: text("email"),
+    note: text("note").notNull().default(""),
+    views: integer("views").notNull().default(0),
+    createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("audits_token").on(t.token), index("audits_org_idx").on(t.orgId)],
 );

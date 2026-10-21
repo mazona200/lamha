@@ -19,6 +19,9 @@ export type Attention = {
   cta: string;
   // Who's on it (set from Needs attention → Assign).
   assignee?: { id: number; name: string };
+  // Rough money at stake (reporting currency) and how it was worked out, for the value ledger.
+  value?: number;
+  basis?: "overspend" | "underspend" | "waste" | "below-goal";
 };
 
 // The last seven complete days against the seven before (today is still filling in).
@@ -79,9 +82,9 @@ export async function needsAttention(opts: {
   for (const p of pace) {
     const href = `/app/clients/${p.slug}`;
     if (p.status === "over") {
-      out.push({ key: `pace:${p.clientId}`, tone: "bad", client: p.name, title: t("Will overspend by {amount}", { amount: money(p.forecast - p.budget, currency, { compact: true }) }), detail: t("{spent} of {budget} spent, {n} days left", { spent: money(p.spent, currency, { compact: true }), budget: money(p.budget, currency, { compact: true }), n: p.daysLeft }), href, cta: t("Review") });
+      out.push({ key: `pace:${p.clientId}`, tone: "bad", client: p.name, title: t("Will overspend by {amount}", { amount: money(p.forecast - p.budget, currency, { compact: true }) }), detail: t("{spent} of {budget} spent, {n} days left", { spent: money(p.spent, currency, { compact: true }), budget: money(p.budget, currency, { compact: true }), n: p.daysLeft }), href, cta: t("Review"), value: p.forecast - p.budget, basis: "overspend" });
     } else if (p.status === "under" && p.forecast < p.budget * 0.8) {
-      out.push({ key: `pace:${p.clientId}`, tone: "warn", client: p.name, title: t("Will underspend by {amount}", { amount: money(p.budget - p.forecast, currency, { compact: true }) }), detail: t("On pace for {forecast} of {budget}", { forecast: money(p.forecast, currency, { compact: true }), budget: money(p.budget, currency, { compact: true }) }), href, cta: t("Review") });
+      out.push({ key: `pace:${p.clientId}`, tone: "warn", client: p.name, title: t("Will underspend by {amount}", { amount: money(p.budget - p.forecast, currency, { compact: true }) }), detail: t("On pace for {forecast} of {budget}", { forecast: money(p.forecast, currency, { compact: true }), budget: money(p.budget, currency, { compact: true }) }), href, cta: t("Review"), value: p.budget - p.forecast, basis: "underspend" });
     }
   }
 
@@ -93,15 +96,15 @@ export async function needsAttention(opts: {
     const prevCpr = r.prevConversions ? r.prevSpend / r.prevConversions : NaN;
     const roas = r.spend ? r.revenue / r.spend : NaN;
     if (r.prevConversions >= 10 && r.conversions < r.prevConversions * 0.7) {
-      out.push({ key: `drop:${r.clientId}`, tone: "bad", client: r.name, title: t("Results down {pct} this week", { pct: pct(r.conversions / r.prevConversions - 1) }), detail: t("{cur} vs {prev} the week before", { cur: r.conversions.toLocaleString("en-US"), prev: r.prevConversions.toLocaleString("en-US") }), href, cta: t("Look") });
+      out.push({ key: `drop:${r.clientId}`, tone: "bad", client: r.name, title: t("Results down {pct} this week", { pct: pct(r.conversions / r.prevConversions - 1) }), detail: t("{cur} vs {prev} the week before", { cur: r.conversions.toLocaleString("en-US"), prev: r.prevConversions.toLocaleString("en-US") }), href, cta: t("Look"), value: Math.max(0, r.spend - r.conversions * prevCpr), basis: "waste" });
     } else if (r.conversions >= 5 && r.prevConversions >= 5 && cpr > prevCpr * 1.3) {
-      out.push({ key: `cpr:${r.clientId}`, tone: "warn", client: r.name, title: t("Cost per result up {pct} this week", { pct: pct(cpr / prevCpr - 1) }), detail: t("{cur} vs {prev} the week before", { cur: money(cpr, currency), prev: money(prevCpr, currency) }), href, cta: t("Look") });
+      out.push({ key: `cpr:${r.clientId}`, tone: "warn", client: r.name, title: t("Cost per result up {pct} this week", { pct: pct(cpr / prevCpr - 1) }), detail: t("{cur} vs {prev} the week before", { cur: money(cpr, currency), prev: money(prevCpr, currency) }), href, cta: t("Look"), value: Math.max(0, r.spend - r.conversions * prevCpr), basis: "waste" });
     }
     if (c?.targetCpr && r.conversions >= 3 && cpr > c.targetCpr * 1.1) {
-      out.push({ key: `goal-cpr:${r.clientId}`, tone: cpr > c.targetCpr * 1.3 ? "bad" : "warn", client: r.name, title: t("Cost per result above goal"), detail: t("{value} this week vs a goal of {goal}", { value: money(cpr, currency), goal: money(c.targetCpr, currency) }), href, cta: t("Look") });
+      out.push({ key: `goal-cpr:${r.clientId}`, tone: cpr > c.targetCpr * 1.3 ? "bad" : "warn", client: r.name, title: t("Cost per result above goal"), detail: t("{value} this week vs a goal of {goal}", { value: money(cpr, currency), goal: money(c.targetCpr, currency) }), href, cta: t("Look"), value: Math.max(0, r.spend - r.conversions * c.targetCpr), basis: "below-goal" });
     }
     if (c?.targetRoas && r.spend > 0 && Number.isFinite(roas) && roas < c.targetRoas * 0.9) {
-      out.push({ key: `goal-roas:${r.clientId}`, tone: roas < c.targetRoas * 0.7 ? "bad" : "warn", client: r.name, title: t("ROAS below goal"), detail: t("{value} this week vs a goal of {goal}", { value: `${roas.toFixed(2)}×`, goal: `${c.targetRoas}×` }), href, cta: t("Look") });
+      out.push({ key: `goal-roas:${r.clientId}`, tone: roas < c.targetRoas * 0.7 ? "bad" : "warn", client: r.name, title: t("ROAS below goal"), detail: t("{value} this week vs a goal of {goal}", { value: `${roas.toFixed(2)}×`, goal: `${c.targetRoas}×` }), href, cta: t("Look"), value: Math.max(0, r.spend - r.revenue / c.targetRoas), basis: "below-goal" });
     }
   }
 
