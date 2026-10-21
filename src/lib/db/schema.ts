@@ -302,3 +302,52 @@ export const syncRuns = pgTable(
   },
   (t) => [index("sync_runs_org_idx").on(t.orgId, t.startedAt)],
 );
+
+// ---------- online stores (true ROAS) ----------
+
+export const STORE_KINDS = ["shopify", "woocommerce", "salla", "zid"] as const;
+export type StoreKind = (typeof STORE_KINDS)[number];
+
+// A client's online store. Its orders are what the ads actually sold, after
+// cancellations and returns (cash on delivery is the norm in MENA, so the gap
+// between "purchases" the ad platforms report and kept orders is large).
+// Credentials are encrypted with APP_SECRET like ad-platform tokens.
+export const stores = pgTable(
+  "stores",
+  {
+    id: serial("id").primaryKey(),
+    orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
+    clientId: integer("client_id").notNull().references(() => clients.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<StoreKind>().notNull(),
+    name: text("name").notNull(),
+    // myshopify.com domain, WooCommerce site URL, or the Salla/Zid store id.
+    domain: text("domain").notNull(),
+    currency: text("currency").notNull(),
+    timezone: text("timezone"),
+    secrets: text("secrets").notNull(),
+    status: text("status").$type<"connected" | "needs_auth" | "error">().notNull().default("connected"),
+    lastError: text("last_error"),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("stores_org_idx").on(t.orgId), uniqueIndex("stores_org_kind_domain").on(t.orgId, t.kind, t.domain)],
+);
+
+// Orders per store and local day. Money in the store's currency, plus the
+// org's reporting currency (…Base) at that day's rate.
+export const storeDaily = pgTable(
+  "store_daily",
+  {
+    storeId: integer("store_id").notNull().references(() => stores.id, { onDelete: "cascade" }),
+    date: date("date").notNull(),
+    orders: integer("orders").notNull().default(0),
+    // Cancelled (including failed delivery on COD) — never paid for.
+    cancelled: integer("cancelled").notNull().default(0),
+    revenue: doublePrecision("revenue").notNull().default(0),
+    // Value of cancelled orders plus refunds/returns on the rest.
+    lost: doublePrecision("lost").notNull().default(0),
+    revenueBase: doublePrecision("revenue_base").notNull().default(0),
+    lostBase: doublePrecision("lost_base").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.storeId, t.date] })],
+);

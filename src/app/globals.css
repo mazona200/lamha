@@ -1822,3 +1822,17 @@ dialog.modal .grid-2 { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); 
   .war-tile svg.spark.war { height: clamp(30px, 3.4vw, 80px); }
   .war-feed li b { font-size: clamp(16px, 1.1vw, 21px); }
 }
+
+/* True ROAS (stores) */
+.bad-text { color: var(--bad); }
+.truth-big { display: grid; justify-items: end; gap: 2px; }
+.truth-big b { font-family: var(--font-mono), monospace; font-size: 30px; letter-spacing: -0.04em; line-height: 1; color: var(--good); }
+.truth-bars { display: grid; gap: 12px; }
+.truth-bar { display: grid; gap: 6px; }
+.truth-bar .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.truth-track { height: 12px; border-radius: 999px; background: var(--surface-3); overflow: hidden; direction: ltr; }
+.truth-track i { display: block; height: 100%; border-radius: 999px; }
+.truth-stats { display: flex; flex-wrap: wrap; gap: 8px 22px; color: var(--text-2); }
+.truth-stats b { color: var(--text); font-variant-numeric: tabular-nums; }
+/* Numbers read left to right inside Arabic text ("3.82×", "25%"). */
+.truth b, .truth bdi { direction: ltr; unicode-bidi: isolate; }

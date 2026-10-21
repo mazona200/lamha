@@ -5,6 +5,7 @@ import { adAccounts, clients, connections, dailyStats, getDb, orgs, syncRuns, ty
 import { loadConverter, type Converter } from "./fx";
 import { clientNameFrom, matchClient, slugify } from "./matching";
 import { connectors } from "./platforms";
+import { syncStores } from "./storeSync";
 import { AuthError, type DailyRow } from "./platforms/types";
 
 // Platforms keep revising recent numbers (late conversions, invalid clicks), so
@@ -37,6 +38,15 @@ export async function runOrgSync(orgId: number, trigger: "cron" | "manual" | "au
   const summary: SyncSummary = { platforms: {}, accountErrors: [], skipped: 0 };
   try {
     await syncPlatforms(orgId, org, summary, started, opts);
+    // Online stores (true ROAS) in the time that's left; their errors stay on each store too.
+    try {
+      for (const r of await syncStores(orgId, { refreshDays: opts.refreshDays, deadline: started + TIME_BUDGET_MS + 30_000 })) {
+        if (r.error) summary.accountErrors.push({ account: `Store: ${r.store}`, error: r.error });
+      }
+    } catch (e: any) {
+      // A store problem must never fail the ad-platform sync.
+      summary.accountErrors.push({ account: "Stores", error: String(e?.message ?? e) });
+    }
   } catch (e) {
     // Never leave a run stuck on "running".
     await db.update(syncRuns).set({ finishedAt: new Date(), status: "failed", summary }).where(eq(syncRuns.id, run.id));

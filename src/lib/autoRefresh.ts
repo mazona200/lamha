@@ -2,7 +2,7 @@ import "server-only";
 import { and, count, desc, eq, isNull, lt, or } from "drizzle-orm";
 import { headers } from "next/headers";
 import { after } from "next/server";
-import { connections, getDb, orgs, syncRuns } from "./db";
+import { connections, getDb, orgs, stores, syncRuns } from "./db";
 
 const STALE_MS = 60 * 60 * 1000;
 
@@ -14,11 +14,12 @@ export async function refreshIfStale(orgId: number, staleMs = STALE_MS) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return;
   const db = getDb();
-  const [[last], [{ n }]] = await Promise.all([
+  const [[last], [{ n }], [{ n: shops }]] = await Promise.all([
     db.select({ at: syncRuns.startedAt }).from(syncRuns).where(eq(syncRuns.orgId, orgId)).orderBy(desc(syncRuns.startedAt)).limit(1),
     db.select({ n: count() }).from(connections).where(eq(connections.orgId, orgId)),
+    db.select({ n: count() }).from(stores).where(eq(stores.orgId, orgId)),
   ]);
-  if (!n || (last && Date.now() - last.at.getTime() < staleMs)) return;
+  if ((!n && !shops) || (last && Date.now() - last.at.getTime() < staleMs)) return;
   // Several page loads can arrive at once; the row lock lets exactly one claim the refresh.
   const cutoff = new Date(Date.now() - staleMs);
   const claimed = await db

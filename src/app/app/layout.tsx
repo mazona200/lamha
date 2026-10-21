@@ -67,6 +67,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         label: "Data",
         links: [
           { href: "/app/connections", label: "Connections", icon: "plug", badge: broken.length ? `${broken.length}` : undefined },
+          { href: "/app/stores", label: "Stores & true ROAS", icon: "chart" },
           { href: "/app/import", label: "Delivery reports", icon: "receipt" },
           { href: "/app/manual", label: "Manual data", icon: "edit" },
           { href: "/app/sync", label: "Sync log", icon: "refresh" },

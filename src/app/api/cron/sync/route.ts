@@ -1,6 +1,6 @@
 import { asc } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
-import { connections, getDb } from "@/lib/db";
+import { connections, getDb, stores } from "@/lib/db";
 import { refreshFxRates } from "@/lib/fx";
 
 export const maxDuration = 300;
@@ -21,11 +21,13 @@ export async function GET(req: NextRequest) {
     fx = e.message;
   }
 
-  const orgIds = await getDb()
-    .selectDistinct({ orgId: connections.orgId })
-    .from(connections)
-    .orderBy(asc(connections.orgId))
-    .then((r) => r.map((x) => x.orgId));
+  // Workspaces with an ad platform or an online store connected.
+  const db = getDb();
+  const [withAds, withStores] = await Promise.all([
+    db.selectDistinct({ orgId: connections.orgId }).from(connections).orderBy(asc(connections.orgId)),
+    db.selectDistinct({ orgId: stores.orgId }).from(stores),
+  ]);
+  const orgIds = [...new Set([...withAds, ...withStores].map((x) => x.orgId))].sort((a, b) => a - b);
 
   const results = await Promise.allSettled(
     orgIds.map((id) =>

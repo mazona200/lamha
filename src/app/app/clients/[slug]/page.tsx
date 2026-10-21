@@ -11,11 +11,13 @@ import { FilterBar } from "@/components/FilterBar";
 import { Report } from "@/components/Report";
 import { canSeeClient, getOrg, requireSession } from "@/lib/auth";
 import { refreshIfStale } from "@/lib/autoRefresh";
-import { adAccounts, clients, getDb, users } from "@/lib/db";
+import { adAccounts, clients, getDb, stores, users } from "@/lib/db";
 import { getLang, getT } from "@/lib/i18n/server";
 import { resolveView, RESULT_TYPES } from "@/lib/layout";
 import { campaigns, keepQuery, parseFilter, parseRange, RANGE_PRESETS, totals } from "@/lib/queries";
 import { SOURCE_ORDER } from "@/lib/sources";
+import { TruthCard } from "@/components/TruthCard";
+import { truthByClient, unsettled } from "@/lib/truth";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +56,9 @@ export default async function ClientPage({
         campaigns(range.from, range.to, filter, 1),
       ])
     : [[], null, null, []];
+  // True ROAS, for the agency only, when this client's store is connected.
+  const hasStore = staff && (await db.select({ id: stores.id }).from(stores).where(and(eq(stores.orgId, org.id), eq(stores.clientId, client.id))).limit(1)).length > 0;
+  const truth = hasStore ? (await truthByClient(org.id, range.from, range.to, [client.id])).get(client.id) : undefined;
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
   const summary =
@@ -98,6 +103,7 @@ export default async function ClientPage({
         )}
       </div>
       <FilterBar range={range} presets={RANGE_PRESETS} clients={[]} sources={sources} showClients={false} />
+      {hasStore && truth && <TruthCard truth={truth} currency={org.currency} t={t} unsettled={unsettled(range, org.timezone)} />}
       <Report range={range} filter={filter} currency={org.currency} mode="client" view={view} timeZone={org.timezone} isClient={session.role === "client"} detailsHref={`/app/clients/${client.slug}/details${keepQuery(sp)}`} syncedAt={org.lastSyncedAt} />
 
     </main>
