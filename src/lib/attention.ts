@@ -7,6 +7,7 @@ import { money } from "./format";
 import type { Pacing } from "./pacing";
 import { connectors } from "./platforms";
 import { byClient, type Range } from "./queries";
+import { fatigueWindows } from "./creatives";
 import { makeT, type T } from "./i18n";
 
 export type Attention = {
@@ -48,12 +49,14 @@ export async function needsAttention(opts: {
   const week = lastWeek(timeZone);
   const accountConds = [eq(adAccounts.orgId, orgId), isNotNull(adAccounts.lastError)];
   if (clientIds?.length) accountConds.push(inArray(adAccounts.clientId, clientIds));
-  const [broken, failing, rows, info, states] = await Promise.all([
+  const [broken, failing, rows, info, states, fatigue] = await Promise.all([
     isClient ? Promise.resolve([]) : db.select().from(connections).where(and(eq(connections.orgId, orgId), ne(connections.status, "connected"))),
     isClient ? Promise.resolve([]) : db.select({ name: adAccounts.name }).from(adAccounts).where(and(...accountConds)),
     byClient(week, { orgId, clientIds }),
     db.select().from(clients).where(eq(clients.orgId, orgId)),
     alertStates(orgId),
+    // Creative fatigue is for the agency; a missing creatives table (not migrated yet) must never break this page.
+    isClient ? Promise.resolve([]) : fatigueWindows(orgId, todayISO(timeZone), clientIds).catch(() => []),
   ]);
   const byId = new Map(info.map((c) => [c.id, c]));
   const out: Attention[] = [];
@@ -106,6 +109,36 @@ export async function needsAttention(opts: {
     if (c?.targetRoas && r.spend > 0 && Number.isFinite(roas) && roas < c.targetRoas * 0.9) {
       out.push({ key: `goal-roas:${r.clientId}`, tone: roas < c.targetRoas * 0.7 ? "bad" : "warn", client: r.name, title: t("ROAS below goal"), detail: t("{value} this week vs a goal of {goal}", { value: `${roas.toFixed(2)}×`, goal: `${c.targetRoas}×` }), href, cta: t("Look"), value: Math.max(0, r.spend - r.revenue / c.targetRoas), basis: "below-goal" });
     }
+  }
+
+  // Creatives wearing out: only the strong signal (see FATIGUE_RULE), one line per client.
+  const worn = new Map<number, typeof fatigue>();
+  const recentSpend = new Map<number, number>();
+  for (const f of fatigue) {
+    if (f.clientId == null) continue;
+    recentSpend.set(f.clientId, (recentSpend.get(f.clientId) ?? 0) + f.recentSpend);
+    if (f.fatigue.status === "fatigued") worn.set(f.clientId, [...(worn.get(f.clientId) ?? []), f]);
+  }
+  for (const [clientId, list] of worn) {
+    const c = byId.get(clientId);
+    if (!c) continue;
+    list.sort((a, b) => b.recentSpend - a.recentSpend);
+    const top = list[0];
+    const wornSpend = list.reduce((a, f) => a + f.recentSpend, 0);
+    const down = Math.abs(top.fatigue.ctrChange ?? 0);
+    // What the worn-out ads cost over their first-week cost per result, when that can be worked out.
+    const waste = list.reduce((a, f) => (f.firstResults > 0 && f.recentResults > 0 ? a + Math.max(0, f.recentSpend - f.recentResults * (f.firstSpend / f.firstResults)) : a), 0);
+    out.push({
+      key: `fatigue:${clientId}`,
+      tone: wornSpend >= (recentSpend.get(clientId) ?? 0) * 0.5 ? "bad" : "warn",
+      client: c.name,
+      title: list.length === 1 ? t("1 ad is wearing out") : t("{n} ads are wearing out", { n: list.length }),
+      detail: t("“{name}”: click-through down {pct} from its first week", { name: top.name, pct: pct(-down) }),
+      href: `/app/clients/${c.slug}/creatives`,
+      cta: t("See creatives"),
+      value: waste,
+      basis: "waste",
+    });
   }
 
   // Handled ones stay hidden for a few days; assigned ones show who's on it.

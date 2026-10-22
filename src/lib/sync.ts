@@ -1,13 +1,13 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { addDays, todayISO } from "./config";
 import { loadSecrets, saveSecrets, setStatus } from "./connections";
-import { adAccounts, clients, connections, dailyStats, getDb, orgs, syncRuns, type SyncSummary } from "./db";
+import { adAccounts, adStats, ads, clients, connections, dailyStats, getDb, orgs, syncRuns, type SyncSummary } from "./db";
 import { loadConverter, type Converter } from "./fx";
 import { clientNameFrom, matchClient, slugify } from "./matching";
 import { connectors } from "./platforms";
 import { syncStores } from "./storeSync";
 import { recordCatches } from "./ledger";
-import { AuthError, type DailyRow } from "./platforms/types";
+import { AuthError, type AdMeta, type AdRow, type DailyRow } from "./platforms/types";
 
 // Platforms keep revising recent numbers (late conversions, invalid clicks), so
 // every run re-pulls the last 30 days. A brand-new account gets 90 days.
@@ -137,6 +137,14 @@ async function syncPlatforms(orgId: number, org: typeof orgs.$inferSelect, summa
           stat.rows += rows.length;
           if (acct.clientId == null && rows.some((r) => r.spend > 0)) await autoAssign(orgId, acct.id, acct.name);
           await db.update(adAccounts).set({ lastSyncedAt: new Date(), lastError: null }).where(eq(adAccounts.id, acct.id));
+          if (connector.fetchAds && Date.now() - started <= TIME_BUDGET_MS) {
+            // Creatives are a bonus: a failure here never marks the account as failing.
+            try {
+              await syncAds(connector, secrets, acct, since, today, convert, opts.refreshDays === undefined);
+            } catch (e: any) {
+              summary.accountErrors.push({ account: `${connector.label} creatives: ${acct.name}`, error: String(e?.message ?? e) });
+            }
+          }
         } catch (e: any) {
           if (e instanceof AuthError) authFailure = e;
           summary.accountErrors.push({ account: `${connector.label}: ${acct.name}`, error: e.message });
@@ -151,6 +159,99 @@ async function syncPlatforms(orgId: number, org: typeof orgs.$inferSelect, summa
     }
   }
 
+}
+
+// Ad-level pull for one account. An account with no ad history yet gets the
+// long backfill (the fatigue check needs each ad's first week), the rest the
+// usual refresh window.
+async function syncAds(
+  connector: (typeof connectors)[keyof typeof connectors],
+  secrets: Parameters<(typeof connector)["fetchDaily"]>[0],
+  acct: typeof adAccounts.$inferSelect,
+  since: string,
+  today: string,
+  convert: Converter,
+  allowBackfill: boolean,
+) {
+  const db = getDb();
+  const [seen] = await db.select({ one: sql<number>`1` }).from(adStats).where(eq(adStats.accountId, acct.id)).limit(1);
+  // The short "auto" refresh (someone opened the dashboard) never starts a 90-day pull.
+  if (!seen && !allowBackfill) return;
+  const from = seen ? since : addDays(today, -BACKFILL_DAYS);
+  const stored = await db.select({ id: ads.adId }).from(ads).where(eq(ads.accountId, acct.id));
+  const { rows, ads: metas } = await connector.fetchAds!(
+    secrets,
+    { externalId: acct.externalId, timezone: acct.timezone, extra: acct.extra },
+    from,
+    today,
+    new Set(stored.map((a) => a.id)),
+  );
+  await saveAds(acct.id, metas, rows);
+  await saveAdRows(acct.id, acct.currency, rows, convert);
+}
+
+export async function saveAds(accountId: string, metas: AdMeta[], rows: AdRow[]) {
+  const db = getDb();
+  const campaign = new Map(rows.map((r) => [r.adId, r]));
+  const values = metas.map((m) => ({
+    accountId,
+    adId: m.adId,
+    name: m.name,
+    campaignId: campaign.get(m.adId)?.campaignId ?? null,
+    campaignName: campaign.get(m.adId)?.campaignName ?? null,
+    format: m.format,
+    thumbnailUrl: m.thumbnailUrl,
+    status: m.status,
+    updatedAt: new Date(),
+  }));
+  for (let i = 0; i < values.length; i += 400) {
+    await db
+      .insert(ads)
+      .values(values.slice(i, i + 400))
+      .onConflictDoUpdate({
+        target: [ads.accountId, ads.adId],
+        set: {
+          name: sql`excluded.name`,
+          campaignId: sql`excluded.campaign_id`,
+          campaignName: sql`excluded.campaign_name`,
+          // A read that found nothing (unknown / no picture) must not wipe what is already known.
+          format: sql`case when excluded.format = 'unknown' then ${ads.format} else excluded.format end`,
+          thumbnailUrl: sql`coalesce(excluded.thumbnail_url, ${ads.thumbnailUrl})`,
+          status: sql`coalesce(excluded.status, ${ads.status})`,
+          updatedAt: sql`excluded.updated_at`,
+        },
+      });
+  }
+}
+
+export async function saveAdRows(accountId: string, currency: string, rows: AdRow[], convert: Converter) {
+  const db = getDb();
+  const values = rows.map(({ adName: _n, campaignId: _c, campaignName: _cn, ...r }) => ({
+    accountId,
+    ...r,
+    spendBase: convert(r.spend, currency, r.date),
+    revenueBase: convert(r.revenue, currency, r.date),
+  }));
+  for (let i = 0; i < values.length; i += 400) {
+    await db
+      .insert(adStats)
+      .values(values.slice(i, i + 400))
+      .onConflictDoUpdate({
+        target: [adStats.accountId, adStats.adId, adStats.date],
+        set: {
+          spend: sql`excluded.spend`,
+          spendBase: sql`excluded.spend_base`,
+          impressions: sql`excluded.impressions`,
+          clicks: sql`excluded.clicks`,
+          conversions: sql`excluded.conversions`,
+          leads: sql`excluded.leads`,
+          purchases: sql`excluded.purchases`,
+          messages: sql`excluded.messages`,
+          revenue: sql`excluded.revenue`,
+          revenueBase: sql`excluded.revenue_base`,
+        },
+      });
+  }
 }
 
 export async function saveRows(accountId: string, currency: string, rows: DailyRow[], convert: Converter) {
@@ -224,5 +325,19 @@ export async function reconvertOrg(orgId: number, currency: string) {
           set: { spendBase: sql`excluded.spend_base`, revenueBase: sql`excluded.revenue_base` },
         });
     }
+    // Ads follow the same currency; skipped quietly if the creative tables aren't there yet.
+    try {
+      const adRows = await db.select().from(adStats).where(eq(adStats.accountId, a.id));
+      const adValues = adRows.map((r) => ({ ...r, spendBase: convert(r.spend, a.currency, r.date), revenueBase: convert(r.revenue, a.currency, r.date) }));
+      for (let i = 0; i < adValues.length; i += 400) {
+        await db
+          .insert(adStats)
+          .values(adValues.slice(i, i + 400))
+          .onConflictDoUpdate({
+            target: [adStats.accountId, adStats.adId, adStats.date],
+            set: { spendBase: sql`excluded.spend_base`, revenueBase: sql`excluded.revenue_base` },
+          });
+      }
+    } catch {}
   }
 }

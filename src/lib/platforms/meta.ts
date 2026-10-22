@@ -1,4 +1,5 @@
-import { AuthError, env, fetchJson, num, type Connector, type DailyRow, type Secrets } from "./types";
+import type { AdFormat } from "../db/schema";
+import { AuthError, dateWindows, env, fetchJson, num, type AdMeta, type AdRow, type Connector, type DailyRow, type Secrets } from "./types";
 
 const VERSION = process.env.META_API_VERSION ?? "v26.0";
 const BASE = `https://graph.facebook.com/${VERSION}`;
@@ -18,6 +19,36 @@ function pick(actions: Action[] | undefined, types: string[]) {
     if (hit) return num(hit.value);
   }
   return 0;
+}
+
+function measures(r: any) {
+  const leads = pick(r.actions, LEAD_TYPES);
+  const purchases = pick(r.actions, PURCHASE_TYPES);
+  const messages = pick(r.actions, MESSAGE_TYPES);
+  return {
+    spend: num(r.spend),
+    impressions: num(r.impressions),
+    clicks: num(r.inline_link_clicks),
+    leads,
+    purchases,
+    messages,
+    conversions: leads + purchases + messages,
+    revenue: pick(r.action_values, PURCHASE_TYPES),
+  };
+}
+
+// Meta says what a creative is in several places; the first that answers wins.
+export function creativeFormat(c: any): AdFormat {
+  if (!c) return "unknown";
+  const story = c.object_story_spec ?? {};
+  const feed = c.asset_feed_spec ?? {};
+  if (story.link_data?.child_attachments?.length > 1 || story.template_data) return "carousel";
+  if (story.video_data || c.video_id || feed.videos?.length) return "video";
+  if (story.photo_data || story.link_data?.image_hash || story.link_data?.picture || feed.images?.length || c.image_url || c.image_hash) return "image";
+  const type = String(c.object_type ?? "").toUpperCase();
+  if (type === "VIDEO") return "video";
+  if (type === "PHOTO") return "image";
+  return "unknown";
 }
 
 async function graphPages<T>(url: string): Promise<T[]> {
@@ -105,23 +136,70 @@ export const meta: Connector = {
       access_token: String(s.accessToken),
     });
     const rows = await graphPages<any>(`${BASE}/act_${account.externalId}/insights?${params}`);
-    return rows.map((r): DailyRow => {
-      const leads = pick(r.actions, LEAD_TYPES);
-      const purchases = pick(r.actions, PURCHASE_TYPES);
-      const messages = pick(r.actions, MESSAGE_TYPES);
-      return {
-        campaignId: r.campaign_id,
-        campaignName: r.campaign_name,
-        date: r.date_start,
-        spend: num(r.spend),
-        impressions: num(r.impressions),
-        clicks: num(r.inline_link_clicks),
-        leads,
-        purchases,
-        messages,
-        conversions: leads + purchases + messages,
-        revenue: pick(r.action_values, PURCHASE_TYPES),
-      };
-    });
+    return rows.map((r): DailyRow => ({
+      campaignId: r.campaign_id,
+      campaignName: r.campaign_name,
+      date: r.date_start,
+      ...measures(r),
+    }));
+  },
+
+  async fetchAds(s, account, since, until, known) {
+    const token = String(s.accessToken);
+    const rows: AdRow[] = [];
+    // Ad-level days are many more rows than campaign-level ones: 30-day windows.
+    for (const [from, to] of dateWindows(since, until, 30)) {
+      const params = new URLSearchParams({
+        level: "ad",
+        time_increment: "1",
+        time_range: JSON.stringify({ since: from, until: to }),
+        fields: "ad_id,ad_name,campaign_id,campaign_name,spend,impressions,inline_link_clicks,actions,action_values",
+        limit: "500",
+        access_token: token,
+      });
+      const page = await graphPages<any>(`${BASE}/act_${account.externalId}/insights?${params}`);
+      for (const r of page) {
+        rows.push({ adId: r.ad_id, adName: r.ad_name ?? r.ad_id, campaignId: r.campaign_id ?? null, campaignName: r.campaign_name ?? null, date: r.date_start, ...measures(r) });
+      }
+    }
+
+    // Creatives: new ads, and the ones still spending (their image links expire).
+    const recent = new Date(Date.parse(`${until}T00:00:00Z`) - 7 * 86_400_000).toISOString().slice(0, 10);
+    const names = new Map<string, string>();
+    const want = new Set<string>();
+    for (const r of rows) {
+      names.set(r.adId, r.adName);
+      if (!known.has(r.adId) || (r.date >= recent && r.spend > 0)) want.add(r.adId);
+    }
+    const ads = new Map<string, AdMeta>([...names].map(([adId, name]) => [adId, { adId, name, format: "unknown", thumbnailUrl: null, status: null }]));
+    const ids = [...want];
+    const creative = "id,name,effective_status,creative{thumbnail_url,image_url,image_hash,video_id,object_type,object_story_spec,asset_feed_spec}";
+    // Meta returns 64px thumbnails unless asked; fall back to the plain request
+    // if the sized one is refused, and never fail the sync over pictures.
+    const sized = creative.replace("creative{", "creative.thumbnail_width(480).thumbnail_height(480){");
+    for (let i = 0; i < ids.length; i += 25) {
+      const chunk = ids.slice(i, i + 25);
+      let body: Record<string, any> | null = null;
+      for (const fields of [sized, creative]) {
+        try {
+          body = await graphGet(`${BASE}/?${new URLSearchParams({ ids: chunk.join(","), fields, access_token: token })}`);
+          break;
+        } catch (e) {
+          if (e instanceof AuthError) throw e;
+        }
+      }
+      if (!body) continue;
+      for (const [adId, a] of Object.entries<any>(body)) {
+        const c = a?.creative;
+        ads.set(adId, {
+          adId,
+          name: a?.name ?? names.get(adId) ?? adId,
+          format: creativeFormat(c),
+          thumbnailUrl: c?.thumbnail_url ?? c?.image_url ?? null,
+          status: a?.effective_status ?? null,
+        });
+      }
+    }
+    return { rows, ads: [...ads.values()] };
   },
 };

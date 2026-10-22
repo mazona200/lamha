@@ -89,6 +89,7 @@ export default async function ClientPage({
         </div>
         {session.role !== "client" && (
           <div className="row">
+            <Link href={`/app/clients/${client.slug}/creatives${keepQuery(sp)}`} className="btn secondary">{t("Creatives")}</Link>
             <Link href={`/app/clients/${client.slug}/report`} className="btn secondary">{t("PDF report")}</Link>
             <ShareButton en={summary.en} ar={summary.ar} phone={client.whatsapp} ai={{ clientSlug: client.slug, from: range.from, to: range.to }} />
             <NotesButton notes={chartNotes} clients={[]} fixedClient={{ id: client.id, name: client.name }} today={todayISO(org.timezone)} />

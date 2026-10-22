@@ -10,6 +10,8 @@ import delivery from "./delivery";
 import war from "./war";
 import stores from "./stores";
 import features from "./features";
+import creatives from "./creatives";
 
 // Arabic, merged from one file per area of the app (keeps edits separate).
-export const AR: Dict = { ...features, ...stores, ...war, ...delivery, ...publicPages, ...pages2, ...pages1, ...customize, ...widgets, ...shell, ...exploration };
+// Creatives comes first so it never overrides a string another area already translated.
+export const AR: Dict = { ...creatives, ...features, ...stores, ...war, ...delivery, ...publicPages, ...pages2, ...pages1, ...customize, ...widgets, ...shell, ...exploration };

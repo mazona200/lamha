@@ -1,4 +1,4 @@
-import type { Platform } from "../db/schema";
+import type { AdFormat, Platform } from "../db/schema";
 
 export type DiscoveredAccount = {
   externalId: string;
@@ -20,6 +20,22 @@ export type DailyRow = {
   purchases: number;
   messages: number;
   revenue: number;
+};
+
+// Same measures as DailyRow, one ad per row.
+export type AdRow = Omit<DailyRow, "campaignId" | "campaignName"> & {
+  adId: string;
+  adName: string;
+  campaignId: string | null;
+  campaignName: string | null;
+};
+
+export type AdMeta = {
+  adId: string;
+  name: string;
+  format: AdFormat;
+  thumbnailUrl: string | null;
+  status: string | null;
 };
 
 export type AccountRef = {
@@ -49,6 +65,10 @@ export type Connector = {
   prepare?(secrets: Secrets): Promise<Secrets>;
   listAccounts(secrets: Secrets): Promise<DiscoveredAccount[]>;
   fetchDaily(secrets: Secrets, account: AccountRef, since: string, until: string): Promise<DailyRow[]>;
+  // Ad-level numbers and creatives, for platforms that offer them. `known` are
+  // the ad ids already stored, so their thumbnails are only re-read when the ad
+  // is still delivering (Meta's signed image links expire).
+  fetchAds?(secrets: Secrets, account: AccountRef, since: string, until: string, known: Set<string>): Promise<{ rows: AdRow[]; ads: AdMeta[] }>;
 };
 
 export class AuthError extends Error {}

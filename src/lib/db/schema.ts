@@ -147,6 +147,56 @@ export const dailyStats = pgTable(
   ],
 );
 
+// ---------- creative intelligence ----------
+
+export const AD_FORMATS = ["image", "video", "carousel", "unknown"] as const;
+export type AdFormat = (typeof AD_FORMATS)[number];
+
+// One row per ad (Meta for now): what it is and what it looks like. Refreshed
+// every sync; thumbnail URLs are signed by Meta and expire, so they are re-read.
+export const ads = pgTable(
+  "ads",
+  {
+    accountId: text("account_id")
+      .notNull()
+      .references(() => adAccounts.id, { onDelete: "cascade" }),
+    adId: text("ad_id").notNull(),
+    name: text("name").notNull(),
+    campaignId: text("campaign_id"),
+    campaignName: text("campaign_name"),
+    format: text("format").$type<AdFormat>().notNull().default("unknown"),
+    thumbnailUrl: text("thumbnail_url"),
+    // Meta's effective_status (ACTIVE, PAUSED, ...), when known.
+    status: text("status"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.adId] })],
+);
+
+// Daily numbers per ad, same columns and meaning as daily_stats (kept apart so
+// campaign totals never double count).
+export const adStats = pgTable(
+  "ad_stats",
+  {
+    accountId: text("account_id")
+      .notNull()
+      .references(() => adAccounts.id, { onDelete: "cascade" }),
+    adId: text("ad_id").notNull(),
+    date: date("date").notNull(),
+    spend: doublePrecision("spend").notNull().default(0),
+    spendBase: doublePrecision("spend_base").notNull().default(0),
+    impressions: bigint("impressions", { mode: "number" }).notNull().default(0),
+    clicks: bigint("clicks", { mode: "number" }).notNull().default(0),
+    conversions: doublePrecision("conversions").notNull().default(0),
+    leads: doublePrecision("leads").notNull().default(0),
+    purchases: doublePrecision("purchases").notNull().default(0),
+    messages: doublePrecision("messages").notNull().default(0),
+    revenue: doublePrecision("revenue").notNull().default(0),
+    revenueBase: doublePrecision("revenue_base").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.adId, t.date] }), index("ad_stats_date_idx").on(t.date)],
+);
+
 // Units of `currency` per 1 USD, as of `date`. Shared by all orgs.
 export const fxRates = pgTable(
   "fx_rates",
