@@ -7,6 +7,7 @@ import { LANG_NAMES, LANGS } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { count, eq } from "drizzle-orm";
 import { PackageBuilder } from "@/components/PackageBuilder";
+import { Tabs } from "@/components/Tabs";
 import { adAccounts, clients, getDb, stores } from "@/lib/db";
 import { cleanPackage, DEFAULT_PACKAGE, PACKAGE_SOURCES, sourceOfPlatform, type PackageSource } from "@/lib/plans";
 import { deleteWorkspace, saveBilling, saveDesign, savePlan, setWorkspaceLanguage, updateWorkspace } from "../actions";
@@ -47,165 +48,192 @@ export default async function Settings() {
         </div>
       </div>
 
-      <section className="card">
-        <div className="card-head">
-          <div>
-            <h2>{t("Package")}</h2>
-            <div className="sub">
-              {pkg
-                ? t("{clients} of {max} clients · {platforms}", { clients: clientCount, max: pkg.clients, platforms: pkg.platforms.map(label).join(", ") })
-                : t("No package picked yet. Choose the platforms you run and how many clients you manage.")}
-            </div>
-          </div>
-        </div>
-        <div className="card-body stack">
-          {pkg && (clientCount > pkg.clients || outside.length > 0) && (
-            <div className="notice warn">
-              {clientCount > pkg.clients && t("You have more clients than this package covers.")} {outside.length > 0 && t("You also have data from {platforms}, which isn't in it.", { platforms: outside.map(label).join(", ") })}{" "}
-              {t("That's fine during the beta; adjust it here before billing starts.")}
-            </div>
-          )}
-          <ActionForm action={savePlan} className="stack settings-pkg">
-            <PackageBuilder initial={pkg ?? { ...DEFAULT_PACKAGE, platforms: inUse.size ? PACKAGE_SOURCES.map((s) => s.key).filter((k) => inUse.has(k)) : DEFAULT_PACKAGE.platforms, clients: Math.max(1, clientCount) }} />
-            <div><button className="btn" type="submit">{t("Save package")}</button></div>
-          </ActionForm>
-          <p className="small subtle" style={{ margin: 0 }}>{t("Every package is free while we're in beta. We'll tell you well before billing starts.")}</p>
-        </div>
-      </section>
-
-      <section className="card">
-        <div className="card-head">
-          <div>
-            <h2>{t("Design")}</h2>
-            <div className="sub">{t("Theme, colour, logo and style — your team and every client login see this unless they pick their own.")}</div>
-          </div>
-        </div>
-        <div className="card-body">
-          <DesignPicker action={saveDesign} initial={{ theme: org.theme, color: org.brandColor, logo: org.logo, style: org.style }} workspace={org.name} submitLabel={t("Save design")} />
-        </div>
-      </section>
-
-      <div className="grid-2" style={{ alignItems: "start" }}>
-        <section className="card">
-          <div className="card-head">
-            <div>
-              <h2>{t("Workspace")}</h2>
-              <div className="sub">{t("Free during beta")}</div>
-            </div>
-          </div>
-          <div className="card-body">
-            <ActionForm action={updateWorkspace} className="stack">
-              <label className="field">
-                {t("Agency name")}
-                <input name="name" defaultValue={org.name} required />
-              </label>
-              <div className="row">
-                <label className="field" style={{ flex: "1 1 160px" }}>
-                  <span>{t("Reporting currency")} <span className="hint">{t("(all amounts)")}</span></span>
-                  <select name="currency" defaultValue={org.currency}>
-                    {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
-                  </select>
-                </label>
-                <label className="field" style={{ flex: "1 1 160px" }}>
-                  <span>{t("Timezone")} <span className="hint">{t("(defines “today”)")}</span></span>
-                  <select name="timezone" defaultValue={org.timezone}>
-                    {TIMEZONES.map((tz) => <option key={tz}>{tz}</option>)}
-                  </select>
-                </label>
+      <Tabs
+        tabs={[
+          {
+            id: "general",
+            label: t("General"),
+            content: (
+              <div className="stack">
+                <div className="grid-2" style={{ alignItems: "start" }}>
+                  <section className="card">
+                    <div className="card-head">
+                      <div>
+                        <h2>{t("Workspace")}</h2>
+                        <div className="sub">{t("Free during beta")}</div>
+                      </div>
+                    </div>
+                    <div className="card-body">
+                      <ActionForm action={updateWorkspace} className="stack">
+                        <label className="field">
+                          {t("Agency name")}
+                          <input name="name" defaultValue={org.name} required />
+                        </label>
+                        <div className="row">
+                          <label className="field" style={{ flex: "1 1 160px" }}>
+                            <span>{t("Reporting currency")} <span className="hint">{t("(all amounts)")}</span></span>
+                            <select name="currency" defaultValue={org.currency}>
+                              {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
+                            </select>
+                          </label>
+                          <label className="field" style={{ flex: "1 1 160px" }}>
+                            <span>{t("Timezone")} <span className="hint">{t("(defines “today”)")}</span></span>
+                            <select name="timezone" defaultValue={org.timezone}>
+                              {TIMEZONES.map((tz) => <option key={tz}>{tz}</option>)}
+                            </select>
+                          </label>
+                        </div>
+                        <div>
+                          <button className="btn" type="submit">{t("Save changes")}</button>
+                        </div>
+                      </ActionForm>
+                    </div>
+                  </section>
+                  <section className="card">
+                    <div className="card-head">
+                      <div>
+                        <h2>{t("Workspace language")}</h2>
+                        <div className="sub">{t("The default for teammates who haven’t picked their own, and for client logins.")}</div>
+                      </div>
+                    </div>
+                    <div className="card-body">
+                      <form action={setWorkspaceLanguage} className="row" style={{ alignItems: "end" }}>
+                        <label className="field" style={{ flex: "1 1 180px" }}>
+                          {t("Language")}
+                          <select name="lang" defaultValue={org.lang}>
+                            {LANGS.map((l) => (
+                              <option key={l} value={l} lang={l}>{LANG_NAMES[l]}</option>
+                            ))}
+                          </select>
+                        </label>
+                        <button className="btn" type="submit">{t("Save")}</button>
+                      </form>
+                    </div>
+                  </section>
+                </div>
+                {s.role === "owner" && (
+                  <section className="card" style={{ borderColor: "color-mix(in oklab, var(--bad) 40%, var(--border))" }}>
+                    <div className="card-head">
+                      <div>
+                        <h2>{t("Delete workspace")}</h2>
+                        <div className="sub">{t("Permanently deletes every client, number, connection and login in “{name}”.", { name: org.name })}</div>
+                      </div>
+                    </div>
+                    <div className="card-body">
+                      <ActionForm action={deleteWorkspace}>
+                        <label className="field" style={{ flex: "1 1 220px" }}>
+                          {t("Type the workspace name to confirm")}
+                          <input name="confirm" autoComplete="off" required />
+                        </label>
+                        <button className="btn danger" type="submit">{t("Delete workspace")}</button>
+                      </ActionForm>
+                    </div>
+                  </section>
+                )}
               </div>
-              <div>
-                <button className="btn" type="submit">{t("Save changes")}</button>
+            ),
+          },
+          {
+            id: "package",
+            label: t("Package"),
+            content: (
+              <section className="card">
+                <div className="card-head">
+                  <div>
+                    <h2>{t("Package")}</h2>
+                    <div className="sub">
+                      {pkg
+                        ? t("{clients} of {max} clients · {platforms}", { clients: clientCount, max: pkg.clients, platforms: pkg.platforms.map(label).join(", ") })
+                        : t("No package picked yet. Choose the platforms you run and how many clients you manage.")}
+                    </div>
+                  </div>
+                </div>
+                <div className="card-body stack">
+                  {pkg && (clientCount > pkg.clients || outside.length > 0) && (
+                    <div className="notice warn">
+                      {clientCount > pkg.clients && t("You have more clients than this package covers.")} {outside.length > 0 && t("You also have data from {platforms}, which isn't in it.", { platforms: outside.map(label).join(", ") })}{" "}
+                      {t("That's fine during the beta; adjust it here before billing starts.")}
+                    </div>
+                  )}
+                  <ActionForm action={savePlan} className="stack settings-pkg">
+                    <PackageBuilder initial={pkg ?? { ...DEFAULT_PACKAGE, platforms: inUse.size ? PACKAGE_SOURCES.map((s) => s.key).filter((k) => inUse.has(k)) : DEFAULT_PACKAGE.platforms, clients: Math.max(1, clientCount) }} />
+                    <div><button className="btn" type="submit">{t("Save package")}</button></div>
+                  </ActionForm>
+                  <p className="small subtle" style={{ margin: 0 }}>{t("Every package is free while we're in beta. We'll tell you well before billing starts.")}</p>
+                </div>
+              </section>
+            ),
+          },
+          {
+            id: "design",
+            label: t("Design"),
+            content: (
+              <section className="card">
+                <div className="card-head">
+                  <div>
+                    <h2>{t("Design")}</h2>
+                    <div className="sub">{t("Theme, colour, logo and style — your team and every client login see this unless they pick their own.")}</div>
+                  </div>
+                </div>
+                <div className="card-body">
+                  <DesignPicker action={saveDesign} initial={{ theme: org.theme, color: org.brandColor, logo: org.logo, style: org.style }} workspace={org.name} submitLabel={t("Save design")} />
+                </div>
+              </section>
+            ),
+          },
+          {
+            id: "billing",
+            label: t("Billing"),
+            content: (
+              <div style={{ maxWidth: 720 }}>
+                <section className="card">
+                  <div className="card-head">
+                    <div>
+                      <h2>{t("Billing details")}</h2>
+                      <div className="sub">{t("Printed on every invoice you create under Invoices.")}</div>
+                    </div>
+                  </div>
+                  <div className="card-body">
+                    <ActionForm action={saveBilling} className="stack">
+                      <label className="field">
+                        {t("Company legal name")}
+                        <input name="legalName" defaultValue={org.billing?.legalName ?? ""} placeholder={org.name} />
+                      </label>
+                      <label className="field">
+                        {t("Address")}
+                        <textarea name="address" rows={2} defaultValue={org.billing?.address ?? ""} />
+                      </label>
+                      <div className="row">
+                        <label className="field" style={{ flex: "1 1 140px" }}>
+                          {t("Tax ID / commercial registry")}
+                          <input name="taxId" defaultValue={org.billing?.taxId ?? ""} />
+                        </label>
+                        <label className="field" style={{ flex: "0 1 100px" }}>
+                          {t("Tax %")}
+                          <input name="taxPercent" inputMode="decimal" defaultValue={org.billing?.taxPercent ?? ""} placeholder="14" />
+                        </label>
+                        <label className="field" style={{ flex: "0 1 120px" }}>
+                          {t("Pay within (days)")}
+                          <input name="dueDays" inputMode="numeric" defaultValue={org.billing?.dueDays ?? ""} placeholder="14" />
+                        </label>
+                      </div>
+                      <label className="field">
+                        {t("Bank / payment details")}
+                        <textarea name="bank" rows={3} defaultValue={org.billing?.bank ?? ""} placeholder={t("Bank, account name, IBAN, InstaPay…")} />
+                      </label>
+                      <label className="field">
+                        {t("Footer note")} <span className="hint">{t("(optional)")}</span>
+                        <input name="footer" defaultValue={org.billing?.footer ?? ""} placeholder={t("Thank you for your business.")} />
+                      </label>
+                      <div><button className="btn" type="submit">{t("Save billing details")}</button></div>
+                    </ActionForm>
+                  </div>
+                </section>
               </div>
-            </ActionForm>
-          </div>
-        </section>
-
-        <section className="card" id="language">
-          <div className="card-head">
-            <div>
-              <h2>{t("Workspace language")}</h2>
-              <div className="sub">{t("The default for teammates who haven’t picked their own, and for client logins.")}</div>
-            </div>
-          </div>
-          <div className="card-body">
-            <form action={setWorkspaceLanguage} className="row" style={{ alignItems: "end" }}>
-              <label className="field" style={{ flex: "1 1 180px" }}>
-                {t("Language")}
-                <select name="lang" defaultValue={org.lang}>
-                  {LANGS.map((l) => (
-                    <option key={l} value={l} lang={l}>{LANG_NAMES[l]}</option>
-                  ))}
-                </select>
-              </label>
-              <button className="btn" type="submit">{t("Save")}</button>
-            </form>
-          </div>
-        </section>
-
-        <section className="card" id="billing">
-          <div className="card-head">
-            <div>
-              <h2>{t("Billing details")}</h2>
-              <div className="sub">{t("Printed on every invoice you create under Invoices.")}</div>
-            </div>
-          </div>
-          <div className="card-body">
-            <ActionForm action={saveBilling} className="stack">
-              <label className="field">
-                {t("Company legal name")}
-                <input name="legalName" defaultValue={org.billing?.legalName ?? ""} placeholder={org.name} />
-              </label>
-              <label className="field">
-                {t("Address")}
-                <textarea name="address" rows={2} defaultValue={org.billing?.address ?? ""} />
-              </label>
-              <div className="row">
-                <label className="field" style={{ flex: "1 1 140px" }}>
-                  {t("Tax ID / commercial registry")}
-                  <input name="taxId" defaultValue={org.billing?.taxId ?? ""} />
-                </label>
-                <label className="field" style={{ flex: "0 1 100px" }}>
-                  {t("Tax %")}
-                  <input name="taxPercent" inputMode="decimal" defaultValue={org.billing?.taxPercent ?? ""} placeholder="14" />
-                </label>
-                <label className="field" style={{ flex: "0 1 120px" }}>
-                  {t("Pay within (days)")}
-                  <input name="dueDays" inputMode="numeric" defaultValue={org.billing?.dueDays ?? ""} placeholder="14" />
-                </label>
-              </div>
-              <label className="field">
-                {t("Bank / payment details")}
-                <textarea name="bank" rows={3} defaultValue={org.billing?.bank ?? ""} placeholder={t("Bank, account name, IBAN, InstaPay…")} />
-              </label>
-              <label className="field">
-                {t("Footer note")} <span className="hint">{t("(optional)")}</span>
-                <input name="footer" defaultValue={org.billing?.footer ?? ""} placeholder={t("Thank you for your business.")} />
-              </label>
-              <div><button className="btn" type="submit">{t("Save billing details")}</button></div>
-            </ActionForm>
-          </div>
-        </section>
-
-        {s.role === "owner" && (
-          <section className="card" style={{ borderColor: "color-mix(in oklab, var(--bad) 40%, var(--border))" }}>
-            <div className="card-head">
-              <div>
-                <h2>{t("Delete workspace")}</h2>
-                <div className="sub">{t("Permanently deletes every client, number, connection and login in “{name}”.", { name: org.name })}</div>
-              </div>
-            </div>
-            <div className="card-body">
-              <ActionForm action={deleteWorkspace}>
-                <label className="field" style={{ flex: "1 1 220px" }}>
-                  {t("Type the workspace name to confirm")}
-                  <input name="confirm" autoComplete="off" required />
-                </label>
-                <button className="btn danger" type="submit">{t("Delete workspace")}</button>
-              </ActionForm>
-            </div>
-          </section>
-        )}
-      </div>
+            ),
+          },
+        ]}
+      />
     </main>
   );
 }

@@ -245,4 +245,9 @@ export default {
   "All clients": "كل العملاء",
   "Active clients": "العملاء النشطون",
   "Budget: {spent} of {budget}": "الميزانية: {spent} من {budget}",
+
+  // Settings and account tabs
+  "General": "عام",
+  "Billing": "الفوترة",
+  "Preferences": "التفضيلات",
 } satisfies Dict;
