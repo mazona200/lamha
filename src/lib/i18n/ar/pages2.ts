@@ -250,4 +250,19 @@ export default {
   "General": "عام",
   "Billing": "الفوترة",
   "Preferences": "التفضيلات",
+
+  // Online stores on the Connections page
+  "Online stores": "المتاجر الإلكترونية",
+  "Connect each client’s store to see true ROAS: what the ads really sold, after cancellations and returns. Read-only.": "اربط متجر كل عميل لترى العائد الحقيقي: ما بيعته الإعلانات فعلًا بعد الإلغاءات والمرتجعات. للقراءة فقط.",
+  "Order totals from a client’s Shopify store. Paste an Admin API token, or an app’s Client ID and secret.": "إجماليات الطلبات من متجر العميل على Shopify. الصق رمز Admin API، أو Client ID والسر لتطبيق.",
+  "Order totals from a client’s WooCommerce store, with a read-only REST API key.": "إجماليات الطلبات من متجر العميل على WooCommerce، بمفتاح REST API للقراءة فقط.",
+  "Order totals from a client’s Salla store. The store owner signs in and approves read access.": "إجماليات الطلبات من متجر العميل على سلة. يسجّل صاحب المتجر دخوله ويوافق على صلاحية القراءة.",
+  "Order totals from a client’s Zid store. The store owner signs in and approves read access.": "إجماليات الطلبات من متجر العميل على زد. يسجّل صاحب المتجر دخوله ويوافق على صلاحية القراءة.",
+  "{n} store": "متجر واحد",
+  "{n} stores": "{n} متاجر",
+  "Add another store": "إضافة متجر آخر",
+  "Manage": "إدارة",
+  "Shopify": "Shopify",
+  "WooCommerce": "WooCommerce",
+  "We ask for read access to ad performance. The only change Lamha can ever make is pausing or resuming a campaign or ad, and only from Controls, once you allow it. Disconnecting deletes the stored access token; past numbers stay until you delete them.": "نطلب صلاحية قراءة أداء الإعلانات. التغيير الوحيد الذي يمكن للمحة إجراؤه هو إيقاف حملة أو إعلان أو استئنافه، ومن صفحة التحكم فقط بعد أن تسمح بذلك. فصل الربط يحذف رمز الوصول المخزّن، وتبقى الأرقام السابقة حتى تحذفها.",
 } satisfies Dict;

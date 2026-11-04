@@ -166,7 +166,7 @@ export default async function Stores({ searchParams }: { searchParams: Promise<R
         </div>
       ) : (
         <div className="grid-2" style={{ alignItems: "start" }}>
-          <section className="card">
+          <section className="card" id="shopify">
             <div className="card-head">
               <div>
                 <h2>{t("Shopify")}</h2>
@@ -202,7 +202,7 @@ export default async function Stores({ searchParams }: { searchParams: Promise<R
             </div>
           </section>
 
-          <section className="card">
+          <section className="card" id="woocommerce">
             <div className="card-head">
               <div>
                 <h2>{t("WooCommerce")}</h2>
@@ -237,7 +237,7 @@ export default async function Stores({ searchParams }: { searchParams: Promise<R
             const c = storeConnectors[k];
             const ready = storeAppConfigured(c);
             return (
-              <section key={k} className="card">
+              <section key={k} className="card" id={k}>
                 <div className="card-head">
                   <div>
                     <h2>{c.label} {k === "zid" && <span className="badge plain">{t("Beta")}</span>}</h2>

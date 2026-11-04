@@ -1,8 +1,9 @@
 import { and, count, eq, max } from "drizzle-orm";
 import Link from "next/link";
+import { StoreConnections } from "@/components/StoreConnections";
 import { SubmitButton } from "@/components/SubmitButton";
 import { getOrg, requireAdmin } from "@/lib/auth";
-import { adAccounts, connections, getDb, MARKETPLACES, PLATFORMS, type Platform } from "@/lib/db";
+import { adAccounts, clients, connections, getDb, MARKETPLACES, PLATFORMS, stores, type Platform } from "@/lib/db";
 import { dateTime } from "@/lib/format";
 import { MARKET_LABEL } from "@/lib/marketplace";
 import { cleanPackage, sourceOfPlatform } from "@/lib/plans";
@@ -41,14 +42,18 @@ export default async function Connections({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const [t, lang] = await Promise.all([getT(), getLang()]);
   const db = getDb();
-  const [rows, accounts] = await Promise.all([
+  const [rows, storeRows, clientRows, accounts] = await Promise.all([
     db.select().from(connections).where(eq(connections.orgId, org.id)),
+    db.select().from(stores).where(eq(stores.orgId, org.id)),
+    db.select({ id: clients.id, name: clients.name }).from(clients).where(eq(clients.orgId, org.id)),
     db
       .select({ platform: adAccounts.platform, n: count(), last: max(adAccounts.lastSyncedAt) })
       .from(adAccounts)
       .where(eq(adAccounts.orgId, org.id))
       .groupBy(adAccounts.platform),
   ]);
+
+  const clientName = new Map(clientRows.map((c) => [c.id, c.name]));
 
   // Platforms outside the workspace's package still work during the beta; just say so.
   const pkg = cleanPackage(org.package);
@@ -169,8 +174,10 @@ export default async function Connections({ searchParams }: { searchParams: Prom
         </section>
       </div>
 
+      <StoreConnections stores={storeRows} clientName={clientName} timeZone={org.timezone} lang={lang} t={t} />
+
       <p className="small subtle">
-        {t("We only ask for read access to ad performance. We never change your campaigns or budgets. Disconnecting deletes the stored access token; past numbers stay until you delete them.")}
+        {t("We ask for read access to ad performance. The only change Lamha can ever make is pausing or resuming a campaign or ad, and only from Controls, once you allow it. Disconnecting deletes the stored access token; past numbers stay until you delete them.")}
       </p>
     </main>
   );
