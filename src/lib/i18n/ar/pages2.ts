@@ -265,4 +265,5 @@ export default {
   "Shopify": "Shopify",
   "WooCommerce": "WooCommerce",
   "We ask for read access to ad performance. The only change Lamha can ever make is pausing or resuming a campaign or ad, and only from Controls, once you allow it. Disconnecting deletes the stored access token; past numbers stay until you delete them.": "نطلب صلاحية قراءة أداء الإعلانات. التغيير الوحيد الذي يمكن للمحة إجراؤه هو إيقاف حملة أو إعلان أو استئنافه، ومن صفحة التحكم فقط بعد أن تسمح بذلك. فصل الربط يحذف رمز الوصول المخزّن، وتبقى الأرقام السابقة حتى تحذفها.",
+  "Ad platforms": "منصات الإعلانات",
 } satisfies Dict;

@@ -2171,3 +2171,9 @@ dialog.modal .grid-2 { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); 
 
 /* The mark inside the login orbit: fills the glowing core. */
 .orbit-core .orbit-mark { width: 100%; height: 100%; border-radius: inherit; }
+
+/* ============ connection logos ============ */
+.brand-tile { border-radius: 12px; object-fit: cover; display: block; flex: none; background: #fff; box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.brand-tile { box-sizing: border-box; }
+.brand-tile.pad { object-fit: contain; padding: 7px; }
+.brand-tile.bare { object-fit: contain; background: transparent; box-shadow: none; border-radius: 0; }
