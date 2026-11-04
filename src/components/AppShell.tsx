@@ -17,6 +17,7 @@ import {
   IconSettings,
   IconUsers,
 } from "./icons";
+import { BrandMark } from "./BrandMark";
 import { InstallApp } from "./InstallApp";
 import { useLang, useT } from "@/lib/i18n/client";
 
@@ -73,7 +74,7 @@ export function AppShell({
             <img className="brand-logo on-light" src={logo} alt={workspace} />
           ) : (
             <>
-              <span className="brand-mark">{brand[0]}</span>
+              <BrandMark />
               <span className="brand-name">{brand}</span>
             </>
           )}
@@ -134,7 +135,7 @@ export function AppShell({
             <img className="brand-logo on-light" src={logo} alt={workspace} style={{ maxHeight: 26 }} />
           ) : (
             <>
-              <span className="brand-mark" style={{ width: 24, height: 24, fontSize: 12 }}>{brand[0]}</span>
+              <BrandMark size={24} />
               <strong>{workspace}</strong>
             </>
           )}

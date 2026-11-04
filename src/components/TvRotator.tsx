@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { dirOf } from "@/lib/i18n";
 import { useDateLocale, useLang, useT } from "@/lib/i18n/client";
+import { BrandMark } from "./BrandMark";
 
 const SLIDE_MS = 12_000;
 const REFRESH_MS = 10 * 60_000;
@@ -54,7 +55,7 @@ export function TvRotator({ slides, logo, brand, workspace }: { slides: React.Re
           // eslint-disable-next-line @next/next/no-img-element
           <img src={logo} alt={workspace} className="brand-logo on-light" style={{ maxHeight: 40 }} />
         ) : (
-          <span className="brand"><span className="brand-mark">{brand[0]}</span><span className="brand-name">{workspace}</span></span>
+          <span className="brand"><BrandMark /><span className="brand-name">{workspace}</span></span>
         )}
         <div className="tv-dots" aria-hidden>
           {slides.map((_, k) => <i key={k} className={k === i ? "on" : ""} />)}

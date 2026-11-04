@@ -7,6 +7,7 @@ import { Spark } from "@/components/Kpis";
 import { useDateLocale, useT } from "@/lib/i18n/client";
 import { money } from "@/lib/format";
 import type { WarSnapshot } from "@/lib/warroom";
+import { BrandMark } from "./BrandMark";
 
 const REFRESH_S = 120;
 
@@ -113,7 +114,7 @@ export function WarRoom({ snap, logo, brand, workspace }: { snap: WarSnapshot; l
           // eslint-disable-next-line @next/next/no-img-element
           <img src={logo} alt={workspace} className="brand-logo on-light" style={{ maxHeight: 40 }} />
         ) : (
-          <span className="brand"><span className="brand-mark">{brand[0]}</span><span className="brand-name">{workspace}</span></span>
+          <span className="brand"><BrandMark /><span className="brand-name">{workspace}</span></span>
         )}
         <div className="war-health" role="status">
           <i className={`war-dot ${snap.health}`} aria-hidden />

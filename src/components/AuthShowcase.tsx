@@ -5,6 +5,7 @@ import { useT } from "@/lib/i18n/client";
 import { SOURCE_COLOR, SourceIcon } from "@/lib/sources";
 import type { Source } from "@/lib/db/schema";
 import { useCountUp } from "./useCountUp";
+import { BrandMark } from "./BrandMark";
 
 const ORBIT: Source[] = ["meta", "google", "tiktok", "snapchat", "amazon", "talabat"];
 
@@ -33,7 +34,7 @@ export function AuthShowcase() {
       <div className="orbit">
         <div className="orbit-ring r1" />
         <div className="orbit-ring r2" />
-        <div className="orbit-core"><span>L</span></div>
+        <div className="orbit-core"><BrandMark className="orbit-mark" /></div>
         <div className="orbit-spin">
           {ORBIT.map((s, k) => (
             <span key={s} className="orbit-node" style={{ ["--k" as string]: k, ["--n" as string]: ORBIT.length, ["--c" as string]: SOURCE_COLOR[s] }}>

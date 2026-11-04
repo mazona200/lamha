@@ -1,7 +1,7 @@
 // Service worker: makes the app installable and shows a friendly offline page.
 // Pages and data are always fetched live (network-first); only the offline
 // page and icons are cached, so nobody ever sees stale numbers.
-const CACHE = "shell-v1";
+const CACHE = "shell-v2";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (event) => {

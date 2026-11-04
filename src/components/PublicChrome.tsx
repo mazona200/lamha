@@ -4,6 +4,7 @@ import { setPublicLang } from "@/app/lang-actions";
 import { BRAND } from "@/lib/config";
 import { LANG_NAMES } from "@/lib/i18n";
 import { getLang, getT } from "@/lib/i18n/server";
+import { BrandMark } from "./BrandMark";
 
 // Puts React nodes into a translated sentence: rich(t("Read the {link}."), { link: <Link …/> }).
 // Keeps whole sentences translatable when part of them is a link or bold text.
@@ -21,7 +22,7 @@ export async function PublicHeader({ minimal = false }: { minimal?: boolean }) {
   return (
     <header className="public-nav">
       <Link href="/" className="brand" style={{ padding: 0 }}>
-        <span className="brand-mark">{BRAND.name[0]}</span>
+        <BrandMark />
         <span className="brand-name">{BRAND.name}</span>
       </Link>
       <div style={{ display: "flex", gap: 6, alignItems: "center" }}>

@@ -202,6 +202,8 @@ p { margin: 0; }
   display: grid; place-items: center; font-weight: 700; font-size: 14px;
   box-shadow: 0 6px 18px -6px var(--accent);
 }
+/* The prism mark is an image; its own dark backdrop is the tile, so no gradient or letter styling. */
+img.brand-mark { object-fit: cover; background: #07080d; display: block; flex: none; }
 .brand-name { font-weight: 650; font-size: 15.5px; letter-spacing: -0.02em; white-space: nowrap; }
 .brand-logo { max-height: 34px; max-width: 176px; object-fit: contain; display: block; }
 .theme-dark .brand-logo.on-light { background: #fff; padding: 4px 8px; border-radius: 8px; }
@@ -2166,3 +2168,6 @@ dialog.modal .grid-2 { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); 
 .store-list li { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; min-width: 0; }
 .store-list li .truncate { min-width: 0; flex: 1; }
 .store-list li > span:last-child { white-space: nowrap; font-size: 11.5px; }
+
+/* The mark inside the login orbit: fills the glowing core. */
+.orbit-core .orbit-mark { width: 100%; height: 100%; border-radius: inherit; }
