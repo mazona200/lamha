@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { useT } from "@/lib/i18n/client";
 import { SourceIcon } from "@/lib/sources";
 import type { Marketplace } from "@/lib/db";
+import { Select } from "./Select";
 
 type Field = "date" | "endDate" | "campaign" | "spend" | "impressions" | "clicks" | "orders" | "revenue" | "currency" | "client";
 type Mapping = Partial<Record<Field, number>>;
@@ -173,23 +174,23 @@ export function ImportWizard({
             <div className="row">
               <label className="field" style={{ flex: "1 1 200px" }}>
                 {t("Platform")}
-                <select value={market} onChange={(e) => setMarket(e.target.value as Marketplace)}>
+                <Select value={market} onChange={(e) => setMarket(e.target.value as Marketplace)}>
                   <option value="" disabled>{t("Choose…")}</option>
                   {MARKETS.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
-                </select>
+                </Select>
               </label>
               <label className="field" style={{ flex: "1 1 200px" }}>
                 <span>{t("Client")} {hasClientColumn && <span className="hint">{t("(optional — the file has a client column)")}</span>}</span>
-                <select value={clientId} onChange={(e) => setClientId(e.target.value)}>
+                <Select value={clientId} onChange={(e) => setClientId(e.target.value)}>
                   <option value="">{hasClientColumn ? t("Use the client column") : t("Choose…")}</option>
                   {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
+                </Select>
               </label>
               <label className="field" style={{ flex: "0 1 120px" }}>
                 {t("Currency")}
-                <select value={currency} onChange={(e) => setCurrency(e.target.value)}>
+                <Select value={currency} onChange={(e) => setCurrency(e.target.value)}>
                   {currencies.map((c) => <option key={c}>{c}</option>)}
-                </select>
+                </Select>
               </label>
             </div>
 
@@ -215,7 +216,7 @@ export function ImportWizard({
                           {hint && <div className="cell-sub">{t(hint)}</div>}
                         </td>
                         <td>
-                          <select
+                          <Select
                             aria-label={t(label)}
                             value={mapping[f] ?? ""}
                             onChange={(e) => {
@@ -230,7 +231,7 @@ export function ImportWizard({
                           >
                             <option value="">{t("— not in the file —")}</option>
                             {preview.headers.map((h, i) => <option key={i} value={i}>{h || `(${i + 1})`}</option>)}
-                          </select>
+                          </Select>
                         </td>
                         <td className="small muted">
                           {mapping[f] !== undefined ? preview.sample.slice(0, 3).map((r) => r[mapping[f]!] ?? "").filter(Boolean).join(" · ") : "–"}

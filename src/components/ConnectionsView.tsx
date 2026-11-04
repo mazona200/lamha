@@ -13,6 +13,7 @@ import { PlatformLogo } from "./PlatformLogo";
 import { StoreConnections } from "./StoreConnections";
 import { SubmitButton } from "./SubmitButton";
 import { Tabs } from "./Tabs";
+import { Select } from "./Select";
 
 const MARKET_ABOUT = {
   talabat: "Sponsored listings and promotions from the Talabat advertiser portal.",
@@ -122,9 +123,9 @@ export function ConnectionsView({
                         ) : c.regions ? (
                           // Amazon: sign in on the store region the advertiser sells in.
                           <form action={`/api/connect/${p}`} method="get" className="row" style={{ alignItems: "center" }}>
-                            <select name="region" aria-label={t("Amazon region")} defaultValue={c.regions[0].key} style={{ maxWidth: 260 }}>
+                            <Select name="region" aria-label={t("Amazon region")} defaultValue={c.regions[0].key} style={{ maxWidth: 260 }}>
                               {c.regions.map((r) => <option key={r.key} value={r.key}>{t(r.label)}</option>)}
-                            </select>
+                            </Select>
                             <button className={`btn ${row ? "secondary" : ""}`} type="submit">{row ? t("Reconnect") : t("Connect {platform}", { platform: c.label.split(" ")[0] })}</button>
                           </form>
                         ) : (

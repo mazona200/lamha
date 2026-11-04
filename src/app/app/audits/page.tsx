@@ -7,6 +7,7 @@ import { audits, getDb } from "@/lib/db";
 import { dateTime, money } from "@/lib/format";
 import { getLang, getT } from "@/lib/i18n/server";
 import { createAudit, deleteAudit } from "./actions";
+import { Select } from "@/components/Select";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -42,17 +43,17 @@ export default async function Audits() {
               <label className="field">{t("Prospect")}<input name="prospect" required maxLength={120} placeholder={t("e.g. Koshary House")} /></label>
               <div className="row">
                 <label className="field" style={{ flex: "2 1 160px" }}>{t("Monthly ad spend")}<input name="spend" inputMode="decimal" required /></label>
-                <label className="field" style={{ flex: "1 1 100px" }}>{t("Currency")}<select name="currency" defaultValue={org.currency}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select></label>
+                <label className="field" style={{ flex: "1 1 100px" }}>{t("Currency")}<Select name="currency" defaultValue={org.currency}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></label>
               </div>
               <div className="row">
                 <label className="field" style={{ flex: "1 1 140px" }}>{t("Results a month")}<input name="results" inputMode="decimal" required /></label>
                 <label className="field" style={{ flex: "1 1 140px" }}>
                   {t("Result type")}
-                  <select name="resultType" defaultValue="purchases">
+                  <Select name="resultType" defaultValue="purchases">
                     <option value="purchases">{t("Purchases")}</option>
                     <option value="leads">{t("Leads")}</option>
                     <option value="messages">{t("Conversations")}</option>
-                  </select>
+                  </Select>
                 </label>
               </div>
               <div className="row">

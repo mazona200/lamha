@@ -13,6 +13,7 @@ import { storeConnectors } from "@/lib/stores";
 import { storeAppConfigured } from "@/lib/stores/types";
 import { lossRate, overclaim, platformRoas, sumTruth, trueRoas, truthByClient, unsettled } from "@/lib/truth";
 import { connectShopify, connectWoo, deleteStore, syncOneStore } from "./actions";
+import { Select } from "@/components/Select";
 
 export const dynamic = "force-dynamic";
 // Connecting a store pulls 90 days of orders inside the action.
@@ -41,10 +42,10 @@ export default async function Stores({ searchParams }: { searchParams: Promise<R
   const clientSelect = (
     <label className="field" style={{ flex: "1 1 180px" }}>
       {t("Client")}
-      <select name="clientId" required defaultValue="">
+      <Select name="clientId" required defaultValue="">
         <option value="" disabled>{t("Choose…")}</option>
         {clientList.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-      </select>
+      </Select>
     </label>
   );
 

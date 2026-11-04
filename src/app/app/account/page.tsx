@@ -9,6 +9,7 @@ import { emailReady } from "@/lib/email";
 import { LANG_NAMES } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { changePassword, saveDigest, savePersonalDesign, sendTestDigest, setMyLanguage } from "../actions";
+import { Select } from "@/components/Select";
 
 export const dynamic = "force-dynamic";
 
@@ -50,11 +51,11 @@ export default async function AccountPage() {
                     <form action={setMyLanguage} className="row" style={{ alignItems: "end" }}>
                       <label className="field" style={{ flex: "1 1 220px" }}>
                         {t("Language")}
-                        <select name="lang" defaultValue={me?.lang ?? ""}>
+                        <Select name="lang" defaultValue={me?.lang ?? ""}>
                           <option value="">{t("Workspace default ({language})", { language: LANG_NAMES[org.lang] })}</option>
                           <option value="en" lang="en">{LANG_NAMES.en}</option>
                           <option value="ar" lang="ar">{LANG_NAMES.ar}</option>
-                        </select>
+                        </Select>
                       </label>
                       <button className="btn" type="submit">{t("Save")}</button>
                     </form>

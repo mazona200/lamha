@@ -8,6 +8,7 @@ import { money } from "@/lib/format";
 import { dateLocale } from "@/lib/i18n";
 import { getLang, getT } from "@/lib/i18n/server";
 import { ledgerMonth, ledgerSummary } from "@/lib/ledger";
+import { Select } from "@/components/Select";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -68,10 +69,10 @@ export default async function Ledger({ searchParams }: { searchParams: Promise<R
       {!isClient && clientList.length > 0 && (
         <form className="row no-print" method="get">
           <input type="hidden" name="month" value={month} />
-          <select name="client" defaultValue={picked ?? ""} aria-label={t("Client")} style={{ maxWidth: 260 }}>
+          <Select name="client" defaultValue={picked ?? ""} aria-label={t("Client")} style={{ maxWidth: 260 }}>
             <option value="">{t("All clients")}</option>
             {clientList.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          </Select>
           <button className="btn secondary sm" type="submit">{t("Show")}</button>
         </form>
       )}

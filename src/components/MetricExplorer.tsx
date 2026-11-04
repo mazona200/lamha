@@ -9,6 +9,7 @@ import { METRIC_LABELS, lowerIsBetter, metricKind, metricText, metricValue, type
 import { SOURCE_LABEL } from "@/lib/sources";
 import { DataTable, type Col } from "./DataTable";
 import { ExploreDialog } from "./ExploreDialog";
+import { Select } from "./Select";
 
 type Campaign = Metrics & { id: string; campaignName: string; source: Source; sub: string };
 type Client = Metrics & { id: string; label: string; href: string };
@@ -56,7 +57,7 @@ export function MetricExplorer({ children, cur, prev, sources, campaigns, client
       {children}
       <ExploreDialog open={open} title={t("Explore performance")} onClose={close}>
         <div className="explore-summary">
-          <label className="stack"><span className="small muted">{t("Metric")}</span><select value={metric} onChange={(e) => setMetric(e.target.value as MetricKey)}>{Object.entries(METRIC_LABELS).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</select></label>
+          <label className="stack"><span className="small muted">{t("Metric")}</span><Select value={metric} onChange={(e) => setMetric(e.target.value as MetricKey)}>{Object.entries(METRIC_LABELS).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</Select></label>
           <div><span className="small muted">{t("This period")}</span><strong className="explore-value num">{metricText(cur, metric, currency)}</strong><span className="small muted" dir="ltr">{from} → {to}</span></div>
           <div><span className="small muted">{t("Previous period")}</span><strong className="explore-value num">{metricText(prev, metric, currency)}</strong></div>
         </div>
@@ -64,7 +65,7 @@ export function MetricExplorer({ children, cur, prev, sources, campaigns, client
           <div className="tabs" aria-label={t("Breakdown")}>
             {(["sources", ...(clients.length ? ["clients"] : []), "campaigns"] as const).map((key) => <button type="button" key={key} aria-pressed={group === key} className={group === key ? "active" : ""} onClick={() => { setGroup(key as typeof group); setSource(""); }}>{t(key === "sources" ? "By source" : key === "clients" ? "Clients" : "Campaigns")}</button>)}
           </div>
-          {group === "campaigns" && <label className="row"><span className="small">{t("Source")}</span><select value={source} onChange={(e) => setSource(e.target.value as Source | "")}><option value="">{t("All sources")}</option>{sources.map((s) => <option key={s.source} value={s.source}>{t(SOURCE_LABEL[s.source])}</option>)}</select></label>}
+          {group === "campaigns" && <label className="row"><span className="small">{t("Source")}</span><Select value={source} onChange={(e) => setSource(e.target.value as Source | "")}><option value="">{t("All sources")}</option>{sources.map((s) => <option key={s.source} value={s.source}>{t(SOURCE_LABEL[s.source])}</option>)}</Select></label>}
         </div>
         {group === "campaigns" && campaigns.length >= campaignLimit && <p className="small muted explore-notice">{t("Showing up to {n} campaigns with the highest spend. Narrow the dashboard filters to explore more.", { n: campaignLimit })}</p>}
         <DataTable key={`${group}:${metric}:${source}`} title={t(group === "sources" ? "By source" : group === "clients" ? "Clients" : "Campaigns")} subtitle={t(group === "sources" ? "Choose a source to explore its campaigns." : group === "clients" ? "Choose a client to open their dashboard." : "Select 2–4 campaigns to compare.")} cols={cols} rows={rows} currency={currency} defaultSort={{ key: metric, dir: lowerIsBetter(metric) ? "asc" : "desc" }} comparison={group === "campaigns"} onRowOpen={group === "sources" ? (row) => { setSource(row.source); setGroup("campaigns"); } : undefined} exportName={`explore-${group}-${metric}-${from}-${to}`} />

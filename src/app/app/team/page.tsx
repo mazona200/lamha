@@ -8,6 +8,7 @@ import { SOURCE_LABEL, SOURCE_ORDER, SourceChip, SourceIcon } from "@/lib/source
 import { RESULT_TYPES } from "@/lib/layout";
 import { getT } from "@/lib/i18n/server";
 import { assignAccount, createClient, createLogin, deleteClient, deleteLogin, resetPassword, updateClient } from "../actions";
+import { Select } from "@/components/Select";
 
 export const dynamic = "force-dynamic";
 
@@ -45,19 +46,19 @@ export default async function Team() {
       <div className="row">
         <label className="field" style={{ flex: "1 1 180px" }}>
           {t("Access")}
-          <select name="role" defaultValue="client">
+          <Select name="role" defaultValue="client">
             <option value="client">{t("Client — one client only")}</option>
             <option value="admin">{t("Team member — everything")}</option>
-          </select>
+          </Select>
         </label>
         <label className="field" style={{ flex: "1 1 160px" }}>
           <span>{t("Client")} <span className="hint">{t("(for client access)")}</span></span>
-          <select name="clientId" defaultValue="">
+          <Select name="clientId" defaultValue="">
             <option value="">—</option>
             {clientRows.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       <div>
@@ -147,9 +148,9 @@ export default async function Team() {
                     </label>
                     <label className="field">
                       <span>{t("A “result” for this client is")} <span className="hint">{t("(drives cost per result)")}</span></span>
-                      <select name="resultType" defaultValue={c.resultType}>
+                      <Select name="resultType" defaultValue={c.resultType}>
                         {RESULT_TYPES.map((r) => <option key={r.key} value={r.key}>{t(r.label)}</option>)}
-                      </select>
+                      </Select>
                     </label>
                     <div>
                       <button className="btn" type="submit">{t("Save")}</button>
@@ -203,12 +204,12 @@ export default async function Team() {
                   <td>
                     <form action={assignAccount} className="row" style={{ gap: 6, flexWrap: "nowrap", alignItems: "center" }}>
                       <input type="hidden" name="accountId" value={a.id} />
-                      <select name="clientId" defaultValue={a.clientId ?? ""} aria-label={t("Client for {account}", { account: a.name })}>
+                      <Select name="clientId" defaultValue={a.clientId ?? ""} aria-label={t("Client for {account}", { account: a.name })}>
                         <option value="">{t("— Needs a client —")}</option>
                         {clientRows.map((c) => (
                           <option key={c.id} value={c.id}>{c.name}</option>
                         ))}
-                      </select>
+                      </Select>
                       <button className="btn secondary sm" type="submit">{t("Save")}</button>
                     </form>
                   </td>

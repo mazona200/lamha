@@ -5,6 +5,7 @@ import type { Result } from "@/app/app/actions";
 import { useClosingAction } from "./Tabs";
 import { useT } from "@/lib/i18n/client";
 import { CHART_MODES, DEFAULT_LAYOUT, METRICS, PRESETS, SECTIONS, WIDGET_KEYS, WIDGET_STYLES, type Layout, type PersonalLayout, type SectionKey, type WidgetKey, type Widgets } from "@/lib/layout";
+import { Select } from "./Select";
 
 type Action = (prev: Result | null, fd: FormData) => Promise<Result>;
 
@@ -148,9 +149,9 @@ function Defaults<T extends { headline: Layout["headline"]; range: Layout["range
           {value.headline.map((m, i) => (
             <label key={i} className="field" style={{ flex: "1 1 120px" }}>
               {t("Card {n}", { n: i + 1 })}
-              <select value={m} onChange={(e) => setHeadline(i, e.target.value)}>
+              <Select value={m} onChange={(e) => setHeadline(i, e.target.value)}>
                 {METRICS.map((x) => <option key={x.key} value={x.key}>{t(x.label)}</option>)}
-              </select>
+              </Select>
             </label>
           ))}
         </div>
@@ -158,15 +159,15 @@ function Defaults<T extends { headline: Layout["headline"]; range: Layout["range
       <div className="row">
         <label className="field" style={{ flex: "1 1 180px" }}>
           {t("Opens on")}
-          <select value={value.range} onChange={(e) => onChange({ ...value, range: e.target.value as Layout["range"] })}>
+          <Select value={value.range} onChange={(e) => onChange({ ...value, range: e.target.value as Layout["range"] })}>
             {Object.entries(RANGE_LABELS).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="field" style={{ flex: "1 1 180px" }}>
           {t("Chart starts on")}
-          <select value={value.chart} onChange={(e) => onChange({ ...value, chart: e.target.value as Layout["chart"] })}>
+          <Select value={value.chart} onChange={(e) => onChange({ ...value, chart: e.target.value as Layout["chart"] })}>
             {CHART_MODES.map((c) => <option key={c.key} value={c.key}>{t(c.label)}</option>)}
-          </select>
+          </Select>
         </label>
       </div>
       <WidgetStyles value={value.widgets} onChange={(widgets) => onChange({ ...value, widgets })} />

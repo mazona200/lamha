@@ -2177,3 +2177,33 @@ dialog.modal .grid-2 { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); 
 .brand-tile { box-sizing: border-box; }
 .brand-tile.pad { object-fit: contain; padding: 7px; }
 .brand-tile.bare { object-fit: contain; background: transparent; box-shadow: none; border-radius: 0; }
+
+/* ============ themed select (components/Select.tsx) ============ */
+.tsel { position: relative; display: inline-block; min-width: 0; max-width: 100%; vertical-align: middle; }
+label.field > .tsel, .stack > label > .tsel { display: block; }
+/* The real <select> stays for forms and validation; it just isn't seen or clicked. */
+.tsel > select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.tsel-btn {
+  font: inherit; font-size: 13.5px; color: var(--text); text-align: start; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-width: 0;
+  background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 9px 12px;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.tsel-btn:hover { border-color: color-mix(in oklab, var(--accent) 45%, var(--border-strong)); }
+.tsel-btn:focus-visible, .tsel-btn[aria-expanded="true"] { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.tsel-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.tsel-chev { flex: none; color: var(--text-3); transition: transform 0.18s var(--ease); }
+.tsel-btn[aria-expanded="true"] .tsel-chev { transform: rotate(180deg); color: var(--text-2); }
+fieldset:disabled .tsel-btn, .tsel-btn:disabled { opacity: 0.6; cursor: not-allowed; pointer-events: none; }
+.tsel-list {
+  position: fixed; inset: auto; margin: 0; padding: 6px; overflow-y: auto; overscroll-behavior: contain;
+  color: var(--text); background: var(--surface-solid); border: 1px solid var(--border-strong); border-radius: 14px;
+  box-shadow: var(--shadow-lg); animation: pop-in 0.16s var(--ease);
+}
+.tsel-list:focus { outline: none; }
+.tsel-opt { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; font-size: 13px; cursor: pointer; white-space: nowrap; color: var(--text-2); }
+.tsel-opt.active { background: var(--surface-2); color: var(--text); }
+.tsel-opt[aria-selected="true"] { color: var(--text); font-weight: 550; }
+.tsel-opt[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+.tsel-check { width: 14px; flex: none; text-align: center; color: var(--accent-text); font-weight: 700; }
+@media (max-width: 640px) { .tsel-opt { padding: 11px 10px; font-size: 14px; } }

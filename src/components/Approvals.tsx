@@ -4,6 +4,7 @@ import { decideApproval, requestApproval, withdrawApproval } from "@/app/app/app
 import { approvals, getDb, users } from "@/lib/db";
 import { money } from "@/lib/format";
 import { dateLocale, type Lang, type T } from "@/lib/i18n";
+import { Select } from "./Select";
 
 const KIND_LABEL = { budget: "Budget change", creative: "New creative", campaign: "New campaign", other: "Other" } as const;
 const STATUS = {
@@ -115,9 +116,9 @@ export async function Approvals({
               <div className="row">
                 <label className="field" style={{ flex: "1 1 160px" }}>
                   {t("Type")}
-                  <select name="kind" defaultValue="budget">
+                  <Select name="kind" defaultValue="budget">
                     {Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}
-                  </select>
+                  </Select>
                 </label>
                 <label className="field" style={{ flex: "3 1 240px" }}>
                   {t("What needs approving")}

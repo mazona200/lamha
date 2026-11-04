@@ -5,6 +5,7 @@ import { RESULT_TYPES } from "@/lib/layout";
 import { ActionForm } from "./ActionForm";
 import { Modal } from "./Tabs";
 import { WhatsAppShare } from "./WhatsAppShare";
+import { Select } from "./Select";
 
 // Header tools for agency staff: notes on the chart, budget & fees, WhatsApp.
 
@@ -39,10 +40,10 @@ export async function NotesButton({
             ) : (
               <label className="field" style={{ flex: "1 1 180px" }}>
                 {t("Client")}
-                <select name="clientId" defaultValue="">
+                <Select name="clientId" defaultValue="">
                   <option value="">{t("All clients (agency-wide)")}</option>
                   {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
+                </Select>
               </label>
             )}
           </div>
@@ -98,9 +99,9 @@ export async function PlanButton({
         <input type="hidden" name="id" value={client.id} />
         <label className="field">
           <span>{t("A “result” for this client is")} <span className="hint">{t("(drives cost per result)")}</span></span>
-          <select name="resultType" defaultValue={client.resultType}>
+          <Select name="resultType" defaultValue={client.resultType}>
             {RESULT_TYPES.map((r) => <option key={r.key} value={r.key}>{t(r.label)}</option>)}
-          </select>
+          </Select>
         </label>
         <div className="row">
           <label className="field" style={{ flex: "1 1 160px" }}>

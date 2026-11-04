@@ -7,6 +7,7 @@ import type { Pacing } from "@/lib/pacing";
 import type { ClientRow, Metrics } from "@/lib/queries";
 import { SourceIcons } from "@/lib/sources";
 import { Spark } from "./Kpis";
+import { Select } from "./Select";
 
 const SHOWN = 4;
 
@@ -50,10 +51,10 @@ export function AttentionList({ items, team, t }: { items: Attention[]; team?: {
               <div className="pop-panel right attn-pop">
                 <form action={assignAlert} className="attn-assign">
                   {hidden}
-                  <select name="assigneeId" defaultValue={a.assignee?.id ?? ""} aria-label={t("Assign to")} required>
+                  <Select name="assigneeId" defaultValue={a.assignee?.id ?? ""} aria-label={t("Assign to")} required>
                     <option value="" disabled>{t("Assign to…")}</option>
                     {team.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-                  </select>
+                  </Select>
                   <button className="btn sm" type="submit">{t("Assign")}</button>
                 </form>
                 <form action={resolveAlert}>

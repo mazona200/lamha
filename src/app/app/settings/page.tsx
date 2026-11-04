@@ -11,6 +11,7 @@ import { Tabs } from "@/components/Tabs";
 import { adAccounts, clients, getDb, stores } from "@/lib/db";
 import { cleanPackage, DEFAULT_PACKAGE, PACKAGE_SOURCES, sourceOfPlatform, type PackageSource } from "@/lib/plans";
 import { deleteWorkspace, saveBilling, saveDesign, savePlan, setWorkspaceLanguage, updateWorkspace } from "../actions";
+import { Select } from "@/components/Select";
 
 export const dynamic = "force-dynamic";
 
@@ -72,15 +73,15 @@ export default async function Settings() {
                         <div className="row">
                           <label className="field" style={{ flex: "1 1 160px" }}>
                             <span>{t("Reporting currency")} <span className="hint">{t("(all amounts)")}</span></span>
-                            <select name="currency" defaultValue={org.currency}>
+                            <Select name="currency" defaultValue={org.currency}>
                               {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
-                            </select>
+                            </Select>
                           </label>
                           <label className="field" style={{ flex: "1 1 160px" }}>
                             <span>{t("Timezone")} <span className="hint">{t("(defines “today”)")}</span></span>
-                            <select name="timezone" defaultValue={org.timezone}>
+                            <Select name="timezone" defaultValue={org.timezone}>
                               {TIMEZONES.map((tz) => <option key={tz}>{tz}</option>)}
-                            </select>
+                            </Select>
                           </label>
                         </div>
                         <div>
@@ -100,11 +101,11 @@ export default async function Settings() {
                       <form action={setWorkspaceLanguage} className="row" style={{ alignItems: "end" }}>
                         <label className="field" style={{ flex: "1 1 180px" }}>
                           {t("Language")}
-                          <select name="lang" defaultValue={org.lang}>
+                          <Select name="lang" defaultValue={org.lang}>
                             {LANGS.map((l) => (
                               <option key={l} value={l} lang={l}>{LANG_NAMES[l]}</option>
                             ))}
-                          </select>
+                          </Select>
                         </label>
                         <button className="btn" type="submit">{t("Save")}</button>
                       </form>

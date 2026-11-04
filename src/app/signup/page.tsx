@@ -10,6 +10,7 @@ import { CURRENCIES, TIMEZONES } from "@/lib/config";
 import { hashPassword } from "@/lib/crypto";
 import { getDb, orgs, users } from "@/lib/db";
 import { getLang, getT } from "@/lib/i18n/server";
+import { Select } from "@/components/Select";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -95,15 +96,15 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
           <div className="row">
             <label className="field" style={{ flex: "1 1 120px" }}>
               {t("Report in")}
-              <select name="currency" defaultValue="EGP">
+              <Select name="currency" defaultValue="EGP">
                 {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="field" style={{ flex: "2 1 160px" }}>
               {t("Timezone")}
-              <select name="timezone" defaultValue="Africa/Cairo">
+              <Select name="timezone" defaultValue="Africa/Cairo">
                 {TIMEZONES.map((t) => <option key={t}>{t}</option>)}
-              </select>
+              </Select>
             </label>
           </div>
         </div>

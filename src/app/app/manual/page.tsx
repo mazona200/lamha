@@ -10,6 +10,7 @@ import { count, money } from "@/lib/format";
 import { CSV_COLUMNS, SUGGESTED_CHANNELS } from "@/lib/manual";
 import { getT } from "@/lib/i18n/server";
 import { addManual, importManualCsv, removeManual } from "../actions";
+import { Select } from "@/components/Select";
 
 export const dynamic = "force-dynamic";
 
@@ -69,12 +70,12 @@ export default async function ManualData() {
                 <div className="row">
                   <label className="field" style={{ flex: "1 1 180px" }}>
                     {t("Client")}
-                    <select name="clientId" required defaultValue="">
+                    <Select name="clientId" required defaultValue="">
                       <option value="" disabled>{t("Choose…")}</option>
                       {clientList.map((c) => (
                         <option key={c.id} value={c.id}>{c.name}</option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                   <label className="field" style={{ flex: "1 1 180px" }}>
                     {t("Channel")}
@@ -105,9 +106,9 @@ export default async function ManualData() {
                   </label>
                   <label className="field" style={{ flex: "1 1 100px" }}>
                     {t("Currency")}
-                    <select name="currency" defaultValue={org.currency}>
+                    <Select name="currency" defaultValue={org.currency}>
                       {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
-                    </select>
+                    </Select>
                   </label>
                 </div>
                 <div className="row">
