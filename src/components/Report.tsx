@@ -49,6 +49,7 @@ export async function Report({
   page = "overview",
   detailsHref,
   syncedAt = null,
+  incomplete = false,
 }: {
   range: Range;
   filter: Filter;
@@ -65,6 +66,8 @@ export async function Report({
   detailsHref?: string;
   // Last sync, for the "Today so far" tile.
   syncedAt?: Date | null;
+  // A sync failed or is overdue: today's numbers may be short.
+  incomplete?: boolean;
 }) {
   const t = await getT();
   const lang = await getLang();
@@ -304,7 +307,7 @@ export async function Report({
         </section>
       ),
     attention: () => <AttentionList key="attention" items={attention} team={team} t={t} />,
-    today: () => <TodayTile key="today" today={todayTotals} yesterday={yesterdayTotals} currency={currency} timeZone={timeZone} syncedAt={syncedAt} t={t} locale={dateLocale(lang)} />,
+    today: () => <TodayTile key="today" today={todayTotals} yesterday={yesterdayTotals} currency={currency} timeZone={timeZone} syncedAt={syncedAt} incomplete={incomplete} t={t} locale={dateLocale(lang)} />,
     clients: () => page === "overview" && view.widgets.clients === "cards" ? (
       <ClientCards key="clients" rows={clientRows} pace={paceRows} goals={goals} currency={currency} query={q({})} t={t} />
     ) : (

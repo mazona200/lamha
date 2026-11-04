@@ -95,6 +95,7 @@ export function TodayTile({
   currency,
   timeZone,
   syncedAt,
+  incomplete = false,
   t,
   locale,
 }: {
@@ -103,6 +104,8 @@ export function TodayTile({
   currency: string;
   timeZone: string;
   syncedAt: Date | null;
+  // A sync failed or is overdue, so "today" may be short.
+  incomplete?: boolean;
   t: T;
   // Date locale for the "Updated" time (lib/i18n dateLocale).
   locale: string;
@@ -137,7 +140,7 @@ export function TodayTile({
       </div>
       <div className="today-cell today-sync small muted">
         {syncedAt ? t("Updated {time}", { time: sameDay ? time(syncedAt) : new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone }).format(syncedAt) }) : t("Not synced yet")}
-        <span>{t("Refreshes automatically when older than an hour")}</span>
+        {incomplete ? <span className="badge warn plain">{t("May be incomplete")}</span> : <span>{t("Refreshes automatically when older than an hour")}</span>}
       </div>
     </section>
   );

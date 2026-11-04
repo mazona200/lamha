@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { NotesButton, PlanButton, ShareButton } from "@/components/ClientTools";
 import { CustomizeButton } from "@/components/CustomizeButton";
+import { DataHealthBanner } from "@/components/DataHealthBanner";
 import { headers } from "next/headers";
 import { todayISO } from "@/lib/config";
 import { notesBetween } from "@/lib/pacing";
@@ -12,6 +13,8 @@ import { Report } from "@/components/Report";
 import { canSeeClient, getOrg, requireSession } from "@/lib/auth";
 import { refreshIfStale } from "@/lib/autoRefresh";
 import { adAccounts, clients, getDb, stores, users } from "@/lib/db";
+import { dataHealth } from "@/lib/health";
+import { dateLocale } from "@/lib/i18n";
 import { getLang, getT } from "@/lib/i18n/server";
 import { resolveView, RESULT_TYPES } from "@/lib/layout";
 import { campaigns, keepQuery, parseFilter, parseRange, RANGE_PRESETS, totals } from "@/lib/queries";
@@ -46,6 +49,7 @@ export default async function ClientPage({
   const filter = { ...parseFilter(sp, org.id), clientIds: [client.id] };
   const accounts = await db.select().from(adAccounts).where(and(eq(adAccounts.orgId, org.id), eq(adAccounts.clientId, client.id)));
   const sources = SOURCE_ORDER.filter((s) => accounts.some((a) => a.platform === s));
+  const health = await dataHealth(org.id, [client.id]);
 
   // Agency-only header tools: notes, WhatsApp summary.
   const staff = session.role !== "client";
@@ -107,7 +111,8 @@ export default async function ClientPage({
       <FilterBar range={range} presets={RANGE_PRESETS} clients={[]} sources={sources} showClients={false} />
       {session.role === "client" && <Approvals orgId={org.id} client={client} isClient currency={org.currency} timeZone={org.timezone} lang={lang} t={t} appUrl={origin} />}
       {hasStore && truth && <TruthCard truth={truth} currency={org.currency} t={t} unsettled={unsettled(range, org.timezone)} />}
-      <Report range={range} filter={filter} currency={org.currency} mode="client" view={view} timeZone={org.timezone} isClient={session.role === "client"} detailsHref={`/app/clients/${client.slug}/details${keepQuery(sp)}`} syncedAt={org.lastSyncedAt} />
+      <DataHealthBanner health={health} isClient={session.role === "client"} canSync={session.role !== "client"} timeZone={org.timezone} locale={dateLocale(lang)} t={t} />
+      <Report range={range} filter={filter} currency={org.currency} mode="client" view={view} timeZone={org.timezone} isClient={session.role === "client"} detailsHref={`/app/clients/${client.slug}/details${keepQuery(sp)}`} syncedAt={org.lastSyncedAt} incomplete={health.level !== "ok"} />
       {staff && <Approvals orgId={org.id} client={client} isClient={false} currency={org.currency} timeZone={org.timezone} lang={lang} t={t} appUrl={origin} />}
 
     </main>

@@ -3,6 +3,7 @@ import type { ClientPatterns, CreativeAd } from "@/lib/creatives";
 import { FATIGUE_RULE, UNTAGGED, WIN, type Group, type Pattern } from "@/lib/creativeLogic";
 import { count, money, pct, ratio } from "@/lib/format";
 import type { T } from "@/lib/i18n";
+import { ControlButton } from "./ControlButton";
 
 export type SortKey = "spend" | "ctr" | "cpr" | "roas";
 export type ShowKey = "all" | "worn" | "winners";
@@ -34,7 +35,7 @@ export function sortAds(list: CreativeAd[], sort: SortKey, show: ShowKey) {
 // A line of daily CTR; days without delivery are gaps, not zeros.
 function CtrLine({ values }: { values: number[] }) {
   const pts = values.map((v, i) => [i, v] as const).filter(([, v]) => Number.isFinite(v));
-  if (pts.length < 4) return <span className="cr-line empty" aria-hidden />;
+  if (pts.length < 4) return <span className="cr-line none" aria-hidden />;
   const w = 100;
   const h = 26;
   const max = Math.max(...pts.map(([, v]) => v));
@@ -73,11 +74,20 @@ function Thumb({ ad, t }: { ad: CreativeAd; t: T }) {
   );
 }
 
-function AdCard({ ad, currency, t, agency }: { ad: CreativeAd; currency: string; t: T; agency: boolean }) {
+// Meta's effective status for an ad: what to show, and which button (if any) fits.
+function adState(status: string | null): { paused: boolean; above: boolean; can: "pause" | "resume" | null } {
+  if (status === "PAUSED") return { paused: true, above: false, can: "resume" };
+  if (status === "CAMPAIGN_PAUSED" || status === "ADSET_PAUSED") return { paused: true, above: true, can: null };
+  if (status === "ARCHIVED" || status === "DELETED") return { paused: false, above: false, can: null };
+  return { paused: false, above: false, can: "pause" };
+}
+
+function AdCard({ ad, currency, t, agency, control }: { ad: CreativeAd; currency: string; t: T; agency: boolean; control: boolean }) {
   const f = ad.fatigue;
+  const st = adState(ad.status);
   const down = f && (f.status === "fatigued" || f.status === "watch") && f.ctrChange != null;
   return (
-    <article className={`card cr-card ${f?.status === "fatigued" ? "worn" : ""}`}>
+    <article className={`card cr-card ${f?.status === "fatigued" ? "worn" : ""} ${st.paused ? "paused" : ""}`}>
       <Thumb ad={ad} t={t} />
       <div className="cr-body">
         <h3 className="cr-name" title={ad.name}>{ad.name}</h3>
@@ -103,11 +113,17 @@ function AdCard({ ad, currency, t, agency }: { ad: CreativeAd; currency: string;
             {f.approxStart ? <span className="muted" title={t("Already running when our history starts, so its first week is the first one we have.")}> *</span> : null}
           </p>
         ) : null}
+        {st.paused && <p className="cr-paused small">⏸ {t(st.above ? "Paused above this ad" : "Paused")}</p>}
         {ad.tags.length > 0 && (
           <div className="cr-tags">
             {ad.tags.map((g) => (
               <span key={g} className="cr-tag">{t(g)}</span>
             ))}
+          </div>
+        )}
+        {control && st.can && (
+          <div className="cr-actions">
+            <ControlButton accountId={ad.accountId} kind="ad" targetId={ad.adId} name={ad.name} context={[ad.clientName, ad.campaignName].filter(Boolean).join(" · ")} to={st.can === "pause" ? "paused" : "active"} />
           </div>
         )}
       </div>
@@ -259,12 +275,12 @@ export function CreativeControls({ sort, show, hrefFor, t }: { sort: SortKey; sh
   );
 }
 
-export function CreativeGrid({ ads, currency, t, agency }: { ads: CreativeAd[]; currency: string; t: T; agency: boolean }) {
+export function CreativeGrid({ ads, currency, t, agency, control = false }: { ads: CreativeAd[]; currency: string; t: T; agency: boolean; control?: boolean }) {
   if (!ads.length) return <div className="card card-pad muted">{t("No ads match this view.")}</div>;
   return (
     <div className="cr-grid">
       {ads.map((a) => (
-        <AdCard key={a.key} ad={a} currency={currency} t={t} agency={agency} />
+        <AdCard key={a.key} ad={a} currency={currency} t={t} agency={agency} control={control} />
       ))}
     </div>
   );

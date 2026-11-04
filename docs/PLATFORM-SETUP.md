@@ -110,3 +110,14 @@ offers; it never writes. When connecting, pick the region the store sells in
 
 Note: Amazon's Reporting v3 shuts down on 30 June 2027. The connector has to
 move to the new Ads API reporting before then.
+
+## Pausing and resuming from Lamha (Meta)
+
+The Controls page and the pause / resume buttons on creatives are **off by default**. They need Meta's `ads_management` permission, which Meta only grants an app after App Review (Advanced Access).
+
+1. Get `ads_management` approved for the Meta app (or, for a system-user / business-login configuration, add it to the configuration in the Meta dashboard).
+2. Set `META_ENABLE_ACTIONS=1` in the deployment. New Meta connections then also ask for `ads_management`.
+3. Apply `docs/migrations/2026-11-04-action-log.sql` (the audit trail).
+4. Each agency reconnects Meta once and accepts "manage ads". Connections made before that stay read-only and the Controls page says so.
+
+Every change asks for confirmation, is logged with who did it, and can be reversed from the Controls page. Only a pause or a resume is ever sent; budgets and everything else stay untouched. Google, TikTok, Snapchat and Amazon are read-only for now.

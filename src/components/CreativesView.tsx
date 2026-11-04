@@ -1,4 +1,5 @@
 import { todayISO } from "@/lib/config";
+import { controlState, liveStatuses } from "@/lib/controls";
 import { creativeAds, patternsByClient } from "@/lib/creatives";
 import type { T } from "@/lib/i18n";
 import type { Filter, Range } from "@/lib/queries";
@@ -53,6 +54,12 @@ export async function CreativesView({
   };
   const patterns = patternsByClient(ads);
   const shown = sortAds([...ads], sort, show);
+  // Where pausing from Lamha is set up, show each ad's live status and a pause / resume button.
+  const canControl = (await controlState(filter.orgId).catch(() => "off" as const)) === "ready";
+  if (canControl) {
+    const live = await liveStatuses(filter.orgId, "ad", shown.map((a) => a.adId));
+    for (const a of shown) a.status = live.get(a.adId) ?? a.status;
+  }
 
   return (
     <>
@@ -75,7 +82,7 @@ export async function CreativesView({
           <h2>{t("Gallery")}</h2>
           <CreativeControls sort={sort} show={show} hrefFor={hrefFor} t={t} />
         </div>
-        <CreativeGrid ads={shown} currency={currency} t={t} agency={agency} />
+        <CreativeGrid ads={shown} currency={currency} t={t} agency={agency} control={canControl} />
       </section>
     </>
   );

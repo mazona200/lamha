@@ -33,6 +33,7 @@ function headers(token: string, loginCustomerId?: string) {
 // searchStream returns every row in one response (an array of batches).
 async function gaql(s: Secrets, token: string, customerId: string, loginCustomerId: string, query: string) {
   const batches = await fetchJson<{ results?: any[] }[]>(`${BASE}/customers/${customerId}/googleAds:searchStream`, {
+    retry: true, // a query, not a change: safe to repeat
     method: "POST",
     headers: headers(token, loginCustomerId),
     body: JSON.stringify({ query }),

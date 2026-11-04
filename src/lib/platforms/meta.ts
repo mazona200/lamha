@@ -1,5 +1,5 @@
 import type { AdFormat } from "../db/schema";
-import { AuthError, dateWindows, env, fetchJson, num, type AdMeta, type AdRow, type Connector, type DailyRow, type Secrets } from "./types";
+import { AuthError, dateWindows, env, fetchJson, num, type AdMeta, type AdRow, type Connector, type DailyRow, type Manage, type Secrets } from "./types";
 
 const VERSION = process.env.META_API_VERSION ?? "v26.0";
 const BASE = `https://graph.facebook.com/${VERSION}`;
@@ -9,6 +9,10 @@ const BASE = `https://graph.facebook.com/${VERSION}`;
 const LEAD_TYPES = ["lead", "onsite_conversion.lead_grouped", "offsite_conversion.fb_pixel_lead"];
 const PURCHASE_TYPES = ["omni_purchase", "purchase", "offsite_conversion.fb_pixel_purchase", "onsite_web_purchase"];
 const MESSAGE_TYPES = ["onsite_conversion.messaging_conversation_started_7d"];
+
+// Pausing and resuming from Lamha needs Meta's ads_management permission (which
+// Meta reviews). Off until the deployment opts in.
+export const ACTIONS_ENABLED = process.env.META_ENABLE_ACTIONS === "1";
 
 type Action = { action_type: string; value: string };
 
@@ -93,7 +97,7 @@ export const meta: Connector = {
       if (process.env.META_LOGIN_CONFIG_ID) {
         q.config_id = process.env.META_LOGIN_CONFIG_ID;
         q.override_default_response_type = "true";
-      } else q.scope = "ads_read,business_management";
+      } else q.scope = ACTIONS_ENABLED ? "ads_read,ads_management,business_management" : "ads_read,business_management";
       return `https://www.facebook.com/${VERSION}/dialog/oauth?${new URLSearchParams(q)}`;
     },
     async exchange(params, redirectUri) {
@@ -106,6 +110,15 @@ export const meta: Connector = {
         out.accessToken = long.access_token;
         out.expiresAt = long.expires_in ? Date.now() + long.expires_in * 1000 : undefined;
       } catch {}
+      // Which permissions came back, so the dashboard knows whether it may pause things.
+      // "unknown" (the probe failed, or a business-login token reports none): allowed to try.
+      try {
+        const perms = await graphGet(`${BASE}/me/permissions?access_token=${encodeURIComponent(String(out.accessToken))}`);
+        const granted = (perms.data ?? []).filter((p: any) => p.status === "granted").map((p: any) => p.permission);
+        out.scopes = granted.length ? granted.join(",") : "unknown";
+      } catch {
+        out.scopes = "unknown";
+      }
       return out;
     },
   },
@@ -202,4 +215,31 @@ export const meta: Connector = {
     }
     return { rows, ads: [...ads.values()] };
   },
+
+  manage: metaManage(),
 };
+
+function metaManage(): Manage {
+  const token = (s: Secrets) => String(s.accessToken);
+  return {
+    allowed: (s) => ACTIONS_ENABLED && (s.scopes === "unknown" || String(s.scopes ?? "").split(",").includes("ads_management")),
+    async setStatus(s, target, to) {
+      // A change, not a read: no repeating after a server error (only after throttling).
+      const res = await fetchJson<{ success?: boolean }>(`${BASE}/${encodeURIComponent(target.id)}`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ status: to === "paused" ? "PAUSED" : "ACTIVE", access_token: token(s) }),
+      });
+      if (res.success === false) throw new Error("Meta did not accept the change.");
+    },
+    async statuses(s, _kind, ids) {
+      const out = new Map<string, string>();
+      for (let i = 0; i < ids.length; i += 50) {
+        const chunk = ids.slice(i, i + 50);
+        const body = await graphGet(`${BASE}/?${new URLSearchParams({ ids: chunk.join(","), fields: "effective_status", access_token: token(s) })}`);
+        for (const [id, v] of Object.entries<any>(body)) if (v?.effective_status) out.set(id, v.effective_status);
+      }
+      return out;
+    },
+  };
+}

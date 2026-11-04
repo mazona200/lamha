@@ -3,6 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { addDays, todayISO } from "./config";
 import { needsAttention, lastWeek } from "./attention";
 import { eventsBetween } from "./events";
+import { recentlyPausedClients } from "./controls";
 import { clients, getDb, orgs, syncRuns } from "./db";
 import { money } from "./format";
 import type { T } from "./i18n";
@@ -62,7 +63,7 @@ export async function warSnapshot(orgId: number, t: T, lang: "en" | "ar"): Promi
   const tz = org.timezone;
   const today = todayISO(tz);
   const f = { orgId };
-  const [pace, rowsToday, rowsWeek, rows14, history, list, [lastRun]] = await Promise.all([
+  const [pace, rowsToday, rowsWeek, rows14, history, list, [lastRun], pausedByUs] = await Promise.all([
     pacing(orgId, tz),
     byClient(parseRange({ range: "today" }, tz), f),
     byClient(lastWeek(tz), f),
@@ -70,6 +71,7 @@ export async function warSnapshot(orgId: number, t: T, lang: "en" | "ar"): Promi
     daily(addDays(today, -28), today, f),
     db.select().from(clients).where(eq(clients.orgId, orgId)),
     db.select({ at: syncRuns.startedAt }).from(syncRuns).where(eq(syncRuns.orgId, orgId)).orderBy(desc(syncRuns.startedAt)).limit(1),
+    recentlyPausedClients(orgId),
   ]);
   const alerts = await needsAttention({ orgId, timeZone: tz, currency: org.currency, pace, isClient: false }, t);
 
@@ -109,7 +111,10 @@ export async function warSnapshot(orgId: number, t: T, lang: "en" | "ar"): Promi
       if (s === "bad" || status === "ok") status = s;
     };
 
-    if (typicalSpend > 0 && spendToday === 0 && fraction >= SILENCE_AFTER) {
+    if (typicalSpend > 0 && spendToday === 0 && fraction >= SILENCE_AFTER && pausedByUs.has(c.id)) {
+      // Switched off on purpose from Lamha: say so, but it isn't a problem.
+      reasons.unshift(t("Paused from Lamha in the last day"));
+    } else if (typicalSpend > 0 && spendToday === 0 && fraction >= SILENCE_AFTER) {
       // Without a recent sync, silence may only mean the numbers haven't arrived.
       raise(syncFresh ? "bad" : "warn");
       reasons.unshift(t("No spend recorded today (typically {amount} a day)", { amount: money(typicalSpend, org.currency, { compact: true }) }));

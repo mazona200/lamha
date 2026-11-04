@@ -30,6 +30,7 @@ const sumF = (col: any) => sql<number>`coalesce(sum(${col}), 0)::float8`;
 
 export type CreativeAd = Agg & {
   key: string; // accountId|adId
+  accountId: string;
   adId: string;
   name: string;
   campaignName: string | null;
@@ -114,6 +115,7 @@ export async function creativeAds(range: Range, f: Filter, today: string): Promi
     const days = trend.get(key);
     return {
       key,
+      accountId: r.accountId,
       adId: r.adId,
       name: r.name,
       campaignName: r.campaignName,

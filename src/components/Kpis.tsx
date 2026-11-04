@@ -16,6 +16,8 @@ type Def = {
   primary?: boolean;
   // Spend going up is neither good nor bad.
   neutral?: boolean;
+  // One sentence on where the number comes from; the full story is in <AttributionNote>.
+  hint?: string;
 };
 
 export function Spark({ values, className = "spark" }: { values: number[]; className?: string }) {
@@ -112,11 +114,11 @@ export function Kpis({
     return <span className={`kpi-goal ${ok ? "good" : "bad"}`}>{t(ok ? "✓ On goal · goal {goal}" : key === "cpr" ? "Above goal · goal {goal}" : "Below goal · goal {goal}", { goal: fmt })}</span>;
   };
   const defs: Def[] = [
-    { key: "spend", label: t("Ad spend"), value: (m) => m.spend, fmt: (n) => money(n, currency, { compact: true }), primary: true, neutral: true },
-    { key: "results", label: t("Results"), value: (m) => m.conversions, fmt: count },
+    { key: "spend", label: t("Ad spend"), value: (m) => m.spend, fmt: (n) => money(n, currency, { compact: true }), primary: true, neutral: true, hint: t("From the ad platform, per ad account’s own day, converted to {currency} at that day’s rate.", { currency }) },
+    { key: "results", label: t("Results"), value: (m) => m.conversions, fmt: count, hint: t("Counted by the platform inside its own attribution window. Recent days can still change.") },
     { key: "cpr", label: t("Cost per result"), value: (m) => safeDiv(m.spend, m.conversions), fmt: (n) => money(n, currency), lowerIsBetter: true },
-    { key: "revenue", label: t("Revenue"), value: (m) => m.revenue, fmt: (n) => money(n, currency, { compact: true }), optional: (m) => m.revenue },
-    { key: "roas", label: t("ROAS"), value: (m) => safeDiv(m.revenue, m.spend), fmt: ratio, optional: (m) => m.revenue },
+    { key: "revenue", label: t("Revenue"), value: (m) => m.revenue, fmt: (n) => money(n, currency, { compact: true }), optional: (m) => m.revenue, hint: t("What the ad platform says the ads brought in: its view, not the store’s own orders.") },
+    { key: "roas", label: t("ROAS"), value: (m) => safeDiv(m.revenue, m.spend), fmt: ratio, optional: (m) => m.revenue, hint: t("Platform-reported revenue divided by spend. The true ROAS card uses the store’s own orders.") },
     { key: "leads", label: t("Leads"), value: (m) => m.leads, fmt: count, optional: (m) => m.leads },
     { key: "purchases", label: t("Purchases"), value: (m) => m.purchases, fmt: count, optional: (m) => m.purchases },
     { key: "messages", label: t("Conversations"), value: (m) => m.messages, fmt: count, optional: (m) => m.messages },
@@ -158,7 +160,7 @@ export function Kpis({
           const cls = `kpi${d.primary ? " primary" : ""} kpi-${look}`;
           const top = (
             <div className="top">
-              <span className="label">{d.label}</span>
+              <span className="label">{d.label}{d.hint && <span className="info-dot" title={d.hint} aria-label={d.hint}>i</span>}</span>
               <Delta d={delta} lowerIsBetter={d.lowerIsBetter} neutral={d.neutral} t={t} />
             </div>
           );
@@ -234,6 +236,30 @@ export function Kpis({
           );
         })}
       </div>}
+      {showHeadline && <AttributionNote currency={currency} t={t} />}
     </section>
+  );
+}
+
+// Why a number here can differ from the platform's own screen, in plain words.
+export function AttributionNote({ currency, t }: { currency: string; t: T }) {
+  const rows: [string, string][] = [
+    [t("Ad spend"), t("Taken from the ad platform for each ad account’s own day (its own timezone), then converted to {currency} at that day’s exchange rate. Small gaps against the platform’s screen usually come from the exchange rate, or from days that are still being updated.", { currency })],
+    [t("Results"), t("Counted by the platform inside its own attribution window (Meta’s default is 7-day click and 1-day view). Platforms keep revising recent days for a few weeks, and two platforms can each claim the same customer.")],
+    [t("Revenue and ROAS"), t("Revenue is what the ad platform says the ads brought in: its view, not the store’s. Where a client’s store is connected, the true ROAS card uses the store’s own orders, which are usually lower.")],
+    [t("If a number doesn’t match"), t("Check the date range and timezone first, then the attribution window in the platform’s report. If it is still off, press Sync now to fetch the latest.")],
+  ];
+  return (
+    <details className="card attr-note">
+      <summary>{t("How these numbers are counted")}</summary>
+      <dl>
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd className="small muted">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
   );
 }

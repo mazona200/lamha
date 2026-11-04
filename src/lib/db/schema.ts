@@ -489,3 +489,33 @@ export const audits = pgTable(
   },
   (t) => [uniqueIndex("audits_token").on(t.token), index("audits_org_idx").on(t.orgId)],
 );
+
+// ---------- actions taken from Lamha ----------
+
+export const ACTION_KINDS = ["campaign", "ad"] as const;
+export type ActionKind = (typeof ACTION_KINDS)[number];
+
+// Every change Lamha makes in an ad platform (pause / resume), who made it and
+// whether it went through. Kept even when it fails, and after the ad account is
+// removed, so the trail never disappears.
+export const actionLog = pgTable(
+  "action_log",
+  {
+    id: serial("id").primaryKey(),
+    orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
+    userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+    // Name as it was at the time.
+    userName: text("user_name").notNull(),
+    clientId: integer("client_id").references(() => clients.id, { onDelete: "set null" }),
+    accountId: text("account_id").notNull(),
+    platform: text("platform").$type<Platform>().notNull(),
+    kind: text("kind").$type<ActionKind>().notNull(),
+    targetId: text("target_id").notNull(),
+    targetName: text("target_name").notNull(),
+    action: text("action").$type<"pause" | "resume">().notNull(),
+    status: text("status").$type<"done" | "failed">().notNull(),
+    error: text("error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("action_log_org_idx").on(t.orgId, t.createdAt)],
+);

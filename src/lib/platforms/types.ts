@@ -38,6 +38,15 @@ export type AdMeta = {
   status: string | null;
 };
 
+// What a platform lets Lamha change. Only ever a pause or a resume.
+export type Manage = {
+  // The login was granted permission to change campaigns (not just read them).
+  allowed(secrets: Secrets): boolean;
+  setStatus(secrets: Secrets, target: { kind: "campaign" | "ad"; id: string }, to: "paused" | "active"): Promise<void>;
+  // Live delivery status ("ACTIVE", "PAUSED", ...) for campaigns or ads, by id.
+  statuses(secrets: Secrets, kind: "campaign" | "ad", ids: string[]): Promise<Map<string, string>>;
+};
+
 export type AccountRef = {
   externalId: string;
   timezone: string | null;
@@ -68,6 +77,8 @@ export type Connector = {
   // Ad-level numbers and creatives, for platforms that offer them. `known` are
   // the ad ids already stored, so their thumbnails are only re-read when the ad
   // is still delivering (Meta's signed image links expire).
+  // Pause / resume from Lamha, for platforms where that is built (Meta so far).
+  manage?: Manage;
   fetchAds?(secrets: Secrets, account: AccountRef, since: string, until: string, known: Set<string>): Promise<{ rows: AdRow[]; ads: AdMeta[] }>;
 };
 
@@ -88,24 +99,63 @@ export function num(v: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-export async function fetchJson<T = any>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, { ...init, cache: "no-store" });
-  const text = await res.text();
-  let body: any;
-  try {
-    body = text ? JSON.parse(text) : {};
-  } catch {
-    body = { raw: text.slice(0, 300) };
-  }
-  if (!res.ok) {
-    const msg =
-      body?.error?.message ?? body?.error_description ?? body?.message ?? body?.raw ?? res.statusText;
-    const err = res.status === 401 || res.status === 403 ? new AuthError(msg) : new Error(msg);
+// Ad platforms throttle and hiccup. A throttled request (429) was never
+// processed, so it is always safe to repeat; a server error (5xx) or a network
+// drop is repeated only for reads (GET, or a POST marked `retry: true` that
+// only queries). Waits are short (1s, 3s, 8s, or the server's Retry-After up
+// to 20s) so a stuck platform fails the account in seconds, not by eating the
+// whole sync's time budget.
+const RETRY_WAITS_MS = [1000, 3000, 8000];
+const MAX_RETRY_AFTER_MS = 20_000;
+// Meta reports throttling and temporary faults as HTTP 400 with these error codes.
+const META_TRANSIENT = new Set([1, 2, 4, 17, 32, 341, 613]);
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const jitter = (ms: number) => Math.round(ms * (1 + Math.random() * 0.3));
+
+export type FetchOptions = RequestInit & { retry?: boolean };
+
+export async function fetchJson<T = any>(url: string, init: FetchOptions = {}): Promise<T> {
+  const { retry, ...req } = init;
+  const method = (req.method ?? "GET").toUpperCase();
+  const readOnly = retry ?? (method === "GET" || method === "HEAD");
+  for (let attempt = 0; ; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch(url, { ...req, cache: "no-store" });
+    } catch (e) {
+      // Connection reset, DNS, timeout.
+      if (readOnly && attempt < RETRY_WAITS_MS.length) {
+        await sleep(jitter(RETRY_WAITS_MS[attempt]));
+        continue;
+      }
+      throw e;
+    }
+    const text = await res.text();
+    let body: any;
+    try {
+      body = text ? JSON.parse(text) : {};
+    } catch {
+      body = { raw: text.slice(0, 300) };
+    }
+    if (res.ok) return body as T;
+
+    const throttled = res.status === 429 || META_TRANSIENT.has(body?.error?.code);
+    const transient = throttled || (readOnly && res.status >= 500 && res.status <= 504);
+    if (transient && (readOnly || res.status === 429) && attempt < RETRY_WAITS_MS.length) {
+      const asked = Number(res.headers.get("retry-after")) * 1000;
+      if (!(asked > MAX_RETRY_AFTER_MS)) {
+        await sleep(Number.isFinite(asked) && asked > 0 ? asked : jitter(RETRY_WAITS_MS[attempt]));
+        continue;
+      }
+    }
+
+    const msg = body?.error?.message ?? body?.error_description ?? body?.message ?? body?.raw ?? res.statusText;
+    const err = res.status === 401 || res.status === 403 ? new AuthError(msg) : new Error(throttled ? `${msg} (rate limited, still failing after ${attempt} ${attempt === 1 ? "retry" : "retries"})` : msg);
     (err as any).status = res.status;
     (err as any).body = body;
     throw err;
   }
-  return body as T;
 }
 
 // Split [since, until] into windows of at most `days` days (platform limits).

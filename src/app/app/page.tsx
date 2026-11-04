@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { NotesButton } from "@/components/ClientTools";
 import { CustomizeButton } from "@/components/CustomizeButton";
+import { DataHealthBanner } from "@/components/DataHealthBanner";
 import { todayISO } from "@/lib/config";
 import { notesBetween } from "@/lib/pacing";
 import { FilterBar } from "@/components/FilterBar";
@@ -11,6 +12,7 @@ import { getOrg, requireSession } from "@/lib/auth";
 import { refreshIfStale } from "@/lib/autoRefresh";
 import { adAccounts, clients, connections, getDb, manualEntries, syncRuns, users } from "@/lib/db";
 import { dateTime } from "@/lib/format";
+import { dataHealth } from "@/lib/health";
 import { dateLocale, type T } from "@/lib/i18n";
 import { getLang, getT } from "@/lib/i18n/server";
 import { resolveView } from "@/lib/layout";
@@ -45,7 +47,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
     db.select({ n: count() }).from(manualEntries).where(eq(manualEntries.orgId, org.id)),
     db.select({ n: count() }).from(users).where(and(eq(users.orgId, org.id), eq(users.role, "client"))),
   ]);
-  const broken = conns.filter((c) => c.status !== "connected");
+  const health = await dataHealth(org.id);
   const chartNotes = await notesBetween(org.id, range.from, range.to, { isClient: false });
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: org.timezone }).format(new Date()));
   const greeting = hour < 12 ? "Good morning, {name}" : hour < 18 ? "Good afternoon, {name}" : "Good evening, {name}";
@@ -86,16 +88,8 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       ) : (
         <>
           <FilterBar range={range} presets={RANGE_PRESETS} clients={clientList} sources={SOURCE_ORDER.filter((s) => srcs.some((x) => x.s === s))} />
-          {/* "Needs attention" already lists broken connections when it's shown. */}
-          {broken.length > 0 && !view.sections.includes("attention") && (
-            <div className="notice warn" role="status">
-              {broken.length === 1
-                ? t("One connection needs attention, so some numbers may be out of date.")
-                : t("{n} connections need attention, so some numbers may be out of date.", { n: broken.length })}{" "}
-              <Link href="/app/connections">{t("Fix it →")}</Link>
-            </div>
-          )}
-          <Report range={range} filter={filter} currency={org.currency} mode="agency" view={view} timeZone={org.timezone} isClient={false} detailsHref={`/app/details${keepQuery(sp)}`} syncedAt={org.lastSyncedAt} />
+          <DataHealthBanner health={health} isClient={false} canSync timeZone={org.timezone} locale={dateLocale(lang)} t={t} />
+          <Report range={range} filter={filter} currency={org.currency} mode="agency" view={view} timeZone={org.timezone} isClient={false} detailsHref={`/app/details${keepQuery(sp)}`} syncedAt={org.lastSyncedAt} incomplete={health.level !== "ok"} />
         </>
       )}
     </main>
