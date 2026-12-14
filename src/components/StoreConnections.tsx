@@ -11,6 +11,7 @@ const STORE_ABOUT: Record<StoreKind, string> = {
   woocommerce: "Order totals from a client’s WooCommerce store, with a read-only REST API key.",
   salla: "Order totals from a client’s Salla store. The store owner signs in and approves read access.",
   zid: "Order totals from a client’s Zid store. The store owner signs in and approves read access.",
+  talabat: "Orders and sales from a client’s Talabat branches, with a Partner API key from the Talabat Partner Portal.",
 };
 export type StoreCard = { id: number; kind: StoreKind; name: string; clientId: number; status: string; lastError: string | null; lastSyncedAt: Date | null };
 
@@ -25,7 +26,7 @@ export function StoreConnections({ stores, clientName, timeZone, lang, t }: { st
           const c = storeConnectors[k];
           const mine = stores.filter((x) => x.kind === k);
           const bad = mine.filter((x) => x.status !== "connected");
-          const ready = k === "shopify" || k === "woocommerce" || storeAppConfigured(c);
+          const ready = k === "shopify" || k === "woocommerce" || k === "talabat" || storeAppConfigured(c);
           const href = `/app/stores#${k}`;
           return (
             <section key={k} className="card platform" id={`store-${k}`}>

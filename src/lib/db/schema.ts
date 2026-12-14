@@ -358,7 +358,7 @@ export const syncRuns = pgTable(
 
 // ---------- online stores (true ROAS) ----------
 
-export const STORE_KINDS = ["shopify", "woocommerce", "salla", "zid"] as const;
+export const STORE_KINDS = ["shopify", "woocommerce", "salla", "zid", "talabat"] as const;
 export type StoreKind = (typeof STORE_KINDS)[number];
 
 // A client's online store. Its orders are what the ads actually sold, after
@@ -373,7 +373,8 @@ export const stores = pgTable(
     clientId: integer("client_id").notNull().references(() => clients.id, { onDelete: "cascade" }),
     kind: text("kind").$type<StoreKind>().notNull(),
     name: text("name").notNull(),
-    // myshopify.com domain, WooCommerce site URL, or the Salla/Zid store id.
+    // myshopify.com domain, WooCommerce site URL, the Salla/Zid store id, or
+    // "chainId:branch,branch" for talabat.
     domain: text("domain").notNull(),
     currency: text("currency").notNull(),
     timezone: text("timezone"),

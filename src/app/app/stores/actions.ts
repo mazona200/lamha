@@ -11,6 +11,7 @@ import { loadConverter } from "@/lib/fx";
 import { getT } from "@/lib/i18n/server";
 import { addStore, removeStore, syncStore } from "@/lib/storeSync";
 import { shopDomain } from "@/lib/stores/shopify";
+import { TALABAT_MARKETS, vendorList } from "@/lib/stores/talabat";
 import { publicHttpsUrl, type StoreSecrets } from "@/lib/stores/types";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -21,7 +22,7 @@ async function ownClient(orgId: number, fd: FormData) {
   return c ?? null;
 }
 
-async function connect(fd: FormData, kind: "shopify" | "woocommerce", build: () => Promise<StoreSecrets>): Promise<Result> {
+async function connect(fd: FormData, kind: "shopify" | "woocommerce" | "talabat", build: () => Promise<StoreSecrets>): Promise<Result> {
   const s = await requireAdmin();
   const t = await getT();
   const client = await ownClient(s.orgId, fd);
@@ -36,7 +37,9 @@ async function connect(fd: FormData, kind: "shopify" | "woocommerce", build: () 
     const r = await addStore(s.orgId, client.id, kind, secrets);
     revalidatePath("/app/stores");
     if (r.error) return { ok: false, message: t("Connected {store}, but the first sync failed: {error}", { store: r.store.name, error: r.error }) };
-    return { ok: true, message: t("Connected {store}: {n} orders from the last 90 days.", { store: r.store.name, n: r.orders.toLocaleString("en-US") }) };
+    const n = r.orders.toLocaleString("en-US");
+    if (kind === "talabat") return { ok: true, message: t("Connected {store}: {n} orders from the last 60 days.", { store: r.store.name, n }) };
+    return { ok: true, message: t("Connected {store}: {n} orders from the last 90 days.", { store: r.store.name, n }) };
   } catch (e: any) {
     return { ok: false, message: t("Couldn't connect: {error}", { error: String(e.message ?? e) }) };
   }
@@ -61,6 +64,21 @@ export async function connectWoo(_: Result | null, fd: FormData): Promise<Result
     const secret = str(fd, "secret");
     if (!/^ck_\w+$/.test(key) || !/^cs_\w+$/.test(secret)) throw new Error("WooCommerce keys start with ck_ and cs_.");
     return { url: `${url.origin}${url.pathname.replace(/\/$/, "")}`, key, secret };
+  });
+}
+
+export async function connectTalabat(_: Result | null, fd: FormData): Promise<Result> {
+  return connect(fd, "talabat", async () => {
+    const clientId = str(fd, "talabatClientId");
+    const clientSecret = str(fd, "talabatClientSecret");
+    const chainId = str(fd, "chainId");
+    const vendors = vendorList(str(fd, "vendors"));
+    const country = str(fd, "country");
+    if (!clientId || !clientSecret) throw new Error("Paste the Client ID and secret from the Talabat Partner Portal.");
+    if (!/^[\w-]{3,64}$/.test(chainId)) throw new Error("Paste the Chain ID from the Talabat Partner Portal.");
+    if (!vendors.length || vendors.some((v) => !/^[\w-]{2,40}$/.test(v))) throw new Error("Add the branch codes, separated by commas.");
+    if (!TALABAT_MARKETS[country]) throw new Error("Choose the country.");
+    return { clientId, clientSecret, chainId, vendors: vendors.join(","), country };
   });
 }
 

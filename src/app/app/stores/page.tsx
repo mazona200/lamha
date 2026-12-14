@@ -12,7 +12,8 @@ import { parseRange, RANGE_PRESETS } from "@/lib/queries";
 import { storeConnectors } from "@/lib/stores";
 import { storeAppConfigured } from "@/lib/stores/types";
 import { lossRate, overclaim, platformRoas, sumTruth, trueRoas, truthByClient, unsettled } from "@/lib/truth";
-import { connectShopify, connectWoo, deleteStore, syncOneStore } from "./actions";
+import { connectShopify, connectTalabat, connectWoo, deleteStore, syncOneStore } from "./actions";
+import { TALABAT_MARKETS } from "@/lib/stores/talabat";
 import { Select } from "@/components/Select";
 
 export const dynamic = "force-dynamic";
@@ -230,6 +231,50 @@ export default async function Stores({ searchParams }: { searchParams: Promise<R
                   </label>
                 </div>
                 <div><SubmitButton pendingText={t("Connecting… pulling 90 days of orders")}>{t("Connect WooCommerce")}</SubmitButton></div>
+              </ActionForm>
+            </div>
+          </section>
+
+          <section className="card" id="talabat">
+            <div className="card-head">
+              <div>
+                <h2>{t("Talabat")}</h2>
+                <div className="sub">{t("Talabat Partner Portal → All Settings → Shop Integrations Plugin. One key covers every branch of the chain. Order history goes back 60 days.")}</div>
+              </div>
+            </div>
+            <div className="card-body">
+              <ActionForm action={connectTalabat} className="stack" resetOnSuccess>
+                <div className="row">
+                  {clientSelect}
+                  <label className="field" style={{ flex: "1 1 160px" }}>
+                    {t("Country")}
+                    <Select name="country" required defaultValue="">
+                      <option value="" disabled>{t("Choose…")}</option>
+                      {Object.entries(TALABAT_MARKETS).map(([value, m]) => <option key={value} value={value}>{t(m.name)}</option>)}
+                    </Select>
+                  </label>
+                </div>
+                <div className="row">
+                  <label className="field" style={{ flex: "1 1 160px" }}>
+                    {t("Client ID")}
+                    <input name="talabatClientId" required autoComplete="off" />
+                  </label>
+                  <label className="field" style={{ flex: "1 1 160px" }}>
+                    {t("Client secret")}
+                    <input name="talabatClientSecret" type="password" required autoComplete="off" />
+                  </label>
+                </div>
+                <div className="row">
+                  <label className="field" style={{ flex: "1 1 160px" }}>
+                    {t("Chain ID")}
+                    <input name="chainId" required autoComplete="off" />
+                  </label>
+                  <label className="field" style={{ flex: "1 1 160px" }}>
+                    <span>{t("Branch codes")} <span className="hint">{t("(separated by commas)")}</span></span>
+                    <input name="vendors" required placeholder="naez, urd8" autoComplete="off" />
+                  </label>
+                </div>
+                <div><SubmitButton pendingText={t("Connecting… pulling 60 days of orders")}>{t("Connect Talabat")}</SubmitButton></div>
               </ActionForm>
             </div>
           </section>
