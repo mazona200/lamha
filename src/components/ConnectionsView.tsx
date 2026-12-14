@@ -172,13 +172,13 @@ export function ConnectionsView({
                         {acc && <span className="muted">{t("{n} ad accounts", { n: acc.n })} · {acc.last ? t("updated {time}", { time: dateTime(acc.last, timeZone, lang) }) : ""}</span>}
                       </div>
                       <div className="small muted">
-                        {m === "talabat"
+                        {m === "talabat" || m === "hungerstation"
                           ? t("Ads have no live connection, so you add the ads report here. Orders and sales can sync live with a Partner API key.")
                           : t("No live connection is offered, so you add its report here.")}
                       </div>
                       <div className="row">
                         <Link className={`btn ${acc ? "secondary" : ""}`} href="/app/import">{t("Import a report")}</Link>
-                        {m === "talabat" && <Link className="btn secondary" href="/app/stores#talabat">{t("Connect orders")}</Link>}
+                        {(m === "talabat" || m === "hungerstation") && <Link className="btn secondary" href={`/app/stores#${m}`}>{t("Connect orders")}</Link>}
                       </div>
                     </section>
                   );

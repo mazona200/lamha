@@ -11,7 +11,9 @@ import { loadConverter } from "@/lib/fx";
 import { getT } from "@/lib/i18n/server";
 import { addStore, removeStore, syncStore } from "@/lib/storeSync";
 import { shopDomain } from "@/lib/stores/shopify";
-import { TALABAT_MARKETS, vendorList } from "@/lib/stores/talabat";
+import { vendorList, type Market } from "@/lib/stores/deliveryHero";
+import { HUNGERSTATION_MARKETS } from "@/lib/stores/hungerstation";
+import { TALABAT_MARKETS } from "@/lib/stores/talabat";
 import { publicHttpsUrl, type StoreSecrets } from "@/lib/stores/types";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -22,7 +24,7 @@ async function ownClient(orgId: number, fd: FormData) {
   return c ?? null;
 }
 
-async function connect(fd: FormData, kind: "shopify" | "woocommerce" | "talabat", build: () => Promise<StoreSecrets>): Promise<Result> {
+async function connect(fd: FormData, kind: "shopify" | "woocommerce" | "talabat" | "hungerstation", build: () => Promise<StoreSecrets>): Promise<Result> {
   const s = await requireAdmin();
   const t = await getT();
   const client = await ownClient(s.orgId, fd);
@@ -38,7 +40,7 @@ async function connect(fd: FormData, kind: "shopify" | "woocommerce" | "talabat"
     revalidatePath("/app/stores");
     if (r.error) return { ok: false, message: t("Connected {store}, but the first sync failed: {error}", { store: r.store.name, error: r.error }) };
     const n = r.orders.toLocaleString("en-US");
-    if (kind === "talabat") return { ok: true, message: t("Connected {store}: {n} orders from the last 60 days.", { store: r.store.name, n }) };
+    if (kind === "talabat" || kind === "hungerstation") return { ok: true, message: t("Connected {store}: {n} orders from the last 60 days.", { store: r.store.name, n }) };
     return { ok: true, message: t("Connected {store}: {n} orders from the last 90 days.", { store: r.store.name, n }) };
   } catch (e: any) {
     return { ok: false, message: t("Couldn't connect: {error}", { error: String(e.message ?? e) }) };
@@ -67,19 +69,29 @@ export async function connectWoo(_: Result | null, fd: FormData): Promise<Result
   });
 }
 
-export async function connectTalabat(_: Result | null, fd: FormData): Promise<Result> {
-  return connect(fd, "talabat", async () => {
-    const clientId = str(fd, "talabatClientId");
-    const clientSecret = str(fd, "talabatClientSecret");
+// Talabat and HungerStation share Delivery Hero's Partner API.
+function connectDeliveryHero(fd: FormData, kind: "talabat" | "hungerstation", label: string, markets: Record<string, Market>) {
+  return connect(fd, kind, async () => {
+    const clientId = str(fd, "dhClientId");
+    const clientSecret = str(fd, "dhClientSecret");
     const chainId = str(fd, "chainId");
     const vendors = vendorList(str(fd, "vendors"));
-    const country = str(fd, "country");
-    if (!clientId || !clientSecret) throw new Error("Paste the Client ID and secret from the Talabat Partner Portal.");
-    if (!/^[\w-]{3,64}$/.test(chainId)) throw new Error("Paste the Chain ID from the Talabat Partner Portal.");
+    const keys = Object.keys(markets);
+    const country = keys.length === 1 ? keys[0] : str(fd, "country");
+    if (!clientId || !clientSecret) throw new Error(`Paste the Client ID and secret from the ${label} Partner Portal.`);
+    if (!/^[\w-]{3,64}$/.test(chainId)) throw new Error(`Paste the Chain ID from the ${label} Partner Portal.`);
     if (!vendors.length || vendors.some((v) => !/^[\w-]{2,40}$/.test(v))) throw new Error("Add the branch codes, separated by commas.");
-    if (!TALABAT_MARKETS[country]) throw new Error("Choose the country.");
+    if (!markets[country]) throw new Error("Choose the country.");
     return { clientId, clientSecret, chainId, vendors: vendors.join(","), country };
   });
+}
+
+export async function connectTalabat(_: Result | null, fd: FormData): Promise<Result> {
+  return connectDeliveryHero(fd, "talabat", "Talabat", TALABAT_MARKETS);
+}
+
+export async function connectHungerStation(_: Result | null, fd: FormData): Promise<Result> {
+  return connectDeliveryHero(fd, "hungerstation", "HungerStation", HUNGERSTATION_MARKETS);
 }
 
 export async function deleteStore(fd: FormData) {

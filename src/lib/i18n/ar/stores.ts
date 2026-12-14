@@ -66,10 +66,8 @@ const dict: Dict = {
   "Chain ID": "رقم السلسلة (Chain ID)",
   "Branch codes": "أكواد الفروع",
   "(separated by commas)": "(مفصولة بفواصل)",
-  "Connect Talabat": "ربط طلبات",
   "Connecting… pulling 60 days of orders": "جارٍ الربط… سحب طلبات آخر 60 يومًا",
   "Connected {store}: {n} orders from the last 60 days.": "تم ربط {store}: {n} طلب من آخر 60 يومًا.",
-  "Talabat Partner Portal → All Settings → Shop Integrations Plugin. One key covers every branch of the chain. Order history goes back 60 days.": "بوابة شركاء طلبات ← كل الإعدادات ← Shop Integrations Plugin. مفتاح واحد يغطي كل فروع السلسلة. سجل الطلبات متاح لآخر 60 يومًا.",
   "Orders and sales from a client’s Talabat branches, with a Partner API key from the Talabat Partner Portal.": "الطلبات والمبيعات من فروع العميل على طلبات، بمفتاح Partner API من بوابة شركاء طلبات.",
   "Paste the Client ID and secret from the Talabat Partner Portal.": "الصق Client ID والسر من بوابة شركاء طلبات.",
   "Paste the Chain ID from the Talabat Partner Portal.": "الصق رقم السلسلة (Chain ID) من بوابة شركاء طلبات.",
@@ -86,6 +84,11 @@ const dict: Dict = {
   Egypt: "مصر",
   "Ads have no live connection, so you add the ads report here. Orders and sales can sync live with a Partner API key.": "لا يوجد ربط مباشر للإعلانات، لذا تضيف تقرير الإعلانات هنا. أما الطلبات والمبيعات فيمكن مزامنتها مباشرة بمفتاح Partner API.",
   "Connect orders": "ربط الطلبات",
+  "{platform} Partner Portal → Shop Integrations Plugin. One key covers every branch of the chain. Order history goes back 60 days.": "بوابة شركاء {platform} ← Shop Integrations Plugin. مفتاح واحد يغطي كل فروع السلسلة. سجل الطلبات متاح لآخر 60 يومًا.",
+  "Orders and sales from a client’s HungerStation branches, with a Partner API key from the HungerStation Partner Portal.": "الطلبات والمبيعات من فروع العميل على هنقرستيشن، بمفتاح Partner API من بوابة شركاء هنقرستيشن.",
+  "Paste the Client ID and secret from the HungerStation Partner Portal.": "الصق Client ID والسر من بوابة شركاء هنقرستيشن.",
+  "Paste the Chain ID from the HungerStation Partner Portal.": "الصق رقم السلسلة (Chain ID) من بوابة شركاء هنقرستيشن.",
+  "Saudi Arabia": "السعودية",
 };
 
 export default dict;
