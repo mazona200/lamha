@@ -2207,3 +2207,10 @@ fieldset:disabled .tsel-btn, .tsel-btn:disabled { opacity: 0.6; cursor: not-allo
 .tsel-opt[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
 .tsel-check { width: 14px; flex: none; text-align: center; color: var(--accent-text); font-weight: 700; }
 @media (max-width: 640px) { .tsel-opt { padding: 11px 10px; font-size: 14px; } }
+
+/* Store connect forms: disabled until a client exists; "where to find these" steps. */
+.bare-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.bare-fieldset:disabled { opacity: 0.55; }
+.how-to { margin-bottom: 12px; }
+.how-to summary { cursor: pointer; color: var(--accent-text); font-weight: 500; width: fit-content; }
+.how-to ol { margin: 8px 0 0; padding-inline-start: 20px; display: grid; gap: 4px; color: var(--text-2); }

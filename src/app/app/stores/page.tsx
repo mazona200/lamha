@@ -41,11 +41,13 @@ export default async function Stores({ searchParams }: { searchParams: Promise<R
   const nameOf = new Map(clientList.map((c) => [c.id, c]));
   const rows = [...truth.entries()].map(([id, tr]) => ({ client: nameOf.get(id), tr })).filter((r) => r.client).sort((a, b) => b.tr.spend - a.tr.spend);
   const cur = org.currency;
+  // No client yet: the forms still show (so agencies see what each needs) but stay disabled.
+  const locked = clientList.length === 0;
   const clientSelect = (
     <label className="field" style={{ flex: "1 1 180px" }}>
       {t("Client")}
       <Select name="clientId" required defaultValue="">
-        <option value="" disabled>{t("Choose…")}</option>
+        <option value="" disabled>{locked ? t("Add a client first") : t("Choose…")}</option>
         {clientList.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
       </Select>
     </label>
@@ -163,11 +165,11 @@ export default async function Stores({ searchParams }: { searchParams: Promise<R
         )}
       </section>
 
-      {clientList.length === 0 ? (
+      {locked && (
         <div className="notice warn">
-          {t("Add a client first, then you can log data against it.")} <Link href="/app/team">{t("Add a client →")}</Link>
+          {t("Every store belongs to a client. Add one first, then connect their store below.")} <Link href="/app/team">{t("Add a client →")}</Link>
         </div>
-      ) : (
+      )}
         <div className="grid-2" style={{ alignItems: "start" }}>
           <section className="card" id="shopify">
             <div className="card-head">
@@ -178,6 +180,7 @@ export default async function Stores({ searchParams }: { searchParams: Promise<R
             </div>
             <div className="card-body">
               <ActionForm action={connectShopify} className="stack" resetOnSuccess>
+                <fieldset className="stack bare-fieldset" disabled={locked}>
                 <div className="row">
                   {clientSelect}
                   <label className="field" style={{ flex: "1 1 200px" }}>
@@ -201,6 +204,7 @@ export default async function Stores({ searchParams }: { searchParams: Promise<R
                   </label>
                 </div>
                 <div><SubmitButton pendingText={t("Connecting… pulling 90 days of orders")}>{t("Connect Shopify")}</SubmitButton></div>
+              </fieldset>
               </ActionForm>
             </div>
           </section>
@@ -214,6 +218,7 @@ export default async function Stores({ searchParams }: { searchParams: Promise<R
             </div>
             <div className="card-body">
               <ActionForm action={connectWoo} className="stack" resetOnSuccess>
+                <fieldset className="stack bare-fieldset" disabled={locked}>
                 <div className="row">
                   {clientSelect}
                   <label className="field" style={{ flex: "1 1 200px" }}>
@@ -232,6 +237,7 @@ export default async function Stores({ searchParams }: { searchParams: Promise<R
                   </label>
                 </div>
                 <div><SubmitButton pendingText={t("Connecting… pulling 90 days of orders")}>{t("Connect WooCommerce")}</SubmitButton></div>
+              </fieldset>
               </ActionForm>
             </div>
           </section>
@@ -248,7 +254,18 @@ export default async function Stores({ searchParams }: { searchParams: Promise<R
                 </div>
               </div>
               <div className="card-body">
+                <details className="how-to small">
+                  <summary>{t("Where to find these")}</summary>
+                  <ol>
+                    <li>{t("The brand signs in to its {platform} Partner Portal and opens All Settings → Shop Integrations Plugin.", { platform: dh.label })}</li>
+                    <li>{t("They generate a Client ID and Client secret. The secret is shown only once.")}</li>
+                    <li>{t("The Chain ID is in that page's web address, or their account manager can share it.")}</li>
+                    <li>{t("Branch codes are each branch's short code on {platform}, e.g. naez. The account manager can list them.", { platform: dh.label })}</li>
+                    <li>{t("No Shop Integrations Plugin? Ask the {platform} account manager to turn on Partner API access.", { platform: dh.label })}</li>
+                  </ol>
+                </details>
                 <ActionForm action={dh.action} className="stack" resetOnSuccess>
+                <fieldset className="stack bare-fieldset" disabled={locked}>
                   <div className="row">
                     {clientSelect}
                     {Object.keys(dh.markets).length > 1 && (
@@ -282,7 +299,8 @@ export default async function Stores({ searchParams }: { searchParams: Promise<R
                     </label>
                   </div>
                   <div><SubmitButton pendingText={t("Connecting… pulling 60 days of orders")}>{t("Connect {platform}", { platform: dh.label })}</SubmitButton></div>
-                </ActionForm>
+                </fieldset>
+              </ActionForm>
               </div>
             </section>
           ))}
@@ -302,7 +320,7 @@ export default async function Stores({ searchParams }: { searchParams: Promise<R
                   {ready ? (
                     <form action={`/api/store/${k}`} method="get" className="row" style={{ alignItems: "end" }}>
                       {clientSelect}
-                      <button className="btn" type="submit">{t("Connect {platform}", { platform: c.label })}</button>
+                      <button className="btn" type="submit" disabled={locked}>{t("Connect {platform}", { platform: c.label })}</button>
                     </form>
                   ) : (
                     <p className="small muted" style={{ margin: 0 }}>{t("Coming soon — this integration is awaiting platform approval.")}</p>
@@ -312,7 +330,6 @@ export default async function Stores({ searchParams }: { searchParams: Promise<R
             );
           })}
         </div>
-      )}
 
       <p className="small subtle">
         {t("Lamha only reads order dates, totals, cancellations and refunds. No customer names, phones or addresses are stored. Access keys are encrypted.")}

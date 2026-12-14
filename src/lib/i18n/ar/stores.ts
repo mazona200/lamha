@@ -89,6 +89,14 @@ const dict: Dict = {
   "Paste the Client ID and secret from the HungerStation Partner Portal.": "الصق Client ID والسر من بوابة شركاء هنقرستيشن.",
   "Paste the Chain ID from the HungerStation Partner Portal.": "الصق رقم السلسلة (Chain ID) من بوابة شركاء هنقرستيشن.",
   "Saudi Arabia": "السعودية",
+  "Add a client first": "أضف عميلًا أولًا",
+  "Every store belongs to a client. Add one first, then connect their store below.": "كل متجر يتبع عميلًا. أضف عميلًا أولًا، ثم اربط متجره بالأسفل.",
+  "Where to find these": "أين تجد هذه البيانات",
+  "The brand signs in to its {platform} Partner Portal and opens All Settings → Shop Integrations Plugin.": "تسجّل العلامة التجارية الدخول إلى بوابة شركاء {platform} وتفتح كل الإعدادات ← Shop Integrations Plugin.",
+  "They generate a Client ID and Client secret. The secret is shown only once.": "تُنشئ Client ID وClient secret. السر يظهر مرة واحدة فقط.",
+  "The Chain ID is in that page's web address, or their account manager can share it.": "رقم السلسلة (Chain ID) موجود في رابط تلك الصفحة، أو يمكن لمدير الحساب مشاركته.",
+  "Branch codes are each branch's short code on {platform}, e.g. naez. The account manager can list them.": "أكواد الفروع هي الكود المختصر لكل فرع على {platform}، مثل naez. يمكن لمدير الحساب إرسالها.",
+  "No Shop Integrations Plugin? Ask the {platform} account manager to turn on Partner API access.": "لا يظهر Shop Integrations Plugin؟ اطلب من مدير حساب {platform} تفعيل الوصول إلى Partner API.",
 };
 
 export default dict;
