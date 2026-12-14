@@ -30,13 +30,3 @@ export const IconBolt = (p: P) => <I {...p} d={<path d="M13 2 4 14h7l-1 8 9-12h-
 export const IconGlobe = (p: P) => <I {...p} d={<><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></>} />;
 export const IconLock = (p: P) => <I {...p} d={<><rect x="5" y="10.5" width="14" height="10" rx="2" /><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5" /></>} />;
 export const IconTrash = (p: P) => <I {...p} d={<><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></>} />;
-// Navigation icons: one per page so no two sidebar links look alike.
-export const IconUserCircle = (p: P) => <I {...p} d={<><circle cx="12" cy="12" r="9" /><circle cx="12" cy="10" r="3" /><path d="M6.5 18.5a6.5 6.5 0 0 1 11 0" /></>} />;
-export const IconImage = (p: P) => <I {...p} d={<><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><circle cx="9" cy="9.5" r="1.6" /><path d="m4 17 5-5 4 4 2.5-2.5L20 18" /></>} />;
-export const IconSliders = (p: P) => <I {...p} d={<><path d="M5 4v16M12 4v16M19 4v16" /><circle cx="5" cy="14" r="2" /><circle cx="12" cy="8" r="2" /><circle cx="19" cy="16" r="2" /></>} />;
-export const IconCoins = (p: P) => <I {...p} d={<><ellipse cx="9" cy="7" rx="5.5" ry="2.5" /><path d="M3.5 7v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7" /><path d="M9.5 16.4c.8.1 1.6.1 2.5.1 3 0 5.5-1.1 5.5-2.5" /><path d="M14.5 11.6c1.6.4 3 1.2 3 2.4v3.5c0 1.4-2.5 2.5-5.5 2.5s-5.5-1.1-5.5-2.5V16" /></>} />;
-export const IconStore = (p: P) => <I {...p} d={<><path d="M4 9.5 5.5 4h13L20 9.5" /><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0" /><path d="M5.5 12.5V20h13v-7.5" /><path d="M10 20v-4.5h4V20" /></>} />;
-export const IconFile = (p: P) => <I {...p} d={<><path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5" /><path d="M10 13h6M10 17h4" /></>} />;
-export const IconCheckBadge = (p: P) => <I {...p} d={<><path d="M12 3 14.4 5l3.1-.3.6 3.1 2.6 1.8-1.3 2.9 1.3 2.9-2.6 1.8-.6 3.1-3.1-.3L12 21l-2.4-2-3.1.3-.6-3.1-2.6-1.8L4.6 12l-1.3-2.9 2.6-1.8.6-3.1 3.1.3z" /><path d="m8.8 12 2.2 2.2 4.2-4.4" /></>} />;
-export const IconScooter = (p: P) => <I {...p} d={<><circle cx="6" cy="17" r="2.5" /><circle cx="18" cy="17" r="2.5" /><path d="M8.5 17h7l-2-8H17" /><path d="M13.5 9 11 13H4.5" /><path d="M15 5h2.5" /></>} />;
-export const IconTarget = (p: P) => <I {...p} d={<><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" /></>} />;

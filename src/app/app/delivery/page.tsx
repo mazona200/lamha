@@ -57,6 +57,7 @@ export default async function Delivery({ searchParams }: { searchParams: Promise
       <main className="page">
         <div className="page-head">
           <div className="titles">
+            <span className="eyebrow-line">{t("Overview")}</span>
             <h1>{t("Delivery")}</h1>
           </div>
         </div>
@@ -103,6 +104,7 @@ export default async function Delivery({ searchParams }: { searchParams: Promise
     <main className="page">
       <div className="page-head">
         <div className="titles">
+          <span className="eyebrow-line">{t("Overview")}</span>
           <h1>{t("Delivery")}</h1>
           <p className="muted small">{t("Talabat, HungerStation and Noon Minutes side by side, and whether your other ads push their orders.")}</p>
         </div>

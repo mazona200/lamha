@@ -1,6 +1,5 @@
 import { asc, eq } from "drizzle-orm";
 import Link from "next/link";
-import { AddClient } from "@/components/AddClient";
 import { FilterBar } from "@/components/FilterBar";
 import { Spark } from "@/components/Kpis";
 import { getOrg, requireAdmin } from "@/lib/auth";
@@ -34,23 +33,13 @@ export default async function ClientsIndex({ searchParams }: { searchParams: Pro
     <main className="page">
       <div className="page-head">
         <div className="titles">
+          <span className="eyebrow-line">{t("Portfolio")}</span>
           <h1>{t("Clients")}</h1>
           <p className="muted small">{t("{n} clients · {active} active in {range}", { n: all.length, active: rows.length, range: t(range.label).toLowerCase() })}</p>
         </div>
-        <div className="row">
-          {all.length > 0 && <Link href="/app/team" className="btn secondary">{t("Manage clients")}</Link>}
-          <AddClient primary={all.length > 0} />
-        </div>
+        <Link href="/app/team" className="btn secondary">{t("Manage clients")}</Link>
       </div>
-      {all.length === 0 && rows.length === 0 ? (
-        <section className="card empty">
-          <h2>{t("No clients yet")}</h2>
-          <p>{t("Add each brand you manage. Ad accounts whose names match are linked to it automatically.")}</p>
-          <AddClient primary label={t("Add your first client")} />
-        </section>
-      ) : (
-        <FilterBar range={range} presets={RANGE_PRESETS} clients={[]} sources={[]} showClients={false} />
-      )}
+      <FilterBar range={range} presets={RANGE_PRESETS} clients={[]} sources={[]} showClients={false} />
 
       <div className="platforms">
         {rows.map((r) => {

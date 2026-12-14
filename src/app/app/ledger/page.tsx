@@ -54,7 +54,7 @@ export default async function Ledger({ searchParams }: { searchParams: Promise<R
     <main className="page">
       <div className="page-head">
         <div className="titles">
-          {isClient && <span className="eyebrow-line">{t("Your dashboard")}</span>}
+          <span className="eyebrow-line">{isClient ? t("Your dashboard") : t("Overview")}</span>
           <h1>{isClient ? t("What we caught for you") : t("Value ledger")}</h1>
           <p className="muted small">{t("Every problem flagged in your accounts, what was at stake, and how fast it was fixed.")}</p>
         </div>

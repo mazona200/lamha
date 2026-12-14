@@ -121,17 +121,14 @@ export type StyleKey = keyof typeof STYLE_OPTIONS;
 export type DesignStyle = { [K in StyleKey]: (typeof STYLE_OPTIONS)[K]["choices"][number][0] };
 export const STYLE_KEYS = Object.keys(STYLE_OPTIONS) as StyleKey[];
 
-// Defaults: one calm family (IBM Plex, which has matching Arabic), flat
-// surfaces, plain background, numbers in the text face. Glow, grid and mono
-// stay available as choices.
 export const DEFAULT_STYLE: DesignStyle = {
-  font: "plex",
+  font: "geist",
   radius: "rounded",
   density: "comfortable",
-  effects: "flat",
-  background: "plain",
-  numbers: "sans",
-  sidebar: "solid",
+  effects: "glow",
+  background: "grid",
+  numbers: "mono",
+  sidebar: "glass",
 };
 
 const validChoice = (k: StyleKey, v: unknown) => (STYLE_OPTIONS[k].choices as readonly (readonly [string, string])[]).some(([c]) => c === v);

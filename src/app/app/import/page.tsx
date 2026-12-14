@@ -41,6 +41,7 @@ export default async function ImportPage() {
     <main className="page">
       <div className="page-head">
         <div className="titles">
+          <span className="eyebrow-line">{t("Data")}</span>
           <h1>{t("Delivery reports")}</h1>
           <p className="muted small">
             {t("Talabat, HungerStation and Noon Minutes don’t offer a live connection, so you bring their reports in. Columns are recognised automatically, and re-importing the same dates replaces them.")}

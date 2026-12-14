@@ -41,7 +41,7 @@ async function signup(formData: FormData) {
   if (taken) fail("taken");
 
   // Whoever signs up in Arabic gets an Arabic workspace (startSession sets the cookie from it).
-  const [org] = await db.insert(orgs).values({ name: agency, currency, timezone, lang: await getLang(), plan: "custom", package: pkg, theme: "light" }).returning();
+  const [org] = await db.insert(orgs).values({ name: agency, currency, timezone, lang: await getLang(), plan: "custom", package: pkg }).returning();
   const [user] = await db
     .insert(users)
     .values({ orgId: org.id, email, name, role: "owner", passwordHash: await hashPassword(password) })

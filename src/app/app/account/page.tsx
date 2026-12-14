@@ -27,6 +27,7 @@ export default async function AccountPage() {
     <main className="page">
       <div className="page-head">
         <div className="titles">
+          <span className="eyebrow-line">{t("You")}</span>
           <h1>{t("Your account")}</h1>
           <p className="muted small">{t("Signed in as {name}", { name: session.name })}</p>
         </div>
