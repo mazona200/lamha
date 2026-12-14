@@ -43,7 +43,6 @@ export default async function Settings() {
     <main className="page">
       <div className="page-head">
         <div className="titles">
-          <span className="eyebrow-line">{t("Workspace")}</span>
           <h1>{t("Settings")}</h1>
           <p className="muted small">{pwBefore}<Link href="/app/account">{t("Your account")}</Link>{pwAfter}</p>
         </div>

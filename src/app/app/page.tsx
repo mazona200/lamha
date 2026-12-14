@@ -11,12 +11,12 @@ import { Report } from "@/components/Report";
 import { getOrg, requireSession } from "@/lib/auth";
 import { refreshIfStale } from "@/lib/autoRefresh";
 import { adAccounts, clients, connections, getDb, manualEntries, syncRuns, users } from "@/lib/db";
-import { dateTime } from "@/lib/format";
+import { change, count as fmtCount, dateTime, money, safeDiv } from "@/lib/format";
 import { dataHealth } from "@/lib/health";
 import { dateLocale, type T } from "@/lib/i18n";
 import { getLang, getT } from "@/lib/i18n/server";
 import { resolveView } from "@/lib/layout";
-import { keepQuery, parseFilter, parseRange, RANGE_PRESETS } from "@/lib/queries";
+import { keepQuery, parseFilter, parseRange, RANGE_PRESETS, totals } from "@/lib/queries";
 import { SOURCE_ORDER } from "@/lib/sources";
 
 export const dynamic = "force-dynamic";
@@ -49,30 +49,38 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   ]);
   const health = await dataHealth(org.id);
   const chartNotes = await notesBetween(org.id, range.from, range.to, { isClient: false });
-  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: org.timezone }).format(new Date()));
-  const greeting = hour < 12 ? "Good morning, {name}" : hour < 18 ? "Good afternoon, {name}" : "Good evening, {name}";
-  // The name sits in its own styled span, so split the sentence around it.
-  const [greetBefore, greetAfter = ""] = t(greeting).split("{name}");
-  const firstName = session.name.split(/\s+/)[0];
-  const today = new Intl.DateTimeFormat(dateLocale(lang), { weekday: "long", day: "numeric", month: "long", timeZone: org.timezone }).format(new Date());
   const hasData = conns.length > 0 || manualCount > 0 || srcs.length > 0;
+  // The glance: what was spent in the chosen period, how it compares, what it bought.
+  const [cur, prev] = hasData ? await Promise.all([totals(range.from, range.to, filter), totals(range.prevFrom, range.prevTo, filter)]) : [null, null];
+  const glance: string[] = [];
+  if (cur && prev) {
+    const d = prev.spend > 0 ? change(cur.spend, prev.spend) : null;
+    if (d != null) {
+      const pct = Math.abs(Math.round(d * 100));
+      glance.push(pct === 0 ? t("About the same as the period before.") : d > 0 ? t("{pct}% more than the period before.", { pct }) : t("{pct}% less than the period before.", { pct }));
+    }
+    if (cur.conversions > 0) glance.push(t("{n} results at {cpr} each.", { n: fmtCount(cur.conversions), cpr: money(safeDiv(cur.spend, cur.conversions), org.currency) }));
+  }
+  const synced = lastRun?.finishedAt ? t("Last synced {when}.", { when: dateTime(lastRun.finishedAt, org.timezone, lang) }) : t("Not synced yet.");
 
   return (
     <main className="page">
       <div className="page-head">
-        <div className="titles">
-          <span className="eyebrow-line">{today}</span>
-          <h1>
-            {greetBefore}<span className="gradient-text">{firstName}</span>{greetAfter}
-          </h1>
-          <p className="muted small">
-            {t("Here’s how {org}’s clients are performing", { org: org.name })} · {lastRun?.finishedAt ? t("last synced {when}", { when: dateTime(lastRun.finishedAt, org.timezone, lang) }) : t("not synced yet")}
-          </p>
-        </div>
+        {cur ? (
+          <div className="titles glance">
+            <h1 className="num">{t("{spend} spent", { spend: money(cur.spend, org.currency) })}</h1>
+            <p><strong>{t(range.label)}.</strong> {glance.join(" ")} <span className="subtle">{synced}</span></p>
+          </div>
+        ) : (
+          <div className="titles">
+            <h1>{t("Let’s set up {org}", { org: org.name })}</h1>
+            <p className="muted">{t("Three steps, then the dashboard refreshes itself every day.")}</p>
+          </div>
+        )}
         {hasData && (
           <div className="row">
-            <Link href="/war" className="btn secondary" target="_blank">◉ {t("War room")}</Link>
-            <Link href="/tv" className="btn secondary" target="_blank">▣ {t("Office TV")}</Link>
+            <Link href="/war" className="btn secondary" target="_blank">{t("War room")}</Link>
+            <Link href="/tv" className="btn secondary" target="_blank">{t("Office TV")}</Link>
             <NotesButton notes={chartNotes} clients={clientList} today={todayISO(org.timezone)} />
             <CustomizeButton session={session} view={view} workspaceLayout={org.layout} design={design} />
           </div>
@@ -102,7 +110,7 @@ function Onboarding({ steps, t }: { steps: { done: boolean; title: string; body:
       <div className="card-head">
         <div>
           <h2>{t("Get set up")}</h2>
-          <div className="sub">{t("Three steps and your dashboard runs itself — data refreshes every day.")}</div>
+          <div className="sub">{t("Each step takes a minute or two.")}</div>
         </div>
       </div>
       <div className="card-body checklist">

@@ -5,8 +5,12 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   IconChart,
+  IconCheckBadge,
+  IconCoins,
   IconEdit,
+  IconFile,
   IconHome,
+  IconImage,
   IconLayers,
   IconList,
   IconReceipt,
@@ -14,7 +18,13 @@ import {
   IconMenu,
   IconPlug,
   IconRefresh,
+  IconScooter,
   IconSettings,
+  IconSliders,
+  IconStore,
+  IconTarget,
+  IconUpload,
+  IconUserCircle,
   IconUsers,
 } from "./icons";
 import { BrandMark } from "./BrandMark";
@@ -22,7 +32,11 @@ import { InstallApp } from "./InstallApp";
 import { useLang, useT } from "@/lib/i18n/client";
 
 type Link_ = { href: string; label: string; icon: keyof typeof ICONS; badge?: React.ReactNode };
-const ICONS = { home: IconHome, list: IconList, receipt: IconReceipt, chart: IconChart, layers: IconLayers, plug: IconPlug, edit: IconEdit, refresh: IconRefresh, users: IconUsers, settings: IconSettings };
+const ICONS = {
+  home: IconHome, list: IconList, receipt: IconReceipt, chart: IconChart, layers: IconLayers, plug: IconPlug, edit: IconEdit,
+  refresh: IconRefresh, users: IconUsers, settings: IconSettings, image: IconImage, sliders: IconSliders, coins: IconCoins,
+  store: IconStore, file: IconFile, check: IconCheckBadge, scooter: IconScooter, upload: IconUpload, target: IconTarget, user: IconUserCircle,
+};
 
 export type NavGroup = { label?: string; links: Link_[] };
 
@@ -32,6 +46,7 @@ export function AppShell({
   logo,
   theme = "",
   user,
+  accountHref = "/app/account",
   groups,
   logout,
   switchLang,
@@ -44,6 +59,8 @@ export function AppShell({
   // "theme-dark" | "theme-light" | "" (follow the device)
   theme?: string;
   user: { name: string; email: string };
+  // The person's own settings page, opened from the user box at the bottom.
+  accountHref?: string;
   groups: NavGroup[];
   logout: () => Promise<void>;
   // Flip between English and Arabic for this person.
@@ -80,9 +97,8 @@ export function AppShell({
           )}
         </Link>
         {!logo && (
-          <div className="workspace">
-            <div className="subtle small">{t("Workspace")}</div>
-            <div className="name" title={workspace}>{workspace}</div>
+          <div className="workspace" title={workspace}>
+            <span className="subtle">{t("Workspace")}</span> <span className="name">{workspace}</span>
           </div>
         )}
         {groups.map((g, i) => (
@@ -102,22 +118,23 @@ export function AppShell({
         ))}
         <div className="spacer" />
         <InstallApp />
-        {switchLang && (
-          <form action={switchLang} className="lang-switch">
-            <input type="hidden" name="lang" value={lang === "ar" ? "en" : "ar"} />
-            <button type="submit" className="nav-link" lang={lang === "ar" ? "en" : "ar"} title={t("Language")}>
-              <span aria-hidden className="lang-glyph">{lang === "ar" ? "En" : "ع"}</span>
-              <span className="nav-text">{lang === "ar" ? "English" : "العربية"}</span>
-            </button>
-          </form>
-        )}
         {logo && <div className="powered">{t("Powered by {brand}", { brand })}</div>}
         <div className="user-box">
-          <span className="avatar" aria-hidden>{initials}</span>
-          <div className="who">
-            <div className="small" style={{ fontWeight: 600 }}>{user.name}</div>
-            <div className="small subtle">{user.email}</div>
-          </div>
+          <Link href={accountHref} className="who-link" aria-current={path === accountHref ? "page" : undefined} title={t("Your account")}>
+            <span className="avatar" aria-hidden>{initials}</span>
+            <span className="who">
+              <span className="who-name">{user.name}</span>
+              <span className="who-email">{user.email}</span>
+            </span>
+          </Link>
+          {switchLang && (
+            <form action={switchLang}>
+              <input type="hidden" name="lang" value={lang === "ar" ? "en" : "ar"} />
+              <button type="submit" className="icon-btn lang-btn" lang={lang === "ar" ? "en" : "ar"} title={lang === "ar" ? "English" : "العربية"} aria-label={lang === "ar" ? "English" : "العربية"}>
+                {lang === "ar" ? "En" : "ع"}
+              </button>
+            </form>
+          )}
           <form action={logout}>
             <button className="icon-btn" type="submit" title={t("Sign out")} aria-label={t("Sign out")}>
               <IconLogout />

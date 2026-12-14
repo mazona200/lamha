@@ -53,7 +53,6 @@ export default async function Stores({ searchParams }: { searchParams: Promise<R
     <main className="page">
       <div className="page-head">
         <div className="titles">
-          <span className="eyebrow-line">{t("Data")}</span>
           <h1>{t("Stores & true ROAS")}</h1>
           <p className="muted small">
             {t("Connect each client's online store to see what the ads really sold: orders kept after cancellations and returns, against what the ad platforms claim. Read-only, synced every day.")}

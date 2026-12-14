@@ -67,7 +67,6 @@ export function ConnectionsView({
     <main className="page">
       <div className="page-head">
         <div className="titles">
-          <span className="eyebrow-line">{t("Data")}</span>
           <h1>{t("Connections")}</h1>
           <p className="muted small">{t("Sign in once per platform. Every ad account you manage is found automatically and refreshed every day.")}</p>
         </div>

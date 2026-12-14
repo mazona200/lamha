@@ -29,7 +29,6 @@ export default async function Audits() {
     <main className="page">
       <div className="page-head">
         <div className="titles">
-          <span className="eyebrow-line">{t("Sales")}</span>
           <h1>{t("Prospect audits")}</h1>
           <p className="muted small">{t("Type in a prospect's numbers and get a page with your brand that compares them with the clients you manage and lists what you'd fix. Send the link; you'll see when they open it.")}</p>
         </div>

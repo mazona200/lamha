@@ -42,11 +42,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           ? [
               { href: `/app/clients/${c.slug}`, label: c.name, icon: "chart" },
               { href: `/app/clients/${c.slug}/details`, label: "Details", icon: "list" },
-              { href: "/app/ledger", label: "What we caught", icon: "receipt" },
+              { href: "/app/ledger", label: "What we caught", icon: "check" },
             ]
           : [],
       },
-      { label: "You", links: [{ href: "/app/account", label: "Your account", icon: "settings" }] },
     ];
   } else {
     const broken = await db
@@ -55,25 +54,35 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       .where(and(eq(connections.orgId, session.orgId), ne(connections.status, "connected")));
     groups = [
       {
+        label: "Performance",
         links: [
           { href: "/app", label: "Overview", icon: "home" },
           { href: "/app/details", label: "Details", icon: "list" },
           { href: "/app/clients", label: "Clients", icon: "chart" },
-          { href: "/app/creatives", label: "Creatives", icon: "layers" },
-          { href: "/app/controls", label: "Controls", icon: "settings" },
-          { href: "/app/ledger", label: "Value ledger", icon: "receipt" },
-          { href: "/app/delivery", label: "Delivery", icon: "layers" },
-          { href: "/app/profit", label: "Profit", icon: "layers" },
-          { href: "/app/invoices", label: "Invoices", icon: "receipt" },
-          { href: "/app/audits", label: "Prospect audits", icon: "users" },
+          { href: "/app/creatives", label: "Creatives", icon: "image" },
+          { href: "/app/controls", label: "Controls", icon: "sliders" },
+        ],
+      },
+      {
+        label: "Money",
+        links: [
+          { href: "/app/profit", label: "Profit", icon: "coins" },
+          { href: "/app/stores", label: "Stores & true ROAS", icon: "store" },
+          { href: "/app/invoices", label: "Invoices", icon: "file" },
+          { href: "/app/ledger", label: "Value ledger", icon: "check" },
+        ],
+      },
+      {
+        label: "Delivery apps",
+        links: [
+          { href: "/app/delivery", label: "Delivery", icon: "scooter" },
+          { href: "/app/import", label: "Delivery reports", icon: "upload" },
         ],
       },
       {
         label: "Data",
         links: [
           { href: "/app/connections", label: "Connections", icon: "plug", badge: broken.length ? `${broken.length}` : undefined },
-          { href: "/app/stores", label: "Stores & true ROAS", icon: "chart" },
-          { href: "/app/import", label: "Delivery reports", icon: "receipt" },
           { href: "/app/manual", label: "Manual data", icon: "edit" },
           { href: "/app/sync", label: "Sync log", icon: "refresh" },
         ],
@@ -82,8 +91,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         label: "Workspace",
         links: [
           { href: "/app/team", label: "Team & client logins", icon: "users" },
+          { href: "/app/audits", label: "Prospect audits", icon: "target" },
           { href: "/app/settings", label: "Settings", icon: "settings" },
-          { href: "/app/account", label: "Your account", icon: "users" },
         ],
       },
     ];

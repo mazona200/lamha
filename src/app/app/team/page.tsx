@@ -1,5 +1,6 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { ActionForm } from "@/components/ActionForm";
+import { AddClient } from "@/components/AddClient";
 import { IconPlus } from "@/components/icons";
 import { Modal, Tabs } from "@/components/Tabs";
 import { requireAdmin } from "@/lib/auth";
@@ -7,7 +8,7 @@ import { adAccounts, clients, getDb, users } from "@/lib/db";
 import { SOURCE_LABEL, SOURCE_ORDER, SourceChip, SourceIcon } from "@/lib/sources";
 import { RESULT_TYPES } from "@/lib/layout";
 import { getT } from "@/lib/i18n/server";
-import { assignAccount, createClient, createLogin, deleteClient, deleteLogin, resetPassword, updateClient } from "../actions";
+import { assignAccount, createLogin, deleteClient, deleteLogin, resetPassword, updateClient } from "../actions";
 import { Select } from "@/components/Select";
 
 export const dynamic = "force-dynamic";
@@ -229,7 +230,6 @@ export default async function Team() {
     <main className="page">
       <div className="page-head">
         <div className="titles">
-          <span className="eyebrow-line">{t("Workspace")}</span>
           <h1>{t("Team & clients")}</h1>
           <p className="muted small">
             {team === 1 ? t("1 team member") : t("{n} team members", { n: team })} · {logins.length - team === 1 ? t("1 client login") : t("{n} client logins", { n: logins.length - team })} · {t("{n} clients", { n: clientRows.length })} · {t("{n} ad accounts", { n: accounts.length })}
@@ -237,21 +237,7 @@ export default async function Team() {
           </p>
         </div>
         <div className="row">
-          <Modal trigger={<button type="button" className="btn secondary"><IconPlus />{t("Add client")}</button>} title={t("Add a client")} subtitle={t("New ad accounts whose names match are assigned to it automatically.")}>
-            <form action={createClient} className="stack">
-              <label className="field">
-                {t("Client name")}
-                <input name="name" required autoFocus />
-              </label>
-              <label className="field">
-                <span>{t("Other names in their ad accounts")} <span className="hint">{t("(optional, comma-separated)")}</span></span>
-                <input name="keywords" placeholder={t("e.g. brand ksa, brandstore")} />
-              </label>
-              <div>
-                <button className="btn" type="submit">{t("Add client")}</button>
-              </div>
-            </form>
-          </Modal>
+          <AddClient />
           <Modal trigger={<button type="button" className="btn"><IconPlus />{t("Invite someone")}</button>} title={t("Invite someone")} subtitle={t("Team members see every client. Client logins see only their own dashboard.")}>
             {inviteForm}
           </Modal>

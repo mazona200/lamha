@@ -57,7 +57,6 @@ export default async function Profit({ searchParams }: { searchParams: Promise<R
     <main className="page">
       <div className="page-head">
         <div className="titles">
-          <span className="eyebrow-line">{t("Agency")}</span>
           <h1>{t("Profit")}</h1>
           <p className="muted small">{t("Your fee income per client for {range} — retainers prorated to the dates, plus % of ad spend.", { range: t(range.label).toLowerCase() })}</p>
         </div>

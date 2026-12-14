@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo_Black, Cairo, Cormorant_Garamond, Geist, Geist_Mono, IBM_Plex_Sans, Instrument_Serif, Inter, Inter_Tight, JetBrains_Mono, Manrope, Plus_Jakarta_Sans, Space_Grotesk, Space_Mono } from "next/font/google";
+import { Archivo_Black, Cairo, Cormorant_Garamond, Geist, Geist_Mono, IBM_Plex_Sans, IBM_Plex_Sans_Arabic, Instrument_Serif, Inter, Inter_Tight, JetBrains_Mono, Manrope, Plus_Jakarta_Sans, Space_Grotesk, Space_Mono } from "next/font/google";
 import { BRAND } from "@/lib/config";
 import { dirOf } from "@/lib/i18n";
 import { I18nProvider } from "@/lib/i18n/client";
@@ -12,6 +12,8 @@ const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 const inter = Inter({ subsets: ["latin"], variable: "--ff-inter" });
 const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--ff-grotesk" });
 const plex = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--ff-plex" });
+// Plex's Arabic companion, so Arabic matches the default Latin face.
+const plexAr = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "500", "600", "700"], variable: "--ff-plex-ar" });
 // Template fonts (Studio, Command, Bento, Sahara, Noir, Brutal, Ocean, Swiss).
 const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", variable: "--ff-serif" });
 const jbmono = JetBrains_Mono({ subsets: ["latin"], variable: "--ff-jbmono" });
@@ -41,14 +43,14 @@ export const viewport: Viewport = {
   viewportFit: "cover", // draw under the notch; safe-area padding is in globals.css
   themeColor: [
     { media: "(prefers-color-scheme: dark)", color: "#07080d" },
-    { media: "(prefers-color-scheme: light)", color: "#f3f4f9" },
+    { media: "(prefers-color-scheme: light)", color: "#f5f7f6" },
   ],
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const lang = await getLang();
   return (
-    <html lang={lang} dir={dirOf(lang)} className={`${sans.variable} ${mono.variable} ${inter.variable} ${grotesk.variable} ${plex.variable} ${serif.variable} ${jbmono.variable} ${jakarta.variable} ${cairo.variable} ${cormorant.variable} ${archivo.variable} ${spacemono.variable} ${manrope.variable} ${intertight.variable}`}>
+    <html lang={lang} dir={dirOf(lang)} className={`${sans.variable} ${mono.variable} ${inter.variable} ${grotesk.variable} ${plex.variable} ${plexAr.variable} ${serif.variable} ${jbmono.variable} ${jakarta.variable} ${cairo.variable} ${cormorant.variable} ${archivo.variable} ${spacemono.variable} ${manrope.variable} ${intertight.variable}`}>
       <body>
         <I18nProvider lang={lang}>{children}</I18nProvider>
       </body>

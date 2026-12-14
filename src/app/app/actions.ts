@@ -80,6 +80,7 @@ export async function createClient(fd: FormData) {
   const resultType = RESULT_TYPES.some((r) => r.key === rt) ? (rt as (typeof RESULT_TYPES)[number]["key"]) : "all";
   await db.insert(clients).values({ orgId: s.orgId, name, slug, matchKeywords: str(fd, "keywords"), resultType });
   revalidatePath("/app/team");
+  revalidatePath("/app/clients");
 }
 
 export async function updateClient(fd: FormData) {

@@ -30,7 +30,6 @@ export default async function Invoices() {
     <main className="page">
       <div className="page-head">
         <div className="titles">
-          <span className="eyebrow-line">{t("Money")}</span>
           <h1>{t("Invoices")}</h1>
           <p className="muted small">{t("Built from each client’s retainer and % of ad spend (set in Client settings).")} {outstanding > 0 && <b>{t("Waiting to be paid: {amount} {currency}.", { amount: new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(outstanding), currency: org.currency })}</b>}</p>
         </div>
