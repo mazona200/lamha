@@ -89,7 +89,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         <>
           <FilterBar range={range} presets={RANGE_PRESETS} clients={clientList} sources={SOURCE_ORDER.filter((s) => srcs.some((x) => x.s === s))} />
           <DataHealthBanner health={health} isClient={false} canSync timeZone={org.timezone} locale={dateLocale(lang)} t={t} />
-          <Report range={range} filter={filter} currency={org.currency} mode="agency" view={view} timeZone={org.timezone} isClient={false} detailsHref={`/app/details${keepQuery(sp)}`} syncedAt={org.lastSyncedAt} incomplete={health.level !== "ok"} />
+          <Report range={range} filter={filter} currency={org.currency} mode="agency" view={view} timeZone={org.timezone} isClient={false} detailsHref={`/app/details${keepQuery(sp)}`} query={keepQuery(sp)} syncedAt={org.lastSyncedAt} incomplete={health.level !== "ok"} />
         </>
       )}
     </main>

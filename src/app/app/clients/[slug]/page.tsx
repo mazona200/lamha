@@ -112,7 +112,7 @@ export default async function ClientPage({
       {session.role === "client" && <Approvals orgId={org.id} client={client} isClient currency={org.currency} timeZone={org.timezone} lang={lang} t={t} appUrl={origin} />}
       {hasStore && truth && <TruthCard truth={truth} currency={org.currency} t={t} unsettled={unsettled(range, org.timezone)} />}
       <DataHealthBanner health={health} isClient={session.role === "client"} canSync={session.role !== "client"} timeZone={org.timezone} locale={dateLocale(lang)} t={t} />
-      <Report range={range} filter={filter} currency={org.currency} mode="client" view={view} timeZone={org.timezone} isClient={session.role === "client"} detailsHref={`/app/clients/${client.slug}/details${keepQuery(sp)}`} syncedAt={org.lastSyncedAt} incomplete={health.level !== "ok"} />
+      <Report range={range} filter={filter} currency={org.currency} mode="client" view={view} timeZone={org.timezone} isClient={session.role === "client"} detailsHref={`/app/clients/${client.slug}/details${keepQuery(sp)}`} query={keepQuery(sp)} syncedAt={org.lastSyncedAt} incomplete={health.level !== "ok"} />
       {staff && <Approvals orgId={org.id} client={client} isClient={false} currency={org.currency} timeZone={org.timezone} lang={lang} t={t} appUrl={origin} />}
 
     </main>

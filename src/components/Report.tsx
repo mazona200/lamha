@@ -50,6 +50,7 @@ export async function Report({
   detailsHref,
   syncedAt = null,
   incomplete = false,
+  query = "",
 }: {
   range: Range;
   filter: Filter;
@@ -68,6 +69,8 @@ export async function Report({
   syncedAt?: Date | null;
   // A sync failed or is overdue: today's numbers may be short.
   incomplete?: boolean;
+  // The page's current filters (keepQuery), so the empty state's wider-range link keeps them.
+  query?: string;
 }) {
   const t = await getT();
   const lang = await getLang();
@@ -108,10 +111,26 @@ export async function Report({
   const events = eventsBetween(range.from, range.to).map((e) => ({ ...e, label: t(e.label) }));
 
   if (!cur.spend && !cur.impressions && !cur.conversions) {
+    // Older data often exists (e.g. paused accounts): offer the last 90 days when it has any.
+    const wideFrom = addDays(today, -89);
+    const wide = range.from > wideFrom ? await totals(wideFrom, today, filter) : EMPTY_METRICS;
+    const q = new URLSearchParams(query);
+    q.set("range", "90d");
+    q.delete("from");
+    q.delete("to");
     return (
       <div className="card empty">
         <h2>{t("No data for {range}", { range: t(range.label).toLowerCase() })}</h2>
-        <p>{t("Try a wider date range or clear the filters. New connections fill in after the first sync.")}</p>
+        {wide.spend || wide.impressions ? (
+          <>
+            <p>{t("There is data in the last 90 days.")}</p>
+            <Link className="btn" href={`?${q}`}>
+              {wide.spend ? t("Show last 90 days ({spend})", { spend: money(wide.spend, currency, { compact: true }) }) : t("Show last 90 days")}
+            </Link>
+          </>
+        ) : (
+          <p>{t("Try a wider date range or clear the filters. New connections fill in after the first sync.")}</p>
+        )}
       </div>
     );
   }

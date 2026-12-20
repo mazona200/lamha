@@ -56,7 +56,7 @@ export default async function Details({ searchParams }: { searchParams: Promise<
         </div>
       </div>
       <FilterBar range={range} presets={RANGE_PRESETS} clients={clientList} sources={SOURCE_ORDER.filter((s) => srcs.some((x) => x.s === s))} />
-      <Report range={range} filter={filter} currency={org.currency} mode="agency" view={view} timeZone={org.timezone} isClient={false} page="details" />
+      <Report query={keepQuery(sp)} range={range} filter={filter} currency={org.currency} mode="agency" view={view} timeZone={org.timezone} isClient={false} page="details" />
     </main>
   );
 }

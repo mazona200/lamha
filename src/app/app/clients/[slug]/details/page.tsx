@@ -62,7 +62,7 @@ export default async function ClientDetails({
         </div>
       </div>
       <FilterBar range={range} presets={RANGE_PRESETS} clients={[]} sources={sources} showClients={false} />
-      <Report range={range} filter={filter} currency={org.currency} mode="client" view={view} timeZone={org.timezone} isClient={!staff} page="details" />
+      <Report query={keepQuery(sp)} range={range} filter={filter} currency={org.currency} mode="client" view={view} timeZone={org.timezone} isClient={!staff} page="details" />
 
       <section className="card">
         <div className="card-head">

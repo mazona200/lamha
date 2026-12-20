@@ -7,6 +7,9 @@ export default {
   "No data for {range}": "لا توجد بيانات خلال {range}",
   "Try a wider date range or clear the filters. New connections fill in after the first sync.":
     "جرّب نطاقًا زمنيًا أوسع أو امسح الفلاتر. تظهر بيانات الحسابات المربوطة حديثًا بعد أول مزامنة.",
+  "There is data in the last 90 days.": "توجد بيانات خلال آخر 90 يومًا.",
+  "Show last 90 days ({spend})": "اعرض آخر 90 يومًا ({spend})",
+  "Show last 90 days": "اعرض آخر 90 يومًا",
   Budget: "الميزانية",
   "{name}: on track to overspend by {amount}": "{name}: في طريقه لتجاوز الميزانية بمقدار {amount}",
   "{name}: on track to underspend by {amount}": "{name}: في طريقه لإنفاق أقل من الميزانية بمقدار {amount}",
