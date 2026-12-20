@@ -79,12 +79,8 @@ export const snapchat: Connector = {
   async fetchDaily(s, account, since, until) {
     const tz = account.timezone ?? "UTC";
     const names = new Map<string, string>();
-    const objectives = new Map<string, string>();
     const campaigns = await get(s, `${API}/adaccounts/${account.externalId}/campaigns`);
-    for (const c of campaigns.campaigns ?? []) {
-      names.set(c.campaign.id, c.campaign.name);
-      if (c.campaign.objective) objectives.set(c.campaign.id, String(c.campaign.objective).toUpperCase());
-    }
+    for (const c of campaigns.campaigns ?? []) names.set(c.campaign.id, c.campaign.name);
 
     const out = [];
     for (const [start, end] of dateWindows(since, until, 31)) {
@@ -120,17 +116,11 @@ export const snapchat: Connector = {
         }
       }
     }
-    // A "result" is a purchase or sign-up for conversion campaigns. Awareness,
-    // traffic and engagement campaigns (or any campaign with no conversion
-    // tracking in this window) count swipes instead, so cost per result isn't blank.
+    // A "result" is a purchase or sign-up. A campaign with none in this window
+    // (no Pixel or conversion tracking, or an awareness/traffic goal) counts
+    // swipes instead, so results and cost per result aren't blank.
     const tracked = new Set(out.filter((r) => r.conversions > 0).map((r) => r.campaignId));
-    for (const r of out) {
-      const objective = objectives.get(r.campaignId);
-      const usesConversions = objective ? CONVERSION_OBJECTIVES.has(objective) : tracked.has(r.campaignId);
-      if (!usesConversions) r.conversions = r.clicks;
-    }
+    for (const r of out) if (!tracked.has(r.campaignId)) r.conversions = r.clicks;
     return out;
   },
 };
-
-const CONVERSION_OBJECTIVES = new Set(["WEB_CONVERSION", "APP_CONVERSION", "LEAD_GENERATION", "CATALOG_SALES", "SALES", "LEADS"]);
