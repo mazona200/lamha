@@ -61,7 +61,7 @@ export function brandCss(color: string | null | undefined) {
 .theme-dark{${block(t.dark)}}`;
 }
 
-export const THEMES = ["dark", "light", "auto", "studio", "command", "bento", "nebula", "sahara", "noir", "brutal", "ocean", "swiss", "frost"] as const;
+export const THEMES = ["dark", "light", "auto", "studio", "command", "bento", "nebula", "sahara", "noir", "brutal", "ocean", "swiss", "frost", "vivid"] as const;
 export type Theme = (typeof THEMES)[number];
 
 // Templates are complete looks (fonts, colours, layout) on top of a light or
@@ -82,6 +82,7 @@ export const THEME_INFO: Record<Theme, { label: string; hint: string; base: "dar
   ocean: { label: "Ocean", hint: "Airy light glass", base: "light", template: true, swatch: { bg: "linear-gradient(135deg,#cfe9ff,#d8f6ee 60%,#e4e0ff)", card: "rgba(255,255,255,.75)", accent: "#0a6cff" } },
   swiss: { label: "Swiss", hint: "Black, white and one red", base: "light", template: true, nav: "top", swatch: { bg: "linear-gradient(180deg,#000 18%,#fff 18%)", card: "#f2f2f2", accent: "#ff2a1a" } },
   frost: { label: "Frost", hint: "Frosted glass, navy and orange", base: "light", template: true, swatch: { bg: "linear-gradient(135deg,#e6ecf1,#c9d5de)", card: "rgba(255,255,255,.55)", accent: "#f08c1c" } },
+  vivid: { label: "Vivid", hint: "Soft grey with electric blue", base: "light", template: true, swatch: { bg: "#eeeff2", card: "#e6e7eb", accent: "#2a2fff" } },
 };
 
 export const isTemplate = (t: string | null | undefined) => Boolean(t && THEME_INFO[t as Theme]?.template);

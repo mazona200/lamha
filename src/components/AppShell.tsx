@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   IconChart,
+  IconChevron,
   IconEdit,
   IconHome,
   IconLayers,
@@ -56,6 +57,17 @@ export function AppShell({
   const t = useT();
   const lang = useLang();
   const [open, setOpen] = useState(false);
+  // The tilt-and-settle intro plays once per browser visit, not on every page.
+  const [intro, setIntro] = useState(false);
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("lamha-intro")) return;
+      sessionStorage.setItem("lamha-intro", "1");
+    } catch {}
+    setIntro(true);
+    const t = setTimeout(() => setIntro(false), 1600);
+    return () => clearTimeout(t);
+  }, []);
   useEffect(() => {
     setOpen(false);
   }, [path]);
@@ -64,10 +76,13 @@ export function AppShell({
   // Only the most specific match is current (a client page vs its /details).
   const current = groups.flatMap((g) => g.links.map((l) => l.href)).filter(matches).sort((a, b) => b.length - a.length)[0];
   const isActive = (href: string) => href === current;
+  // Labelled groups fold open and shut; the one holding the current page starts open.
+  const [shut, setShut] = useState<Record<number, boolean>>({});
+  const isOpen = (i: number, g: NavGroup) => shut[i] === undefined ? !g.label || g.links.some((l) => isActive(l.href)) : !shut[i];
   const initials = user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
   return (
-    <div className={`shell backdrop ${theme}`} data-nav={open ? "open" : "closed"}>
+    <div className={`shell backdrop ${theme}`} data-nav={open ? "open" : "closed"} data-intro={intro || undefined}>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <aside className="sidebar" aria-label={t("Main navigation")}>
         <Link href="/app" className="brand" aria-label={t("{name} home", { name: workspace })}>
@@ -88,9 +103,15 @@ export function AppShell({
           </div>
         )}
         {groups.map((g, i) => (
-          <div key={i} className="nav-group">
-            {g.label && <div className="label">{g.label}</div>}
-            {g.links.map((l) => {
+          <div key={i} className="nav-group" data-open={isOpen(i, g) || undefined}>
+            {g.label && (
+              <button type="button" className="label nav-fold" aria-expanded={isOpen(i, g)} onClick={() => setShut((s) => ({ ...s, [i]: isOpen(i, g) }))}>
+                <span>{g.label}</span>
+                {g.links.some((l) => l.badge) && <span className="badge">{g.links.find((l) => l.badge)?.badge}</span>}
+                <IconChevron className="chev" />
+              </button>
+            )}
+            {isOpen(i, g) && g.links.map((l) => {
               const Icon = ICONS[l.icon];
               return (
                 <Link key={l.href} href={l.href} className="nav-link" title={l.label} aria-current={isActive(l.href) ? "page" : undefined}>
