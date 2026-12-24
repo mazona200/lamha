@@ -213,7 +213,7 @@ export function ConnectionsView({
       />
 
       <p className="small subtle">
-        {t("We ask for read access to ad performance. The only change Lamha can ever make is pausing or resuming a campaign or ad, and only from Controls, once you allow it. Disconnecting deletes the stored access token; past numbers stay until you delete them.")}
+        {t("We ask for read access to ad performance. The only change AdNexus can ever make is pausing or resuming a campaign or ad, and only from Controls, once you allow it. Disconnecting deletes the stored access token; past numbers stay until you delete them.")}
       </p>
     </main>
   );

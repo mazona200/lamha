@@ -29,7 +29,7 @@ const BASIS: Record<string, string> = {
   "below-goal": "spend that missed the client's goal",
 };
 
-// Everything Lamha flagged in a month, what was at stake and how fast it was
+// Everything AdNexus flagged in a month, what was at stake and how fast it was
 // fixed: the agency's proof of value. Client logins see only their own.
 export default async function Ledger({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const session = await requireSession();
@@ -86,7 +86,7 @@ export default async function Ledger({ searchParams }: { searchParams: Promise<R
 
       {sum.count > 0 && (
         <p className="ledger-story">
-          {t("In {month}, Lamha flagged {n} issues with about {value} at stake. {fixed} were fixed{speed}.", {
+          {t("In {month}, AdNexus flagged {n} issues with about {value} at stake. {fixed} were fixed{speed}.", {
             month: monthName,
             n: sum.count,
             value: money(sum.value, cur, { compact: true }),

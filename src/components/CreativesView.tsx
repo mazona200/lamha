@@ -54,7 +54,7 @@ export async function CreativesView({
   };
   const patterns = patternsByClient(ads);
   const shown = sortAds([...ads], sort, show);
-  // Where pausing from Lamha is set up, show each ad's live status and a pause / resume button.
+  // Where pausing from AdNexus is set up, show each ad's live status and a pause / resume button.
   const canControl = (await controlState(filter.orgId).catch(() => "off" as const)) === "ready";
   if (canControl) {
     const live = await liveStatuses(filter.orgId, "ad", shown.map((a) => a.adId));

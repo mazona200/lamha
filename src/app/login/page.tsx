@@ -40,7 +40,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="auth-split">
         <form action={login} className="card auth-card auth-login">
           <div className="auth-title">
-            <span className="eyebrow">{t("Lamha")}</span>
+            <span className="eyebrow">{t("AdNexus")}</span>
             <h1>{t("Welcome back")}</h1>
             <p className="muted">{t("Sign in to your agency or client dashboard.")}</p>
           </div>

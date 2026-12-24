@@ -5,7 +5,7 @@ import { actionLog, adAccounts, ads, clients, connections, dailyStats, getDb, PL
 import { connectors } from "./platforms";
 import type { Session } from "./session";
 
-// Pausing and resuming campaigns and ads from Lamha. Everything here assumes
+// Pausing and resuming campaigns and ads from AdNexus. Everything here assumes
 // the caller is staff; every call re-checks that the target belongs to the
 // caller's workspace and writes an audit row, whether it works or not.
 
@@ -56,7 +56,7 @@ export async function changeStatus(
   const manage = connectors[platform].manage;
   if (!manage) return { ok: false, message: "That ad account can’t be changed from here." };
 
-  // The target must be one of this account's own campaigns / ads as Lamha knows them.
+  // The target must be one of this account's own campaigns / ads as AdNexus knows them.
   let name: string | undefined;
   if (kind === "campaign") {
     const [row] = await db
@@ -73,7 +73,7 @@ export async function changeStatus(
   if (!name) return { ok: false, message: "That campaign or ad isn’t in this workspace." };
 
   if ((await controlState(session.orgId, platform)) !== "ready") {
-    return { ok: false, message: "Managing ads from Lamha isn’t set up for this connection. Reconnect the platform and allow it to manage ads." };
+    return { ok: false, message: "Managing ads from AdNexus isn’t set up for this connection. Reconnect the platform and allow it to manage ads." };
   }
 
   const log = (status: "done" | "failed", error?: string) =>
@@ -120,7 +120,7 @@ export async function recentActions(orgId: number, limit = 20): Promise<LoggedAc
   return rows.map((r) => ({ ...r.a, clientName: r.clientName }));
 }
 
-// Clients with something paused from Lamha in the last day and not resumed
+// Clients with something paused from AdNexus in the last day and not resumed
 // since. A paused client isn't "silent": the war room shouldn't raise that as a problem.
 export async function recentlyPausedClients(orgId: number): Promise<Set<number>> {
   try {

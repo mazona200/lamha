@@ -202,8 +202,8 @@ p { margin: 0; }
   display: grid; place-items: center; font-weight: 700; font-size: 14px;
   box-shadow: 0 6px 18px -6px var(--accent);
 }
-/* The prism mark is an image; its own dark backdrop is the tile, so no gradient or letter styling. */
-img.brand-mark { object-fit: cover; background: #07080d; display: block; flex: none; }
+/* The AdNexus mark is a transparent image: no tile behind it. */
+img.brand-mark { object-fit: contain; background: none; box-shadow: none; border-radius: 0; display: block; flex: none; }
 .brand-name { font-weight: 650; font-size: 15.5px; letter-spacing: -0.02em; white-space: nowrap; }
 .brand-logo { max-height: 34px; max-width: 176px; object-fit: contain; display: block; }
 .theme-dark .brand-logo.on-light { background: #fff; padding: 4px 8px; border-radius: 8px; }
@@ -2409,7 +2409,7 @@ a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transp
 .tpl.tpl-vivid .chart .grid line { stroke-dasharray: none; stroke: rgba(17, 19, 34, 0.05); }
 .tpl.tpl-vivid .status-pill.bad, .tpl.tpl-vivid .badge.bad { background: #fde2e3; color: #d9363e; }
 .tpl.tpl-vivid .status-pill.good, .tpl.tpl-vivid .badge.good { background: #dcf5e6; color: #10893f; }
-.tpl.tpl-vivid .brand-mark { background: var(--accent); color: #fff; box-shadow: none; }
+.tpl.tpl-vivid .brand-mark { background: none; box-shadow: none; border-radius: 0; }
 .tpl.tpl-vivid .brand-name { font-weight: 700; font-size: 18px; }
 
 /* KPI cards: a coloured round icon by the label, like the reference */
