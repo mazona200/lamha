@@ -173,7 +173,7 @@ export default async function Settings() {
                 <div className="card-head">
                   <div>
                     <h2>{t("Design")}</h2>
-                    <div className="sub">{t("Theme, colour, logo and style — your team and every client login see this unless they pick their own.")}</div>
+                    <div className="sub">{t("Your logo — your team and every client login see it.")}</div>
                   </div>
                 </div>
                 <div className="card-body">

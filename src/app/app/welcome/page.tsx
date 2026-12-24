@@ -24,7 +24,7 @@ export default async function Welcome() {
           <h1>
             {before}<span className="gradient-text">{org.name}</span>{after}
           </h1>
-          <p className="muted">{t("Choose how your dashboard looks. Your clients see the same design when they log in. You can change it any time in Settings.")}</p>
+          <p className="muted">{t("Add your logo. Your clients see it when they log in. You can change it any time in Settings.")}</p>
         </div>
         <Link href="/app" className="btn ghost">{t("Skip for now")}</Link>
       </div>

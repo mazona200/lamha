@@ -71,11 +71,14 @@ export function ConnectionsView({
           <h1>{t("Connections")}</h1>
           <p className="muted small">{t("Sign in once per platform. Every ad account you manage is found automatically and refreshed every day.")}</p>
         </div>
-        {rows.length > 0 && (
-          <form action={syncNow}>
-            <SubmitButton pendingText={t("Syncing… this can take a few minutes")}>{t("Sync now")}</SubmitButton>
-          </form>
-        )}
+        <div className="row">
+          <Link href="/app/sync" className="btn ghost">{t("Sync log")}</Link>
+          {rows.length > 0 && (
+            <form action={syncNow}>
+              <SubmitButton pendingText={t("Syncing… this can take a few minutes")}>{t("Sync now")}</SubmitButton>
+            </form>
+          )}
+        </div>
       </div>
 
       {sp.connected && (

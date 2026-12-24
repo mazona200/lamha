@@ -8,6 +8,8 @@ export default {
   Profit: "الأرباح",
   Invoices: "الفواتير",
   Data: "البيانات",
+  Reports: "التقارير",
+  Tools: "الأدوات",
   Connections: "الربط",
   "Manual data": "بيانات يدوية",
   "Sync log": "سجل المزامنة",

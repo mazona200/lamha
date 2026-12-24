@@ -19,12 +19,14 @@ import {
 } from "./icons";
 import { BrandMark } from "./BrandMark";
 import { InstallApp } from "./InstallApp";
+import { TopNav } from "./TopNav";
 import { useLang, useT } from "@/lib/i18n/client";
 
 type Link_ = { href: string; label: string; icon: keyof typeof ICONS; badge?: React.ReactNode };
 const ICONS = { home: IconHome, list: IconList, receipt: IconReceipt, chart: IconChart, layers: IconLayers, plug: IconPlug, edit: IconEdit, refresh: IconRefresh, users: IconUsers, settings: IconSettings };
 
-export type NavGroup = { label?: string; links: Link_[] };
+// `account`: shown under the avatar in the desktop top bar.
+export type NavGroup = { label?: string; account?: boolean; links: Link_[] };
 
 export function AppShell({
   brand,
@@ -125,6 +127,7 @@ export function AppShell({
           </form>
         </div>
       </aside>
+      <TopNav brand={brand} workspace={workspace} logo={logo} user={user} initials={initials} groups={groups} isActive={isActive} path={path} logout={logout} switchLang={switchLang} />
       <div className="content">
         <div className="mobile-bar">
           <button className="icon-btn" onClick={() => setOpen(true)} aria-label={t("Open menu")}>

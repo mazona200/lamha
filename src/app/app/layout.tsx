@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { AnalystPanel } from "@/components/AnalystPanel";
 import { AppShell, type NavGroup } from "@/components/AppShell";
 import { getOrg, requireSession } from "@/lib/auth";
-import { brandCss, resolveStyle, styleClasses, themeClass } from "@/lib/branding";
+import { themeClass } from "@/lib/branding";
 import { BRAND } from "@/lib/config";
 import { clients, connections, getDb, users } from "@/lib/db";
 import { SESSION_COOKIE } from "@/lib/session";
@@ -23,9 +23,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const db = getDb();
   const [me] = await db.select({ email: users.email, design: users.design }).from(users).where(eq(users.id, session.userId));
   // A person's own design wins; anything they haven't set follows the agency.
-  const theme = me?.design?.theme ?? org.theme;
-  const color = me?.design?.color ?? org.brandColor;
-  const style = resolveStyle(org.style, me?.design?.style);
 
   // Slug → name for the AI analyst (client logins only ever get their own).
   const visibleClients = await db.select({ slug: clients.slug, name: clients.name, id: clients.id }).from(clients).where(eq(clients.orgId, session.orgId));
@@ -46,7 +43,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             ]
           : [],
       },
-      { label: "You", links: [{ href: "/app/account", label: "Your account", icon: "settings" }] },
+      { label: "You", account: true, links: [{ href: "/app/account", label: "Your account", icon: "settings" }] },
     ];
   } else {
     const broken = await db
@@ -57,13 +54,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {
         links: [
           { href: "/app", label: "Overview", icon: "home" },
-          { href: "/app/details", label: "Details", icon: "list" },
           { href: "/app/clients", label: "Clients", icon: "chart" },
+        ],
+      },
+      {
+        label: "Reports",
+        links: [
           { href: "/app/creatives", label: "Creatives", icon: "layers" },
+          { href: "/app/profit", label: "Profit", icon: "layers" },
+          { href: "/app/delivery", label: "Delivery", icon: "layers" },
+        ],
+      },
+      {
+        label: "Tools",
+        links: [
           { href: "/app/controls", label: "Controls", icon: "settings" },
           { href: "/app/ledger", label: "Value ledger", icon: "receipt" },
-          { href: "/app/delivery", label: "Delivery", icon: "layers" },
-          { href: "/app/profit", label: "Profit", icon: "layers" },
           { href: "/app/invoices", label: "Invoices", icon: "receipt" },
           { href: "/app/audits", label: "Prospect audits", icon: "users" },
         ],
@@ -75,11 +81,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           { href: "/app/stores", label: "Stores & true ROAS", icon: "chart" },
           { href: "/app/import", label: "Delivery reports", icon: "receipt" },
           { href: "/app/manual", label: "Manual data", icon: "edit" },
-          { href: "/app/sync", label: "Sync log", icon: "refresh" },
         ],
       },
       {
         label: "Workspace",
+        account: true,
         links: [
           { href: "/app/team", label: "Team & client logins", icon: "users" },
           { href: "/app/settings", label: "Settings", icon: "settings" },
@@ -94,9 +100,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const translated = groups.map((g) => ({ label: g.label && t(g.label), links: g.links.map((l) => ({ ...l, label: t(l.label) })) }));
 
   return (
-    <AppShell brand={BRAND.name} workspace={org.name} logo={org.logo} theme={`${themeClass(theme)} ${styleClasses(style)}`} user={{ name: session.name, email: me?.email ?? "" }} groups={translated} logout={logout} switchLang={setMyLanguage}>
-      {/* Agency brand colour; generated from a validated hex only. */}
-      {color && <style dangerouslySetInnerHTML={{ __html: brandCss(color) }} />}
+    <AppShell brand={BRAND.name} workspace={org.name} logo={org.logo} theme={themeClass("frost")} user={{ name: session.name, email: me?.email ?? "" }} groups={translated} logout={logout} switchLang={setMyLanguage}>
       {children}
       <AnalystPanel isClient={session.role === "client"} clientNames={clientNames} />
       <footer className="app-foot">

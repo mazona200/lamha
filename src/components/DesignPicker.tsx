@@ -6,8 +6,6 @@ import { ACCENT_PRESETS, brandTokens, isHex, resolveStyle, styleClasses, THEME_I
 import { StyleOptions } from "./StyleOptions";
 import { useT } from "@/lib/i18n/client";
 
-const TEMPLATES = THEMES.filter((k) => THEME_INFO[k].template);
-const CLASSICS = THEMES.filter((k) => !THEME_INFO[k].template);
 
 // Live preview + controls for theme, accent colour and logo. Used at sign-up
 // (Make it yours) and in Settings.
@@ -26,7 +24,8 @@ export function DesignPicker({
 }) {
   const t = useT();
   const [state, formAction, pending] = useActionState(action, null);
-  const [theme, setTheme] = useState<Theme>(initial.theme);
+  // Lamha has one design (Frost); only the logo is chosen here.
+  const theme = "frost" as Theme;
   const [color, setColor] = useState(initial.color ?? ACCENT_PRESETS[0].hex);
   const [logo, setLogo] = useState<string | null>(initial.logo);
   const [style, setStyle] = useState<Partial<DesignStyle>>(resolveStyle(initial.style));
@@ -74,46 +73,6 @@ export function DesignPicker({
       {removeLogo && <input type="hidden" name="removeLogo" value="on" />}
 
       <fieldset disabled={pending} className="stack" style={{ border: 0, padding: 0, margin: 0, gap: 22, minWidth: 0 }}>
-        <div className="stack">
-          <h3>{t("Template")}</h3>
-          <ThemeTiles keys={TEMPLATES} value={theme} onPick={(k) => k && setTheme(k)} />
-          <h3 style={{ marginTop: 6 }}>{t("Or a classic theme")}</h3>
-          <ThemeTiles keys={CLASSICS} value={theme} onPick={(k) => k && setTheme(k)} accent={tokens} />
-        </div>
-
-        {template && <p className="notice small">{t("Templates come with their own colours, fonts and layout. Pick a classic theme to use your brand colour and style options.")}</p>}
-        {/* Kept mounted (just hidden) for templates so saving doesn't drop the colour or style. */}
-        <div className="stack" hidden={template}>
-          <h3>{t("Accent colour")}</h3>
-          <div className="swatches" role="group" aria-label={t("Accent colour")}>
-            {ACCENT_PRESETS.map((p) => (
-              <button
-                key={p.hex}
-                type="button"
-                className="swatch"
-                title={t(p.name)}
-                aria-label={t(p.name)}
-                aria-pressed={color.toLowerCase() === p.hex}
-                onClick={() => setColor(p.hex)}
-                style={{ background: p.hex, color: p.hex }}
-              />
-            ))}
-            <label className="swatch" title={t("Custom colour")} style={{ background: "conic-gradient(#f43f5e,#f59e0b,#22c55e,#06b6d4,#6366f1,#d946ef,#f43f5e)", display: "grid", placeItems: "center", overflow: "hidden" }}>
-              <span className="sr-only">{t("Custom colour")}</span>
-              <input type="color" value={valid ? color : "#5b4bf0"} onChange={(e) => setColor(e.target.value)} style={{ opacity: 0, width: "100%", height: "100%", cursor: "pointer" }} />
-            </label>
-          </div>
-          <label className="field" style={{ maxWidth: 220 }}>
-            {t("Hex code")}
-            <input value={color} onChange={(e) => setColor(e.target.value.trim())} placeholder="#5b4bf0" aria-invalid={!valid} />
-          </label>
-        </div>
-
-        <div className="stack" hidden={template}>
-          <h3>{t("Style")}</h3>
-          <StyleOptions value={style} onChange={setStyle} />
-        </div>
-
         <div className="stack">
           <h3>{t("Logo")} <span className="subtle small" style={{ fontWeight: 400 }}>{t("(optional)")}</span></h3>
           <label className="field">

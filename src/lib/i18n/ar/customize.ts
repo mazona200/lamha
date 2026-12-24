@@ -168,6 +168,8 @@ export default {
   Ocean: "المحيط",
   "Airy light glass": "زجاج فاتح خفيف",
   "Frost": "فروست",
+  "Your logo — your team and every client login see it.": "شعارك — يراه فريقك وكل عميل يسجّل الدخول.",
+  "Add your logo. Your clients see it when they log in. You can change it any time in Settings.": "أضف شعارك. يراه عملاؤك عند تسجيل الدخول، ويمكنك تغييره في أي وقت من الإعدادات.",
   "Frosted glass, navy and orange": "زجاج مُثلّج بالكحلي والبرتقالي",
   Swiss: "Swiss",
   "Black, white and one red": "أسود وأبيض ولون أحمر واحد",

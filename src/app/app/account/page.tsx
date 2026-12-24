@@ -1,14 +1,13 @@
 import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
-import { PersonalDesign } from "@/components/PersonalDesign";
 import { Tabs } from "@/components/Tabs";
 import { getOrg, requireSession } from "@/lib/auth";
 import { getDb, users } from "@/lib/db";
 import { emailReady } from "@/lib/email";
 import { LANG_NAMES } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
-import { changePassword, saveDigest, savePersonalDesign, sendTestDigest, setMyLanguage } from "../actions";
+import { changePassword, saveDigest, sendTestDigest, setMyLanguage } from "../actions";
 import { Select } from "@/components/Select";
 
 export const dynamic = "force-dynamic";
@@ -84,29 +83,6 @@ export default async function AccountPage() {
                   </div>
                 </section>
               </div>
-            ),
-          },
-          {
-            id: "appearance",
-            label: t("Appearance"),
-            content: (
-              <section className="card">
-                <div className="card-head">
-                  <div>
-                    <h2>{t("Appearance")}</h2>
-                    <div className="sub">{t("Your own theme, colour and style. Anything left on “Default” follows {name}’s design.", { name: org.name })}</div>
-                  </div>
-                </div>
-                <div className="card-body">
-                  <PersonalDesign
-                    initial={me?.design ?? { theme: null, color: null }}
-                    agency={{ theme: org.theme, color: org.brandColor, style: org.style }}
-                    workspace={org.name}
-                    logo={org.logo}
-                    action={savePersonalDesign}
-                  />
-                </div>
-              </section>
             ),
           },
           {
