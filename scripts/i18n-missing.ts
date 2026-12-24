@@ -10,7 +10,7 @@ const SRC = join(ROOT, "src");
 // Which dictionary each source file's strings go in (first match wins).
 const GROUPS: [string, RegExp][] = [
   ["widgets", /^(components\/(Report|Kpis|Overview|Insights|PacingCard|BudgetPlanner|PerformanceChart|DataTable|FilterBar)\.tsx|lib\/(insights|attention|planner|events)\.ts)$/],
-  ["customize", /^(components\/(CustomizePanel|CustomizeButton|DesignPicker|PersonalDesign|StyleOptions|Tabs|ClientTools|WhatsAppShare|AnalystPanel|InstallApp|TvRotator)\.tsx|lib\/(layout|branding)\.ts)$/],
+  ["customize", /^(components\/(CustomizePanel|CustomizeButton|DesignPicker|PersonalDesign|StyleOptions|Tabs|ClientTools|WhatsAppShare|AnalystPanel|TvRotator)\.tsx|lib\/(layout|branding)\.ts)$/],
   ["pages2", /^app\/(app\/(connections|manual|sync|team|settings|account|welcome)\/|tv\/)/],
   ["public", /^(app\/(page\.tsx|login\/|signup\/|privacy\/|terms\/|data-deletion\/|lang-actions\.ts)|components\/(PublicChrome|Legal)\.tsx|app\/app\/actions\.ts)/],
   ["pages1", /^app\/app\/(page\.tsx|details\/|clients\/|profit\/|invoices\/|alerts\/)/],

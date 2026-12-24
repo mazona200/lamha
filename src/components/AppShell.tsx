@@ -19,7 +19,6 @@ import {
   IconUsers,
 } from "./icons";
 import { BrandMark } from "./BrandMark";
-import { InstallApp } from "./InstallApp";
 import { TopNav } from "./TopNav";
 import { useLang, useT } from "@/lib/i18n/client";
 
@@ -124,7 +123,6 @@ export function AppShell({
           </div>
         ))}
         <div className="spacer" />
-        <InstallApp />
         {switchLang && (
           <form action={switchLang} className="lang-switch">
             <input type="hidden" name="lang" value={lang === "ar" ? "en" : "ar"} />

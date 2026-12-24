@@ -29,8 +29,6 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: t("{brand} — ad reporting for agencies", { brand: BRAND.name }), template: `%s · ${BRAND.name}` },
     description: t("Every client's Meta, Google, TikTok, Snapchat and Amazon ads in one dashboard. Automatic daily sync, client logins, any currency."),
     applicationName: BRAND.name,
-    // Full-screen launch from the iPhone home screen.
-    appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: "black-translucent" },
     formatDetection: { telephone: false },
   };
 }

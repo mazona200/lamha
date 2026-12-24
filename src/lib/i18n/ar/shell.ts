@@ -22,7 +22,6 @@ export default {
   "Open menu": "فتح القائمة",
   "Main navigation": "التنقل الرئيسي",
   "Powered by {brand}": "مدعوم من {brand}",
-  "Install app": "تثبيت التطبيق",
   Language: "اللغة",
   Save: "حفظ",
   Cancel: "إلغاء",

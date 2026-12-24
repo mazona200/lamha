@@ -297,31 +297,6 @@ export default {
   "Reading the daily trend": "جارٍ قراءة الاتجاه اليومي",
   "Checking calendar, notes & budgets": "جارٍ مراجعة التقويم والملاحظات والميزانيات",
 
-  // Install app (**bold** and {share}/{install} icon markers are kept)
-  "Install on your iPhone": "التثبيت على iPhone",
-  "Tap the **Share** button {share} at the bottom of Safari (top right on iPad).":
-    "اضغط زر **مشاركة** {share} أسفل Safari (أعلى الشاشة على iPad).",
-  "Scroll down and tap **Add to Home Screen**.": "مرّر لأسفل واضغط **إضافة إلى الشاشة الرئيسية**.",
-  "Tap **Add**. Open the app from your home screen — it runs full screen.":
-    "اضغط **إضافة**. افتح التطبيق من شاشتك الرئيسية — يعمل بملء الشاشة.",
-  "Open this page in Safari to install": "افتح هذه الصفحة في Safari للتثبيت",
-  "Copy this page’s address.": "انسخ عنوان هذه الصفحة.",
-  "Open it in **Safari**.": "افتحه في **Safari**.",
-  "Tap **Share** {share} → **Add to Home Screen** → **Add**.": "اضغط **مشاركة** {share} ← **إضافة إلى الشاشة الرئيسية** ← **إضافة**.",
-  "On iPhone only Safari can install web apps.": "على iPhone، يستطيع Safari وحده تثبيت تطبيقات الويب.",
-  "Install on your phone": "التثبيت على هاتفك",
-  "Tap Chrome’s **⋮** menu (top right).": "اضغط قائمة **⋮** في Chrome (أعلى الشاشة).",
-  "Tap **Install app** (or **Add to Home screen**).": "اضغط **تثبيت التطبيق** (أو **إضافة إلى الشاشة الرئيسية**).",
-  "Tap **Install**.": "اضغط **تثبيت**.",
-  "Using Samsung Internet? Tap the menu ☰ → Add page to → Home screen.":
-    "تستخدم Samsung Internet؟ اضغط القائمة ☰ ← إضافة الصفحة إلى ← الشاشة الرئيسية.",
-  "Install on this computer": "التثبيت على هذا الكمبيوتر",
-  "In **Chrome** or **Edge**, click the install icon {install} at the right end of the address bar.":
-    "في **Chrome** أو **Edge**، انقر أيقونة التثبيت {install} في طرف شريط العنوان.",
-  "Or open the browser menu → **Cast, save and share** → **Install page as app** (Chrome) / **Apps** → **Install this site as an app** (Edge).":
-    "أو افتح قائمة المتصفح ← **إرسال وحفظ ومشاركة** ← **تثبيت الصفحة كتطبيق** (Chrome) / **التطبيقات** ← **تثبيت هذا الموقع كتطبيق** (Edge).",
-  "On a Mac with **Safari**: File → **Add to Dock**.": "على Mac باستخدام **Safari**: ملف ← **إضافة إلى Dock**.",
-  "Got it": "حسنًا",
 
   // Office TV
   Play: "تشغيل",
