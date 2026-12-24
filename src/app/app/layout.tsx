@@ -97,7 +97,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   // Labels go through the dictionary; client names aren't in it and pass through.
   const t = await getT();
-  const translated = groups.map((g) => ({ label: g.label && t(g.label), links: g.links.map((l) => ({ ...l, label: t(l.label) })) }));
+  const translated = groups.map((g) => ({ ...g, label: g.label && t(g.label), links: g.links.map((l) => ({ ...l, label: t(l.label) })) }));
 
   return (
     <AppShell brand={BRAND.name} workspace={org.name} logo={org.logo} theme={themeClass("frost")} user={{ name: session.name, email: me?.email ?? "" }} groups={translated} logout={logout} switchLang={setMyLanguage}>
