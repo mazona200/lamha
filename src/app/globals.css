@@ -2344,7 +2344,7 @@ a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transp
 @keyframes grow-up { from { transform: scaleY(0); } }
 @media (prefers-reduced-motion: no-preference) {
   main.page > *, .kpis-4 > *, .client-cards > *, .insights > *, .grid-2 > *, .grid-3 > * {
-    animation: rise-in 0.55s cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation: rise-in 0.55s cubic-bezier(0.23, 1, 0.32, 1) backwards;
   }
   main.page > :nth-child(2), .kpis-4 > :nth-child(2), .client-cards > :nth-child(2), .insights > :nth-child(2) { animation-delay: 50ms; }
   main.page > :nth-child(3), .kpis-4 > :nth-child(3), .client-cards > :nth-child(3), .insights > :nth-child(3) { animation-delay: 95ms; }
@@ -2352,7 +2352,7 @@ a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transp
   main.page > :nth-child(5), .client-cards > :nth-child(5) { animation-delay: 170ms; }
   main.page > :nth-child(n + 6), .client-cards > :nth-child(n + 6) { animation-delay: 200ms; }
   .spark-line, .draw-line { stroke-dasharray: 1; animation: draw-in 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.25s both; }
-  .spark-fill, .area-fill { animation: fade-in 0.6s ease 0.6s both; }
+  .spark-fill, .area-fill { animation: fade-in 0.6s ease 0.6s backwards; }
   .day-bar, .col .seg { transform-box: fill-box; transform-origin: bottom; animation: grow-up 0.6s cubic-bezier(0.23, 1, 0.32, 1) 0.2s both; }
 }
 
@@ -2362,3 +2362,7 @@ a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transp
 .client-card .client-name { min-width: 0; flex: 1 1 auto; }
 .client-card .spark { flex: none; }
 .client-card .client-spend .num { font-size: 26px; }
+
+/* Date menu: room for both custom dates so they don't get cut off. */
+.pop-panel:has(.pop-foot input[type="date"]) { min-width: 320px; max-width: min(360px, calc(100vw - 24px)); }
+.pop-foot input[type="date"] { min-width: 0; padding: 8px 10px; font-size: 13px; }
