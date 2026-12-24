@@ -1,10 +1,9 @@
-import { resetClientLayout, resetPersonalLayout, saveClientLayout, saveLayout, savePersonalDesign, savePersonalLayout } from "@/app/app/actions";
+import { resetClientLayout, resetPersonalLayout, saveClientLayout, saveLayout, savePersonalLayout } from "@/app/app/actions";
 import type { DesignStyle, Theme } from "@/lib/branding";
 import { getT } from "@/lib/i18n/server";
 import { resolveView, sanitizeLayout, type View } from "@/lib/layout";
 import type { Session } from "@/lib/session";
 import { CustomizePanel } from "./CustomizePanel";
-import { PersonalDesign } from "./PersonalDesign";
 import { IconSettings } from "./icons";
 import { Modal } from "./Tabs";
 
@@ -65,15 +64,6 @@ export async function CustomizeButton({
         saveWorkspace={admin ? saveLayout : undefined}
         saveClient={admin ? saveClientLayout : undefined}
         resetClient={admin ? resetClientLayout : undefined}
-        designTab={
-          <PersonalDesign
-            initial={design.mine ?? { theme: null, color: null }}
-            agency={{ theme: design.agencyTheme, color: design.agencyColor, style: design.agencyStyle }}
-            workspace={design.workspace}
-            logo={design.logo}
-            action={savePersonalDesign}
-          />
-        }
       />
     </Modal>
   );
