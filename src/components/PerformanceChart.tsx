@@ -322,7 +322,8 @@ export function PerformanceChart({ days, bySource, cur, prev, currency, initialM
                         key={s.key}
                         d={linePath(s.values)}
                         fill="none"
-                        className={look === "area" && s.key === "cur" ? "glow-line" : undefined}
+                        className={`${look === "area" && s.key === "cur" ? "glow-line " : ""}${s.key === "prev" ? "" : "draw-line"}`}
+                        pathLength={s.key === "prev" ? undefined : 1}
                         style={{ stroke: s.color }}
                         strokeWidth={look === "area" && s.key === "cur" ? 2.4 : 2}
                         strokeDasharray={s.key === "prev" ? "5 4" : undefined}

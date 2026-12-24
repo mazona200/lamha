@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { IconChevron, IconLogout } from "./icons";
 import { BrandMark } from "./BrandMark";
 import { useLang, useT } from "@/lib/i18n/client";
@@ -54,6 +54,23 @@ export function TopNav({
     };
   }, [open]);
 
+  // A white pill that slides to the current page, like a toggle switch.
+  const links = useRef<HTMLElement>(null);
+  const [pill, setPill] = useState<{ x: number; w: number; ready: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const place = () => {
+      const box = links.current;
+      const el = box?.querySelector<HTMLElement>(':scope > [aria-current="page"], :scope > .topnav-menu > [data-active]');
+      if (!box || !el) return setPill(null);
+      const b = box.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      setPill((p) => ({ x: r.left - b.left, w: r.width, ready: p != null }));
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [path]);
+
   const account = groups.find((g) => g.account);
   const toggle = (id: string) => setOpen((o) => (o === id ? null : id));
 
@@ -71,7 +88,8 @@ export function TopNav({
         )}
       </Link>
 
-      <nav className="topnav-links">
+      <nav className="topnav-links" ref={links}>
+        {pill && <span className="topnav-pill" data-ready={pill.ready || undefined} style={{ width: pill.w, transform: `translateX(${pill.x}px)` }} aria-hidden />}
         {groups.filter((g) => !g.account).map((g, i) => {
           if (!g.label) {
             return g.links.map((l) => (

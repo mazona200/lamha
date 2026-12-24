@@ -41,8 +41,8 @@ export function Spark({ values, className = "spark" }: { values: number[]; class
           <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
         </linearGradient>
       </defs>
-      <path d={`${d}L${w},${h}L0,${h}Z`} fill={`url(#${id})`} />
-      <path d={d} fill="none" stroke="var(--accent)" strokeWidth={1.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <path className="spark-fill" d={`${d}L${w},${h}L0,${h}Z`} fill={`url(#${id})`} />
+      <path className="spark-line" pathLength={1} d={d} fill="none" stroke="var(--accent)" strokeWidth={1.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

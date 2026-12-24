@@ -2326,3 +2326,39 @@ a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transp
 }
 @keyframes topnav-in { from { opacity: 0; transform: scale(0.97) translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .topnav-panel { animation: none; } }
+
+/* ---------- Motion: cards rise in from a blur, charts draw, nav pill slides ---------- */
+@media (min-width: 901px) {
+  .topnav-links { position: relative; }
+  .topnav-links > :not(.topnav-pill) { position: relative; z-index: 1; }
+  .topnav-pill {
+    position: absolute; top: 4px; bottom: 4px; left: 0; border-radius: 999px; background: var(--surface-solid);
+    box-shadow: 0 4px 14px -8px rgba(19, 49, 79, 0.45);
+  }
+  .topnav-pill[data-ready] { transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1), width 0.36s cubic-bezier(0.32, 0.72, 0, 1); }
+  .topnav-link[aria-current="page"], .topnav-link[data-active] { background: none; box-shadow: none; color: var(--text); }
+}
+@keyframes rise-in { from { opacity: 0; transform: translateY(12px) scale(0.985); filter: blur(6px); } }
+@keyframes draw-in { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes grow-up { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  main.page > *, .kpis-4 > *, .client-cards > *, .insights > *, .grid-2 > *, .grid-3 > * {
+    animation: rise-in 0.55s cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+  main.page > :nth-child(2), .kpis-4 > :nth-child(2), .client-cards > :nth-child(2), .insights > :nth-child(2) { animation-delay: 50ms; }
+  main.page > :nth-child(3), .kpis-4 > :nth-child(3), .client-cards > :nth-child(3), .insights > :nth-child(3) { animation-delay: 95ms; }
+  main.page > :nth-child(4), .kpis-4 > :nth-child(4), .client-cards > :nth-child(4), .insights > :nth-child(4) { animation-delay: 135ms; }
+  main.page > :nth-child(5), .client-cards > :nth-child(5) { animation-delay: 170ms; }
+  main.page > :nth-child(n + 6), .client-cards > :nth-child(n + 6) { animation-delay: 200ms; }
+  .spark-line, .draw-line { stroke-dasharray: 1; animation: draw-in 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.25s both; }
+  .spark-fill, .area-fill { animation: fade-in 0.6s ease 0.6s both; }
+  .day-bar, .col .seg { transform-box: fill-box; transform-origin: bottom; animation: grow-up 0.6s cubic-bezier(0.23, 1, 0.32, 1) 0.2s both; }
+}
+
+/* ---------- Client cards: keep everything inside the card ---------- */
+.client-card { overflow: hidden; }
+.client-card > .between { gap: 10px; min-width: 0; }
+.client-card .client-name { min-width: 0; flex: 1 1 auto; }
+.client-card .spark { flex: none; }
+.client-card .client-spend .num { font-size: 26px; }
