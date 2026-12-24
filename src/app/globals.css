@@ -2491,3 +2491,11 @@ a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transp
   .tpl.tpl-vivid .kpis-4 .kpi .top .label::before { width: 28px; height: 28px; margin-inline-end: 8px; }
   .tpl.tpl-vivid .kpis-4 .kpi-ring .kpi-ring-svg { display: none; }
 }
+
+/* Highlight cards in a row share three rows (label, title, detail), so a title that
+   wraps in one card doesn't push its label or detail out of line with the others. */
+.tpl.tpl-vivid .insights { row-gap: 14px; }
+.tpl.tpl-vivid .insights .insight { grid-row: span 3; grid-template-rows: subgrid; row-gap: 6px; align-items: start; }
+.tpl.tpl-vivid .insights .insight-top { min-height: 20px; }
+.tpl.tpl-vivid .insights .insight-icon { flex: none; line-height: 1; }
+.tpl.tpl-vivid .insights .insight-label { line-height: 20px; }
