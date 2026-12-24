@@ -9,7 +9,7 @@ import { BrandMark } from "./BrandMark";
 
 const ORBIT: Source[] = ["meta", "google", "tiktok", "snapchat", "amazon", "talabat"];
 
-// Example messages cycling on the sign-in side: what AdNexus does, shown as
+// Example messages cycling on the sign-in side: what Pace does, shown as
 // the alerts and numbers an agency would see.
 const MOMENTS = [
   { tone: "bad", title: "Overspend caught", body: "Herbs India would pass its budget by EGP 12K. Flagged 9 days early." },

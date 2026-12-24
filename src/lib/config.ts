@@ -1,6 +1,6 @@
 // Product branding. Override with env vars if the name ever changes.
 export const BRAND = {
-  name: process.env.NEXT_PUBLIC_BRAND_NAME ?? "AdNexus",
+  name: process.env.NEXT_PUBLIC_BRAND_NAME ?? "Pace",
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "",
   // Legal entity named in the Terms and Privacy Policy.
   company: process.env.NEXT_PUBLIC_COMPANY_NAME ?? "",

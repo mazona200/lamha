@@ -35,7 +35,7 @@ export function statusInfo(status: string | undefined, t: T): { label: string; c
 export function ControlsNotice({ state, t }: { state: ControlState; t: T }) {
   if (state === "ready") return null;
   const copy: Record<Exclude<ControlState, "ready">, { title: string; body: string; href?: string; cta?: string }> = {
-    off: { title: t("Managing ads from AdNexus isn’t turned on yet"), body: t("Pausing and resuming needs Meta’s permission to manage ads, which Meta reviews before an app can ask for it. Once it is approved for this app, turn it on for the deployment and reconnect Meta.") },
+    off: { title: t("Managing ads from Pace isn’t turned on yet"), body: t("Pausing and resuming needs Meta’s permission to manage ads, which Meta reviews before an app can ask for it. Once it is approved for this app, turn it on for the deployment and reconnect Meta.") },
     connect: { title: t("Connect Meta first"), body: t("Controls work on the ad accounts you have connected."), href: "/app/connections", cta: t("Connect Meta") },
     reconnect: { title: t("Meta needs to be reconnected"), body: t("The current Meta login can read numbers but isn’t allowed to change campaigns. Reconnect it and accept “manage ads”."), href: "/app/connections", cta: t("Reconnect Meta") },
   };
@@ -110,11 +110,11 @@ export function ActionHistory({ items, undoable, timeZone, lang, t }: { items: L
       <div className="card-head">
         <div>
           <h2>{t("Recent changes")}</h2>
-          <div className="sub">{t("Everything changed from AdNexus, who did it, and whether it went through.")}</div>
+          <div className="sub">{t("Everything changed from Pace, who did it, and whether it went through.")}</div>
         </div>
       </div>
       {items.length === 0 ? (
-        <div className="card-body muted small">{t("Nothing has been changed from AdNexus yet.")}</div>
+        <div className="card-body muted small">{t("Nothing has been changed from Pace yet.")}</div>
       ) : (
         <ul className="ctl-log">
           {items.map((a) => (

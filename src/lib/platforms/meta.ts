@@ -10,7 +10,7 @@ const LEAD_TYPES = ["lead", "onsite_conversion.lead_grouped", "offsite_conversio
 const PURCHASE_TYPES = ["omni_purchase", "purchase", "offsite_conversion.fb_pixel_purchase", "onsite_web_purchase"];
 const MESSAGE_TYPES = ["onsite_conversion.messaging_conversation_started_7d"];
 
-// Pausing and resuming from AdNexus needs Meta's ads_management permission (which
+// Pausing and resuming from Pace needs Meta's ads_management permission (which
 // Meta reviews). Off until the deployment opts in.
 export const ACTIONS_ENABLED = process.env.META_ENABLE_ACTIONS === "1";
 

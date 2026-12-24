@@ -332,7 +332,7 @@ export default async function Stores({ searchParams }: { searchParams: Promise<R
         </div>
 
       <p className="small subtle">
-        {t("AdNexus only reads order dates, totals, cancellations and refunds. No customer names, phones or addresses are stored. Access keys are encrypted.")}
+        {t("Pace only reads order dates, totals, cancellations and refunds. No customer names, phones or addresses are stored. Access keys are encrypted.")}
       </p>
     </main>
   );

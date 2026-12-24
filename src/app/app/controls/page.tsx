@@ -54,7 +54,7 @@ export default async function Controls({ searchParams }: { searchParams: Promise
       <div className="page-head">
         <div className="titles">
           <h1>{t("Controls")}</h1>
-          <p className="muted small">{t("Pause or resume Meta campaigns without leaving AdNexus. Each change asks first and is logged under your name.")}</p>
+          <p className="muted small">{t("Pause or resume Meta campaigns without leaving Pace. Each change asks first and is logged under your name.")}</p>
         </div>
       </div>
       <ControlsNotice state={state} t={t} />

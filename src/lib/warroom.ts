@@ -112,8 +112,8 @@ export async function warSnapshot(orgId: number, t: T, lang: "en" | "ar"): Promi
     };
 
     if (typicalSpend > 0 && spendToday === 0 && fraction >= SILENCE_AFTER && pausedByUs.has(c.id)) {
-      // Switched off on purpose from AdNexus: say so, but it isn't a problem.
-      reasons.unshift(t("Paused from AdNexus in the last day"));
+      // Switched off on purpose from Pace: say so, but it isn't a problem.
+      reasons.unshift(t("Paused from Pace in the last day"));
     } else if (typicalSpend > 0 && spendToday === 0 && fraction >= SILENCE_AFTER) {
       // Without a recent sync, silence may only mean the numbers haven't arrived.
       raise(syncFresh ? "bad" : "warn");

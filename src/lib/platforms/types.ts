@@ -38,7 +38,7 @@ export type AdMeta = {
   status: string | null;
 };
 
-// What a platform lets AdNexus change. Only ever a pause or a resume.
+// What a platform lets Pace change. Only ever a pause or a resume.
 export type Manage = {
   // The login was granted permission to change campaigns (not just read them).
   allowed(secrets: Secrets): boolean;
@@ -77,7 +77,7 @@ export type Connector = {
   // Ad-level numbers and creatives, for platforms that offer them. `known` are
   // the ad ids already stored, so their thumbnails are only re-read when the ad
   // is still delivering (Meta's signed image links expire).
-  // Pause / resume from AdNexus, for platforms where that is built (Meta so far).
+  // Pause / resume from Pace, for platforms where that is built (Meta so far).
   manage?: Manage;
   fetchAds?(secrets: Secrets, account: AccountRef, since: string, until: string, known: Set<string>): Promise<{ rows: AdRow[]; ads: AdMeta[] }>;
 };

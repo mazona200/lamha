@@ -408,7 +408,7 @@ export const storeDaily = pgTable(
 
 // ---------- value ledger ----------
 
-// Every issue AdNexus flagged, kept after it's fixed, so an agency can show a
+// Every issue Pace flagged, kept after it's fixed, so an agency can show a
 // client what was caught and roughly what was at stake. One open row per key;
 // it closes (resolvedAt) when the issue stops showing up.
 export const catches = pgTable(
@@ -491,12 +491,12 @@ export const audits = pgTable(
   (t) => [uniqueIndex("audits_token").on(t.token), index("audits_org_idx").on(t.orgId)],
 );
 
-// ---------- actions taken from AdNexus ----------
+// ---------- actions taken from Pace ----------
 
 export const ACTION_KINDS = ["campaign", "ad"] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
 
-// Every change AdNexus makes in an ad platform (pause / resume), who made it and
+// Every change Pace makes in an ad platform (pause / resume), who made it and
 // whether it went through. Kept even when it fails, and after the ad account is
 // removed, so the trail never disappears.
 export const actionLog = pgTable(

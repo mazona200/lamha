@@ -4,7 +4,7 @@ import type { Dict } from "../index";
 const dict: Dict = {
   // Controls
   "Controls": "التحكم",
-  "Pause or resume Meta campaigns without leaving AdNexus. Each change asks first and is logged under your name.": "أوقف حملات ميتا أو استأنفها دون مغادرة AdNexus. كل تغيير يطلب تأكيدك أولًا ويُسجَّل باسمك.",
+  "Pause or resume Meta campaigns without leaving Pace. Each change asks first and is logged under your name.": "أوقف حملات ميتا أو استأنفها دون مغادرة Pace. كل تغيير يطلب تأكيدك أولًا ويُسجَّل باسمك.",
   "Showing the {n} campaigns with the most spend. Filter by client to see others.": "نعرض أكثر {n} حملة إنفاقًا. صفِّ حسب العميل لرؤية غيرها.",
   "Unassigned accounts": "حسابات غير مُسندة",
   "Campaign": "الحملة",
@@ -31,7 +31,7 @@ const dict: Dict = {
   "Has issues": "به مشكلات",
   "In review or blocked": "قيد المراجعة أو محظور",
   "Unknown": "غير معروف",
-  "Managing ads from AdNexus isn’t turned on yet": "إدارة الإعلانات من AdNexus غير مفعّلة بعد",
+  "Managing ads from Pace isn’t turned on yet": "إدارة الإعلانات من Pace غير مفعّلة بعد",
   "Pausing and resuming needs Meta’s permission to manage ads, which Meta reviews before an app can ask for it. Once it is approved for this app, turn it on for the deployment and reconnect Meta.": "الإيقاف والاستئناف يحتاجان إلى إذن إدارة الإعلانات من ميتا، وتراجعه ميتا قبل أن يستطيع التطبيق طلبه. بعد الموافقة عليه لهذا التطبيق، فعّله على النشر ثم أعد ربط ميتا.",
   "Connect Meta first": "اربط ميتا أولًا",
   "Controls work on the ad accounts you have connected.": "يعمل التحكم على الحسابات الإعلانية التي ربطتها.",
@@ -41,8 +41,8 @@ const dict: Dict = {
   "Reconnect Meta": "إعادة ربط ميتا",
   "No Meta campaigns with spend in this range.": "لا توجد حملات ميتا بإنفاق في هذه الفترة.",
   "Recent changes": "آخر التغييرات",
-  "Everything changed from AdNexus, who did it, and whether it went through.": "كل ما تغيّر من AdNexus، ومن فعله، وهل نجح.",
-  "Nothing has been changed from AdNexus yet.": "لم يتم تغيير أي شيء من AdNexus بعد.",
+  "Everything changed from Pace, who did it, and whether it went through.": "كل ما تغيّر من Pace، ومن فعله، وهل نجح.",
+  "Nothing has been changed from Pace yet.": "لم يتم تغيير أي شيء من Pace بعد.",
   "paused the ad": "أوقف الإعلان",
   "paused the campaign": "أوقف الحملة",
   "resumed the ad": "استأنف الإعلان",
@@ -52,11 +52,11 @@ const dict: Dict = {
   "That request wasn’t valid.": "الطلب غير صالح.",
   "That ad account can’t be changed from here.": "لا يمكن تغيير هذا الحساب الإعلاني من هنا.",
   "That campaign or ad isn’t in this workspace.": "هذه الحملة أو هذا الإعلان ليس في مساحة العمل هذه.",
-  "Managing ads from AdNexus isn’t set up for this connection. Reconnect the platform and allow it to manage ads.": "إدارة الإعلانات من AdNexus غير مُعدّة لهذا الربط. أعد ربط المنصة وامنحها إذن إدارة الإعلانات.",
+  "Managing ads from Pace isn’t set up for this connection. Reconnect the platform and allow it to manage ads.": "إدارة الإعلانات من Pace غير مُعدّة لهذا الربط. أعد ربط المنصة وامنحها إذن إدارة الإعلانات.",
   "The platform didn’t allow this. Reconnect it and allow managing ads.": "لم تسمح المنصة بذلك. أعد ربطها وامنحها إذن إدارة الإعلانات.",
   "Paused.": "تم الإيقاف.",
   "Resumed.": "تم الاستئناف.",
-  "Paused from AdNexus in the last day": "أُوقف من AdNexus خلال آخر يوم",
+  "Paused from Pace in the last day": "أُوقف من Pace خلال آخر يوم",
 
   // Data health
   "Some numbers may be incomplete": "قد تكون بعض الأرقام ناقصة",

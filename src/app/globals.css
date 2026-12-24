@@ -202,7 +202,7 @@ p { margin: 0; }
   display: grid; place-items: center; font-weight: 700; font-size: 14px;
   box-shadow: 0 6px 18px -6px var(--accent);
 }
-/* The AdNexus mark is a transparent image: no tile behind it. */
+/* The Pace mark is a transparent image: no tile behind it. */
 img.brand-mark { object-fit: contain; background: none; box-shadow: none; border-radius: 0; display: block; flex: none; }
 .brand-name { font-weight: 650; font-size: 15.5px; letter-spacing: -0.02em; white-space: nowrap; }
 .brand-logo { max-height: 34px; max-width: 176px; object-fit: contain; display: block; }

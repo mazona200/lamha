@@ -50,7 +50,7 @@ const dict: Dict = {
   "Connect WooCommerce": "ربط WooCommerce",
   "Beta": "تجريبي",
   "Sign in with the store owner's {platform} account and approve read access to orders.": "سجّل الدخول بحساب مالك المتجر على {platform} ووافق على صلاحية قراءة الطلبات.",
-  "AdNexus only reads order dates, totals, cancellations and refunds. No customer names, phones or addresses are stored. Access keys are encrypted.": "AdNexus تقرأ فقط تواريخ الطلبات وقيمها والإلغاءات والمبالغ المستردة. لا نخزّن أسماء العملاء أو هواتفهم أو عناوينهم. مفاتيح الوصول مشفّرة.",
+  "Pace only reads order dates, totals, cancellations and refunds. No customer names, phones or addresses are stored. Access keys are encrypted.": "Pace تقرأ فقط تواريخ الطلبات وقيمها والإلغاءات والمبالغ المستردة. لا نخزّن أسماء العملاء أو هواتفهم أو عناوينهم. مفاتيح الوصول مشفّرة.",
   "Connected {store}, but the first sync failed: {error}": "تم ربط {store}، لكن المزامنة الأولى فشلت: {error}",
   "Couldn't connect: {error}": "تعذّر الربط: {error}",
   "Paste an Admin API access token, or the app's Client ID and secret.": "الصق رمز وصول Admin API، أو معرّف التطبيق وسرّه.",
