@@ -167,6 +167,8 @@ export default {
   "Loud, bold, neo-brutalist": "صاخب وجريء، بأسلوب نيو-بروتالي",
   Ocean: "المحيط",
   "Airy light glass": "زجاج فاتح خفيف",
+  "Frost": "فروست",
+  "Frosted glass, navy and orange": "زجاج مُثلّج بالكحلي والبرتقالي",
   Swiss: "Swiss",
   "Black, white and one red": "أسود وأبيض ولون أحمر واحد",
 
