@@ -2477,3 +2477,31 @@ a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transp
   .shell[data-intro] .nav-group:nth-of-type(4) .nav-link { animation-delay: 0.49s; }
   .shell[data-intro] .nav-group:nth-of-type(5) .nav-link { animation-delay: 0.57s; }
 }
+
+/* Vivid KPI cards share one set of rows, so icons, change %, numbers and footers
+   line up across the four cards whatever each one contains. */
+.tpl.tpl-vivid .kpis-4 .kpi { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.tpl.tpl-vivid .kpis-4 .kpi .top { min-height: 60px; gap: 8px; justify-content: flex-start; flex-wrap: nowrap; }
+.tpl.tpl-vivid .kpis-4 .kpi .top .label { min-height: 34px; }
+[dir="rtl"] .tpl.tpl-vivid .kpis-4 .kpi .value, [dir="rtl"] .tpl.tpl-vivid .kpis-4 .kpi .prev { text-align: right; }
+.tpl.tpl-vivid .kpis-4 .kpi .top .delta { line-height: 18px; }
+.tpl.tpl-vivid .kpis-4 .kpi .value, .tpl.tpl-vivid .kpis-4 .kpi.primary .value { font-size: 28px; line-height: 34px; }
+.tpl.tpl-vivid .kpis-4 .kpi > .foot { margin-top: auto; min-height: 34px; }
+/* Ring: title across the top, numbers at the start, ring at the end */
+.tpl.tpl-vivid .kpis-4 .kpi.kpi-ring { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 34px 18px 34px auto 1fr; column-gap: 10px; row-gap: 8px; align-items: center; }
+.tpl.tpl-vivid .kpis-4 .kpi-ring .kpi-ring-body, .tpl.tpl-vivid .kpis-4 .kpi-ring .top { display: contents; }
+.tpl.tpl-vivid .kpis-4 .kpi-ring .label { grid-area: 1 / 1 / 2 / -1; }
+.tpl.tpl-vivid .kpis-4 .kpi-ring .delta { grid-area: 2 / 1; justify-self: start; }
+.tpl.tpl-vivid .kpis-4 .kpi-ring .value { grid-area: 3 / 1; }
+.tpl.tpl-vivid .kpis-4 .kpi-ring .kpi-goal { grid-area: 4 / 1 / 5 / -1; }
+.tpl.tpl-vivid .kpis-4 .kpi-ring .prev { grid-area: 5 / 1 / 6 / -1; align-self: end; padding-inline-end: 16px; }
+.tpl.tpl-vivid .kpis-4 .kpi-ring .kpi-ring-svg { grid-area: 2 / 2 / 4 / 3; width: 60px; height: 60px; }
+.tpl.tpl-vivid .kpis-4:has(.kpi-ring) .kpi .value { font-size: 24px; }
+.tpl.tpl-vivid .kpis-4:has(.kpi-ring) .kpi > .foot { min-height: 0; }
+@media (min-width: 901px) and (max-width: 1240px) { .tpl.tpl-vivid .kpis-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .tpl.tpl-vivid .kpis-4 .kpi .value, .tpl.tpl-vivid .kpis-4 .kpi.primary .value, .tpl.tpl-vivid .kpis-4:has(.kpi-ring) .kpi .value { font-size: 21px; }
+  .tpl.tpl-vivid .kpis-4 .kpi .top .label { font-size: 13px; }
+  .tpl.tpl-vivid .kpis-4 .kpi .top .label::before { width: 28px; height: 28px; margin-inline-end: 8px; }
+  .tpl.tpl-vivid .kpis-4 .kpi-ring .kpi-ring-svg { display: none; }
+}

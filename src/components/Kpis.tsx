@@ -145,7 +145,7 @@ export function Kpis({
           const p = d.value(prev);
           if (!tracked(d)) {
             return (
-              <div key={d.key} className="kpi">
+              <div key={d.key} className="kpi kpi-untracked">
                 <div className="top">
                   <span className="label">{d.label}</span>
                 </div>
@@ -173,7 +173,7 @@ export function Kpis({
                   {top}
                   <div className="value num">{d.fmt(v)}</div>
                   {goalLine(d.key, v)}
-                  <span className="prev num">{hasPrev(p) ? t("of last period ({value})", { value: d.fmt(p) }) : t("No earlier data")}</span>
+                  <span className="prev num">{hasPrev(p) ? t("Prev. {value}", { value: d.fmt(p) }) : t("No earlier data")}</span>
                 </div>
               </div>
             );
