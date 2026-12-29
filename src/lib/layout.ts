@@ -5,9 +5,9 @@
 // `page`: the overview stays short (numbers, highlights, chart, clients);
 // everything deeper lives on the Details page.
 export const SECTIONS = [
-  { key: "attention", label: "Needs attention", hint: "Overspending, broken connections, drops and missed goals", page: "overview" },
-  { key: "today", label: "Today so far", hint: "Today’s live spend and where the day is heading", page: "overview" },
   { key: "headline", label: "Headline numbers", hint: "Four big cards with trends", page: "overview" },
+  { key: "today", label: "Today so far", hint: "Today’s live spend and where the day is heading", page: "overview" },
+  { key: "attention", label: "Needs attention", hint: "Overspending, broken connections, drops and missed goals", page: "overview" },
   { key: "metrics", label: "More metrics", hint: "Compact row with everything else", page: "details" },
   { key: "insights", label: "Highlights", hint: "Plain-language changes worth knowing", page: "overview" },
   { key: "pacing", label: "Budget pacing", hint: "Month-to-date spend vs monthly budget", page: "details" },

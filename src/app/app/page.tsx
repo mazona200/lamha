@@ -1,3 +1,4 @@
+import { IconScreen, IconTarget } from "@/components/icons";
 import { and, asc, count, desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -71,8 +72,8 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         </div>
         {hasData && (
           <div className="row">
-            <Link href="/war" className="btn secondary" target="_blank">◉ {t("War room")}</Link>
-            <Link href="/tv" className="btn secondary" target="_blank">▣ {t("Office TV")}</Link>
+            <Link href="/war" className="btn secondary" target="_blank"><IconTarget />{t("War room")}</Link>
+            <Link href="/tv" className="btn secondary" target="_blank"><IconScreen />{t("Office TV")}</Link>
             <NotesButton notes={chartNotes} clients={clientList} today={todayISO(org.timezone)} />
             <CustomizeButton session={session} view={view} workspaceLayout={org.layout} design={design} />
           </div>

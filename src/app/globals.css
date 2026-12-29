@@ -2508,3 +2508,69 @@ a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transp
 .tpl.tpl-vivid .insights .insight-top { min-height: 20px; }
 .tpl.tpl-vivid .insights .insight-icon { flex: none; line-height: 1; }
 .tpl.tpl-vivid .insights .insight-label { line-height: 20px; }
+
+/* ---------- Sharper Vivid (29 Dec 2026): white cards, one blue focal card, larger numbers.
+   Everything below this line can be deleted to go back to the softer look. ---------- */
+.tpl.tpl-vivid {
+  --bg: #f1f2f6; --surface: #ffffff; --surface-solid: #ffffff;
+  --surface-2: #f3f4f8; --surface-3: #e4e6ee;
+  --border: #e7e9f0; --border-strong: #d5d8e3;
+  --text: #10121c; --text-2: #474b5c; --text-3: #666a7b;
+  --shadow: 0 1px 2px rgba(22, 26, 60, 0.05), 0 10px 28px -18px rgba(22, 26, 60, 0.22);
+  --radius: 20px; --radius-sm: 12px;
+}
+.tpl.tpl-vivid.backdrop { background: #f1f2f6; }
+.tpl.tpl-vivid .card, .tpl.tpl-vivid .insight, .tpl.tpl-vivid .kpi { box-shadow: 0 0 0 1px var(--border), var(--shadow); }
+.tpl.tpl-vivid h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.15; }
+.tpl.tpl-vivid h2 { font-size: 17px; font-weight: 700; letter-spacing: -0.015em; }
+.tpl.tpl-vivid .gradient-text { color: inherit; }
+.tpl.tpl-vivid .eyebrow-line, .tpl.tpl-vivid .insight-label { text-transform: none; letter-spacing: 0; font-size: 13px; }
+[lang="ar"] .tpl.tpl-vivid h1, [lang="ar"] .tpl.tpl-vivid h2 { letter-spacing: 0; }
+
+/* Controls: white with a crisp edge */
+.tpl.tpl-vivid .pop-btn, .tpl.tpl-vivid .chip-toggle, .tpl.tpl-vivid .btn.secondary { background: #fff; border: 1px solid var(--border-strong); box-shadow: 0 1px 2px rgba(22, 26, 60, 0.04); }
+.tpl.tpl-vivid .chip-toggle[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+.tpl.tpl-vivid .btn.secondary svg { width: 16px; height: 16px; flex: none; }
+
+/* Sidebar: a white panel, quiet links, one solid blue marker */
+.shell.tpl-vivid > .sidebar { background: #fff; box-shadow: 0 0 0 1px var(--border), var(--shadow); }
+.tpl.tpl-vivid .sidebar .workspace, .tpl.tpl-vivid .user-box { background: var(--surface-2); }
+.tpl.tpl-vivid .nav-link { background: transparent; color: var(--text-2); font-weight: 600; }
+.tpl.tpl-vivid .nav-link svg { background: var(--surface-2); color: var(--text-2); }
+@media (hover: hover) and (pointer: fine) { .tpl.tpl-vivid .nav-link:not([aria-current="page"]):hover { background: var(--surface-2); color: var(--text); } }
+.tpl.tpl-vivid .nav-group > .label { font-weight: 600; }
+
+/* Headline numbers: Ad spend (the first card) is the one bold thing on the page */
+.tpl.tpl-vivid .kpis-4 .kpi { padding: 20px 22px 18px; --kpi-c: #10121c; }
+.tpl.tpl-vivid .kpis-4 .kpi:nth-child(n) { --kpi-c: #10121c; }
+.tpl.tpl-vivid .kpis-4 .kpi svg.spark path.spark-line { stroke: var(--accent); }
+.tpl.tpl-vivid .kpis-4 .kpi .value, .tpl.tpl-vivid .kpis-4 .kpi.primary .value { font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -0.04em; }
+.tpl.tpl-vivid .kpis-4 .kpi:first-child:not(.kpi-untracked) {
+  --accent: #fff; --kpi-c: rgba(255, 255, 255, 0.18); --text: #fff; --text-2: rgba(255, 255, 255, 0.88); --text-3: rgba(255, 255, 255, 0.8); --good: #fff; --bad: #fff; --surface-3: rgba(255, 255, 255, 0.28);
+  background: #2a2fff; color: #fff; box-shadow: 0 22px 40px -24px rgba(42, 47, 255, 0.85);
+}
+@media (min-width: 1241px) {
+  .tpl.tpl-vivid .kpis-4 { grid-template-columns: minmax(0, 1.45fr) repeat(3, minmax(0, 1fr)); }
+  .tpl.tpl-vivid .kpis-4 .kpi:first-child:not(.kpi-ring) .value { font-size: 46px; line-height: 50px; }
+  .tpl.tpl-vivid .kpis-4 .kpi:not(.kpi-ring) .value { line-height: 50px; }
+  .tpl.tpl-vivid .kpis-4 .kpi svg.spark { width: 78px; }
+  .tpl.tpl-vivid .kpis-4 .kpi:first-child svg.spark { width: 190px; height: 48px; }
+}
+
+/* Highlights: no side stripe; colour stays in the icon */
+.tpl.tpl-vivid .insight::after { display: none; }
+.tpl.tpl-vivid .insight h3 { font-size: 15.5px; font-weight: 700; }
+
+.tpl.tpl-vivid .today-cell b, .tpl.tpl-vivid .client-card .client-spend .num { font-weight: 700; letter-spacing: -0.03em; }
+.tpl.tpl-vivid .today-cell b { font-size: 22px; }
+.tpl.tpl-vivid .attn-dot.warn, .tpl.tpl-vivid .pace-bar .fill.warn { background: #f59f0a; }
+.tpl.tpl-vivid tbody tr:nth-child(even) td { background: #fafbfd; }
+@media (hover: hover) and (pointer: fine) {
+  .tpl.tpl-vivid a.client-card { transition: box-shadow 0.18s ease; }
+  .tpl.tpl-vivid a.client-card:hover { box-shadow: 0 0 0 1.5px var(--accent), var(--shadow); }
+}
+@media (max-width: 700px) {
+  .tpl.tpl-vivid h1 { font-size: 27px; }
+  .tpl.tpl-vivid .kpis-4 .kpi { padding: 15px 15px 13px; }
+  .tpl.tpl-vivid .kpis-4 .kpi .value, .tpl.tpl-vivid .kpis-4 .kpi.primary .value, .tpl.tpl-vivid .kpis-4:has(.kpi-ring) .kpi .value { font-size: 23px; line-height: 30px; }
+}

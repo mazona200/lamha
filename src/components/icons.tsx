@@ -30,3 +30,5 @@ export const IconBolt = (p: P) => <I {...p} d={<path d="M13 2 4 14h7l-1 8 9-12h-
 export const IconGlobe = (p: P) => <I {...p} d={<><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></>} />;
 export const IconLock = (p: P) => <I {...p} d={<><rect x="5" y="10.5" width="14" height="10" rx="2" /><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5" /></>} />;
 export const IconTrash = (p: P) => <I {...p} d={<><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></>} />;
+export const IconTarget = (p: P) => <I {...p} d={<><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="3.5" /></>} />;
+export const IconScreen = (p: P) => <I {...p} d={<><rect x="3" y="4.5" width="18" height="12" rx="2" /><path d="M8.5 20.5h7" /></>} />;

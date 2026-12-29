@@ -1,3 +1,4 @@
+import { IconEdit } from "./icons";
 import { addNote, deleteNote, updateClientPlan } from "@/app/app/actions";
 import type { ChartNote } from "@/lib/pacing";
 import { getT } from "@/lib/i18n/server";
@@ -24,7 +25,7 @@ export async function NotesButton({
   return (
     <Modal
       wide
-      trigger={<button type="button" className="btn secondary">✎ {t("Notes")}{notes.length ? <span className="badge plain" style={{ marginInlineStart: 4 }}>{notes.length}</span> : null}</button>}
+      trigger={<button type="button" className="btn secondary"><IconEdit />{t("Notes")}{notes.length ? <span className="badge plain" style={{ marginInlineStart: 4 }}>{notes.length}</span> : null}</button>}
       title={t("Notes on the chart")}
       subtitle={t("Mark what happened on a day — a new creative, a promo, a price change. Notes show as dots under the chart.")}
     >
