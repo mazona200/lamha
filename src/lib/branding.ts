@@ -83,7 +83,7 @@ export const THEME_INFO: Record<Theme, { label: string; hint: string; base: "dar
   swiss: { label: "Swiss", hint: "Black, white and one red", base: "light", template: true, nav: "top", swatch: { bg: "linear-gradient(180deg,#000 18%,#fff 18%)", card: "#f2f2f2", accent: "#ff2a1a" } },
   frost: { label: "Frost", hint: "Frosted glass, navy and orange", base: "light", template: true, swatch: { bg: "linear-gradient(135deg,#e6ecf1,#c9d5de)", card: "rgba(255,255,255,.55)", accent: "#f08c1c" } },
   vivid: { label: "Vivid", hint: "Soft grey with electric blue", base: "light", template: true, swatch: { bg: "#eeeff2", card: "#e6e7eb", accent: "#2a2fff" } },
-  flow: { label: "Flow", hint: "Loud orange, paper-cut colour", base: "light", template: true, swatch: { bg: "#ff5b2e", card: "#fff3e2", accent: "#1c0d05" } },
+  flow: { label: "Flow", hint: "Charcoal and champagne gold", base: "dark", template: true, swatch: { bg: "#111112", card: "#1c1c1f", accent: "#e5cf9b" } },
 };
 
 export const isTemplate = (t: string | null | undefined) => Boolean(t && THEME_INFO[t as Theme]?.template);

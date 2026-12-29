@@ -20,6 +20,7 @@ export function TopNav({
   path,
   logout,
   switchLang,
+  lookSwitch,
 }: {
   brand: string;
   workspace: string;
@@ -31,6 +32,7 @@ export function TopNav({
   path: string;
   logout: () => Promise<void>;
   switchLang?: (fd: FormData) => Promise<void>;
+  lookSwitch?: React.ReactNode;
 }) {
   const t = useT();
   const lang = useLang();
@@ -132,6 +134,7 @@ export function TopNav({
       </nav>
 
       <div className="topnav-end">
+        {lookSwitch}
         {switchLang && (
           <form action={switchLang}>
             <input type="hidden" name="lang" value={lang === "ar" ? "en" : "ar"} />

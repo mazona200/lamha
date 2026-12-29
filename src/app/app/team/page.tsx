@@ -1,13 +1,16 @@
 import { asc, count, eq, sql } from "drizzle-orm";
+import { AccountSorter } from "@/components/AccountSorter";
 import { ActionForm } from "@/components/ActionForm";
+import { EmailField } from "@/components/EmailField";
+import { HoldButton } from "@/components/HoldButton";
 import { IconPlus } from "@/components/icons";
 import { Modal, Tabs } from "@/components/Tabs";
 import { canManageLogin, requireAdmin } from "@/lib/auth";
 import { adAccounts, approvals, catches, clients, getDb, manualEntries, notes, stores, users } from "@/lib/db";
-import { SOURCE_LABEL, SOURCE_ORDER, SourceChip, SourceIcon } from "@/lib/sources";
+import { SOURCE_ORDER, SourceChip } from "@/lib/sources";
 import { RESULT_TYPES } from "@/lib/layout";
 import { getT } from "@/lib/i18n/server";
-import { assignAccount, createClient, createLogin, deleteClient, deleteLogin, resetPassword, updateClient } from "../actions";
+import { createClient, createLogin, deleteClient, deleteLogin, resetPassword, updateClient } from "../actions";
 import { Select } from "@/components/Select";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +55,7 @@ export default async function Team() {
     <ActionForm action={createLogin} className="stack" resetOnSuccess>
       <label className="field">
         {t("Email")}
-        <input name="email" type="email" required autoFocus />
+        <EmailField required autoFocus taken={logins.map((u) => u.email)} />
       </label>
       <label className="field">
         {t("Name")}
@@ -107,7 +110,7 @@ export default async function Team() {
                 {u.role !== "owner" && (
                   <form action={deleteLogin}>
                     <input type="hidden" name="id" value={u.id} />
-                    <button className="btn danger sm" type="submit">{t("Remove")}</button>
+                    <HoldButton bad small>{t("Hold to remove")}</HoldButton>
                   </form>
                 )}
               </div>
@@ -202,58 +205,13 @@ export default async function Team() {
     </div>
   );
 
-  const accountTable = (
-    <section className="card">
-      {accounts.length === 0 ? (
-        <div className="empty"><p>{t("Ad accounts appear here after you connect a platform.")}</p></div>
-      ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">{t("Account")}</th>
-                <th scope="col">{t("Source")}</th>
-                <th scope="col">{t("Currency")}</th>
-                <th scope="col">{t("Client")}</th>
-                <th scope="col">{t("Status")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {accounts.map((a) => (
-                <tr key={a.id}>
-                  <td>
-                    <div className="row" style={{ gap: 10, alignItems: "center", flexWrap: "nowrap" }}>
-                      <SourceIcon s={a.platform} size={16} />
-                      <div>
-                        <div>{a.name}</div>
-                        <div className="cell-sub">{t(SOURCE_LABEL[a.platform])} · {a.externalId}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td><SourceChip s={a.platform} t={t} /></td>
-                  <td>{a.currency}</td>
-                  <td>
-                    <form action={assignAccount} className="row" style={{ gap: 6, flexWrap: "nowrap", alignItems: "center" }}>
-                      <input type="hidden" name="accountId" value={a.id} />
-                      <Select name="clientId" defaultValue={a.clientId ?? ""} aria-label={t("Client for {account}", { account: a.name })}>
-                        <option value="">{t("— Needs a client —")}</option>
-                        {clientRows.map((c) => (
-                          <option key={c.id} value={c.id}>{c.name}</option>
-                        ))}
-                      </Select>
-                      <button className="btn secondary sm" type="submit">{t("Save")}</button>
-                    </form>
-                  </td>
-                  <td>
-                    {a.clientId == null ? <span className="badge warn">{t("Unassigned")}</span> : a.lastError ? <span className="badge bad" title={a.lastError}>{t("Error")}</span> : a.lastSyncedAt ? <span className="badge ok">{t("Live")}</span> : <span className="badge">{t("Waiting")}</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
+  const accountTable = accounts.length === 0 ? (
+    <section className="card"><div className="empty"><p>{t("Ad accounts appear here after you connect a platform.")}</p></div></section>
+  ) : (
+    <AccountSorter
+      accounts={accounts.map((a) => ({ id: a.id, name: a.name, platform: a.platform, externalId: a.externalId, currency: a.currency, clientId: a.clientId, error: a.lastError, live: !!a.lastSyncedAt }))}
+      clients={clientRows.map((c) => ({ id: c.id, name: c.name }))}
+    />
   );
 
   return (

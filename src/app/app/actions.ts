@@ -2,7 +2,7 @@
 
 // Every action re-reads the session and scopes writes to session.orgId, so a
 // crafted form can never touch another workspace's rows.
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -122,21 +122,28 @@ export async function deleteClient(_: Result | null, fd: FormData): Promise<Resu
   return { ok: true, message: t("Client deleted.") };
 }
 
-export async function assignAccount(fd: FormData) {
+// Give ad accounts to clients (null: no client), several at once.
+export async function moveAccounts(moves: { id: string; clientId: number | null }[]): Promise<Result> {
   const s = await requireAdmin();
+  const t = await getT();
   const db = getDb();
-  const raw = str(fd, "clientId");
-  let clientId: number | null = null;
-  if (raw) {
-    const [c] = await db.select().from(clients).where(and(eq(clients.id, Number(raw)), eq(clients.orgId, s.orgId)));
-    if (!c) return;
-    clientId = c.id;
+  const list = Array.isArray(moves) ? moves.slice(0, 1000) : [];
+  const to = new Map<number | null, string[]>();
+  for (const m of list) {
+    const c = m?.clientId === null ? null : Number(m?.clientId);
+    if (typeof m?.id !== "string" || (c !== null && !Number.isInteger(c))) return { ok: false, message: t("That didn’t save. Try again.") };
+    to.set(c, [...(to.get(c) ?? []), m.id]);
   }
-  await db
-    .update(adAccounts)
-    .set({ clientId })
-    .where(and(eq(adAccounts.id, str(fd, "accountId")), eq(adAccounts.orgId, s.orgId)));
+  const ids = [...to.keys()].filter((c): c is number => c !== null);
+  if (ids.length) {
+    const mine = await db.select({ id: clients.id }).from(clients).where(and(eq(clients.orgId, s.orgId), inArray(clients.id, ids)));
+    if (mine.length !== ids.length) return { ok: false, message: t("That client no longer exists. Reload the page.") };
+  }
+  for (const [clientId, accounts] of to) {
+    await db.update(adAccounts).set({ clientId }).where(and(eq(adAccounts.orgId, s.orgId), inArray(adAccounts.id, accounts)));
+  }
   revalidatePath("/app/team");
+  return { ok: true, message: "" };
 }
 
 // ---------- logins ----------

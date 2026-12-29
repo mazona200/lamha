@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
+import { HoldButton } from "@/components/HoldButton";
 import { PrintButton } from "@/components/PrintButton";
 import { getOrg, requireAdmin } from "@/lib/auth";
 import { getDb, invoices } from "@/lib/db";
@@ -136,7 +137,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             </ActionForm>
             <form action={deleteInvoice} style={{ marginTop: 14 }}>
               <input type="hidden" name="id" value={inv.id} />
-              <button className="btn danger sm" type="submit">{t("Delete draft")}</button>
+              <HoldButton bad small>{t("Hold to delete draft")}</HoldButton>
             </form>
           </div>
         </section>

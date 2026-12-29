@@ -6,9 +6,11 @@ import type { FlowData } from "@/lib/flow";
 import { count, money, safeDiv } from "@/lib/format";
 import { useDateLocale, useLang, useT } from "@/lib/i18n/client";
 
-// Flat paper colours on the orange page, each with the text colour that reads on it.
-const COLORS = ["#ffd23f", "#1f4bff", "#ffc2dd", "#0b6b49", "#fff3e2", "#7a1230", "#9fdcff"];
-const INKS = ["#1c0d05", "#ffffff", "#1c0d05", "#ffffff", "#1c0d05", "#ffffff", "#1c0d05"];
+// Metals: champagne, bronze, silver, graphite, sand, copper, slate; each with the text colour that reads on it.
+const COLORS = ["#e5cf9b", "#a8693a", "#cfd0d4", "#55565d", "#b9a07a", "#d99c6c", "#8b98a6"];
+const INKS = ["#1a1710", "#ffffff", "#1a1710", "#ffffff", "#1a1710", "#1a1710", "#14181c"];
+// Lighter or darker by k (-1 to 1), for the satin sheen along a ribbon.
+const shade = (hex: string, k: number) => `rgb(${[1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16); return Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)); }).join(",")})`;
 const RESULTS = ["Purchases", "Leads", "Conversations", "Other results", "No results"];
 const R = RESULTS.length;
 const SPEED = 420;
@@ -60,7 +62,6 @@ export function FlowStage({ data, currency, title, children }: { data: FlowData;
     return a;
   }, [data]);
   const peak = Math.max(1, ...perDay);
-  const peakTotal = Math.max(1, sum(perDay)); // sizes the big number once, so it does not jump day by day
   const f = focus != null && focus < N ? focus : null;
   const spendOf = (n: number) => { let v = 0; for (let s = 0; s < S; s++) v += now.inn[s * N + n]; return v; };
 
@@ -87,6 +88,7 @@ export function FlowStage({ data, currency, title, children }: { data: FlowData;
     const lab = (k: string) => el.querySelector<HTMLElement>(`[data-lab="${k}"]`);
     const labs = { s: data.sources.map((_, i) => lab(`s${i}`)), n: data.nodes.map((_, i) => lab(`n${i}`)), r: RESULTS.map((_, i) => lab(`r${i}`)) };
     let W = 0;
+    let satin: CanvasGradient[] = [];
     let H = 0;
     let raf = 0;
     let seen = true;
@@ -105,6 +107,12 @@ export function FlowStage({ data, currency, title, children }: { data: FlowData;
       cv.width = Math.round(W * d);
       cv.height = Math.round(H * d);
       g.setTransform(d, 0, 0, d, 0, 0);
+      satin = COLORS.map((c, i) => {
+        const l = g.createLinearGradient(0, 0, W, H * 0.35);
+        const o = (i % 3) * 0.05;
+        [[0, -0.12], [0.16 + o, 0.2], [0.34 + o, -0.1], [0.5, 0.04], [0.68 + o, -0.12], [0.82 + o, 0.2], [1, -0.06]].forEach(([at, k]) => l.addColorStop(at, shade(c, k)));
+        return l;
+      });
     };
     // Stacked columns, centred; every visible node gets room for its label.
     const column = (vals: number[], sc: number, gap: number, minH: number) => {
@@ -118,7 +126,7 @@ export function FlowStage({ data, currency, title, children }: { data: FlowData;
         return { y: top, h };
       });
     };
-    const ribbon = (l: Link_, color: string, alpha: number) => {
+    const ribbon = (l: Link_, color: CanvasGradient, alpha: number) => {
       const x1 = l.x0 + (l.x1 - l.x0) * grow;
       const m = (l.x0 + l.x1) / 2;
       g.save();
@@ -158,7 +166,7 @@ export function FlowStage({ data, currency, title, children }: { data: FlowData;
       const gap = small ? 10 : 18;
       const minH = small ? 30 : 38;
       const X = [0, W * (small ? 0.4 : 0.45), W];
-      const side = small ? 12 : 40;
+      const side = small ? 10 : 20;
       const eps = max * 0.0004;
       const sv = data.sources.map((_, s) => { let v = 0; for (let n = 0; n < N; n++) v += inn[s * N + n]; return v > eps ? v : 0; });
       const nv = data.nodes.map((_, n) => { let v = 0; for (let s = 0; s < S; s++) v += inn[s * N + n]; return v > eps ? v : 0; });
@@ -189,9 +197,8 @@ export function FlowStage({ data, currency, title, children }: { data: FlowData;
       g.clearRect(0, 0, W, H);
       g.save();
       if (rtl) { g.translate(W, 0); g.scale(-1, 1); }
-      for (const l of links) ribbon(l, COLORS[l.n % COLORS.length], dim[l.n]);
+      for (const l of links) ribbon(l, satin[l.n % satin.length], dim[l.n]);
       if (links.length && grow > 0.95) {
-        g.fillStyle = "#1c0d05";
         for (const q of dots) {
           q.t += q.s;
           if (q.t > 1) { q.t = 0; q.l = Math.random(); q.o = Math.random(); }
@@ -199,9 +206,10 @@ export function FlowStage({ data, currency, title, children }: { data: FlowData;
           const u = 1 - q.t;
           const m = (l.x0 + l.x1) / 2;
           const ease = 3 * u * q.t * q.t + q.t ** 3;
-          g.globalAlpha = 0.8 * dim[l.n] * Math.min(1, q.t * 8, u * 8);
+          g.fillStyle = INKS[l.n % INKS.length];
+          g.globalAlpha = 0.55 * dim[l.n] * Math.min(1, q.t * 8, u * 8);
           g.beginPath();
-          g.arc(u ** 3 * l.x0 + 3 * u * q.t * m + q.t ** 3 * l.x1, l.a + (l.b - l.a) * ease + (0.1 + q.o * 0.8) * l.h, small ? 1.7 : 2.3, 0, 7);
+          g.arc(u ** 3 * l.x0 + 3 * u * q.t * m + q.t ** 3 * l.x1, l.a + (l.b - l.a) * ease + (0.1 + q.o * 0.8) * l.h, small ? 1.3 : 1.7, 0, 7);
           g.fill();
         }
       }
@@ -212,7 +220,7 @@ export function FlowStage({ data, currency, title, children }: { data: FlowData;
       cs.forEach((c, i) => put(labs.s[i], side, c.y + c.h / 2, c.h > 0));
       cn.forEach((c, i) => {
         put(labs.n[i], X[1], c.y + c.h / 2, c.h > 0, dim[i] < 0.5 ? 0.4 : 1);
-        labs.n[i]?.toggleAttribute("data-thin", c.h < 40); // text taller than its stream gets its own ground
+        labs.n[i]?.toggleAttribute("data-thin", c.h < 72); // text taller than its stream gets its own ground
       });
       cr.forEach((c, i) => put(labs.r[i], side, c.y + c.h / 2, c.h > 0, 1, true));
     };
@@ -239,7 +247,7 @@ export function FlowStage({ data, currency, title, children }: { data: FlowData;
       <header className="flow-head">
         <div>
           <h1>{title}</h1>
-          <div className="flow-total num" style={{ "--len": money(peakTotal, currency).length } as React.CSSProperties} aria-live={playing ? "off" : "polite"}>{money(now.total, currency)}</div>
+          <div className="flow-total num" aria-live={playing ? "off" : "polite"}>{money(now.total, currency)}</div>
           <p>
             <b>{when}</b>
             <span>{t("{n} results", { n: count(now.results) })}</span>

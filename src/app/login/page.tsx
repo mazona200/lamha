@@ -3,10 +3,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PublicFooter, PublicHeader } from "@/components/PublicChrome";
 import { AuthShowcase } from "@/components/AuthShowcase";
+import { EmailField } from "@/components/EmailField";
 import { SubmitButton } from "@/components/SubmitButton";
 import { getSession, startSession } from "@/lib/auth";
 import { verifyNothing, verifyPassword } from "@/lib/crypto";
-import { SITE } from "@/lib/config";
+import { BRAND, SITE } from "@/lib/config";
 import { clients, getDb, users } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 import { callerIp, loginLimits, takeAttempt } from "@/lib/throttle";
@@ -40,20 +41,20 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { error } = await searchParams;
   const t = await getT();
   return (
-    <div className="public backdrop theme-dark auth-page">
+    <div className="public backdrop theme-dark tpl tpl-flow auth-page">
       <div className="aurora" aria-hidden><i /><i /><i /></div>
       <PublicHeader minimal />
       <div className="auth-split">
         <form action={login} className="card auth-card auth-login">
           <div className="auth-title">
-            <span className="eyebrow">{t("Pace")}</span>
+            <span className="eyebrow">{BRAND.name}</span>
             <h1>{t("Welcome back")}</h1>
             <p className="muted">{t("Sign in to your agency or client dashboard.")}</p>
           </div>
           {error && <div className="notice err" role="alert">{error === "wait" ? t("Too many tries. Wait 15 minutes, then try again.") : t("That email and password don’t match.")}</div>}
           <label className="field">
             {t("Email")}
-            <input name="email" type="email" autoComplete="username" required autoFocus />
+            <EmailField autoComplete="username" required autoFocus />
           </label>
           <label className="field">
             {t("Password")}

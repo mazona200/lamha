@@ -22,6 +22,7 @@ import {
   IconUsers,
 } from "./icons";
 import { BrandMark } from "./BrandMark";
+import { LookSwitch, useLook, type Look } from "./LookSwitch";
 import { TopNav } from "./TopNav";
 import { useLang, useT } from "@/lib/i18n/client";
 
@@ -35,7 +36,7 @@ export function AppShell({
   brand,
   workspace,
   logo,
-  theme = "",
+  look: startLook,
   user,
   groups,
   logout,
@@ -46,8 +47,8 @@ export function AppShell({
   workspace: string;
   // Agency logo (white-label). When set it replaces the product mark.
   logo?: string | null;
-  // "theme-dark" | "theme-light" | "" (follow the device)
-  theme?: string;
+  // Dark or light, remembered per browser.
+  look: Look;
   user: { name: string; email: string };
   groups: NavGroup[];
   logout: () => Promise<void>;
@@ -58,6 +59,7 @@ export function AppShell({
   const path = usePathname();
   const t = useT();
   const lang = useLang();
+  const [look, flip] = useLook(startLook);
   const [open, setOpen] = useState(false);
   // The tilt-and-settle intro plays once per browser visit, not on every page.
   const [intro, setIntro] = useState(false);
@@ -84,7 +86,7 @@ export function AppShell({
   const initials = user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
   return (
-    <div className={`shell backdrop ${theme}`} data-nav={open ? "open" : "closed"} data-intro={intro || undefined}>
+    <div className={`shell backdrop theme-${look} tpl tpl-flow`} data-nav={open ? "open" : "closed"} data-intro={intro || undefined}>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <aside className="sidebar" aria-label={t("Main navigation")}>
         <Link href="/app" className="brand" aria-label={t("{name} home", { name: workspace })}>
@@ -149,7 +151,7 @@ export function AppShell({
           </form>
         </div>
       </aside>
-      <TopNav brand={brand} workspace={workspace} logo={logo} user={user} initials={initials} groups={groups} isActive={isActive} path={path} logout={logout} switchLang={switchLang} />
+      <TopNav brand={brand} workspace={workspace} logo={logo} user={user} initials={initials} groups={groups} isActive={isActive} path={path} logout={logout} switchLang={switchLang} lookSwitch={<LookSwitch look={look} flip={flip} />} />
       <div className="content">
         <div className="mobile-bar">
           <button className="icon-btn" onClick={() => setOpen(true)} aria-label={t("Open menu")}>
@@ -164,6 +166,7 @@ export function AppShell({
               <strong>{workspace}</strong>
             </>
           )}
+          <LookSwitch look={look} flip={flip} />
         </div>
         {children}
       </div>

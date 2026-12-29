@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { setStatusAction } from "@/app/app/control-actions";
 import { useT } from "@/lib/i18n/client";
+import { HoldButton } from "./HoldButton";
 
 // Pause or resume one campaign or ad. Always asks first, saying exactly what
 // will happen; the answer (including a refusal from the platform) stays on screen.
@@ -28,8 +29,13 @@ export function ControlButton({
   const [state, action, pending] = useActionState(setStatusAction, null);
   const pause = to === "paused";
   const verb = pause ? (kind === "ad" ? t("Pause ad") : t("Pause campaign")) : kind === "ad" ? t("Resume ad") : t("Resume campaign");
+  // Say it worked, then get out of the way.
+  const [done, setDone] = useState(false);
   useEffect(() => {
-    if (state?.ok) dialog.current?.close();
+    if (!state?.ok) return;
+    setDone(true);
+    const id = setTimeout(() => { dialog.current?.close(); setDone(false); }, 1300);
+    return () => clearTimeout(id);
   }, [state]);
 
   return (
@@ -38,7 +44,8 @@ export function ControlButton({
         {pause ? "⏸" : "▶"} {compact ? (pause ? t("Pause") : t("Resume")) : verb}
       </button>
       <dialog ref={dialog} className="modal ctl-dialog" aria-label={verb}>
-        <form action={action} className="stack modal-body" style={{ gap: 14 }}>
+        {done && <div className="hold-done" role="status"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m6 12.5 4 4 8-9" /></svg></i>{pause ? t("Paused") : t("Running again")}</div>}
+        <form action={action} className="stack modal-body" style={{ gap: 14 }} hidden={done}>
           <input type="hidden" name="accountId" value={accountId} />
           <input type="hidden" name="kind" value={kind} />
           <input type="hidden" name="targetId" value={targetId} />
@@ -56,7 +63,7 @@ export function ControlButton({
           {state && !state.ok && <div className="notice err" role="alert" style={{ display: "block" }}>{state.message}</div>}
           <div className="row" style={{ justifyContent: "flex-end" }}>
             <button type="button" className="btn secondary" onClick={() => dialog.current?.close()} disabled={pending}>{t("Cancel")}</button>
-            <button type="submit" className={`btn ${pause ? "danger" : ""}`} disabled={pending} aria-busy={pending}>{pending ? t("Working…") : verb}</button>
+            <HoldButton bad={pause}>{pause ? t("Hold to pause") : t("Hold to resume")}</HoldButton>
           </div>
         </form>
       </dialog>

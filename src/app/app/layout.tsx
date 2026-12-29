@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { AnalystPanel } from "@/components/AnalystPanel";
 import { AppShell, type NavGroup } from "@/components/AppShell";
 import { getOrg, requireSession } from "@/lib/auth";
-import { themeClass } from "@/lib/branding";
 import { BRAND } from "@/lib/config";
 import { clients, connections, getDb, users } from "@/lib/db";
 import { SESSION_COOKIE } from "@/lib/session";
@@ -104,7 +103,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const translated = groups.map((g) => ({ ...g, label: g.label && t(g.label), links: g.links.map((l) => ({ ...l, label: t(l.label) })) }));
 
   return (
-    <AppShell brand={BRAND.name} workspace={org.name} logo={org.logo} theme={themeClass("flow")} user={{ name: session.name, email: me?.email ?? "" }} groups={translated} logout={logout} switchLang={setMyLanguage}>
+    <AppShell brand={BRAND.name} workspace={org.name} logo={org.logo} look={(await cookies()).get("look")?.value === "light" ? "light" : "dark"} user={{ name: session.name, email: me?.email ?? "" }} groups={translated} logout={logout} switchLang={setMyLanguage}>
       {children}
       <AnalystPanel isClient={session.role === "client"} clientNames={clientNames} />
       <footer className="app-foot">
