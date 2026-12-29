@@ -7,12 +7,15 @@ import {
   IconChart,
   IconChevron,
   IconEdit,
+  IconBrief,
+  IconFlow,
   IconHome,
   IconLayers,
   IconList,
   IconReceipt,
   IconLogout,
   IconMenu,
+  IconMixer,
   IconPlug,
   IconRefresh,
   IconSettings,
@@ -23,7 +26,7 @@ import { TopNav } from "./TopNav";
 import { useLang, useT } from "@/lib/i18n/client";
 
 type Link_ = { href: string; label: string; icon: keyof typeof ICONS; badge?: React.ReactNode };
-const ICONS = { home: IconHome, list: IconList, receipt: IconReceipt, chart: IconChart, layers: IconLayers, plug: IconPlug, edit: IconEdit, refresh: IconRefresh, users: IconUsers, settings: IconSettings };
+const ICONS = { flow: IconFlow, brief: IconBrief, mixer: IconMixer, home: IconHome, list: IconList, receipt: IconReceipt, chart: IconChart, layers: IconLayers, plug: IconPlug, edit: IconEdit, refresh: IconRefresh, users: IconUsers, settings: IconSettings };
 
 // `account`: shown under the avatar in the desktop top bar.
 export type NavGroup = { label?: string; account?: boolean; links: Link_[] };
@@ -164,6 +167,18 @@ export function AppShell({
         </div>
         {children}
       </div>
+      {/* Phones: the main places, one thumb away. Everything else is in the menu. */}
+      <nav className="dock" aria-label={t("Main navigation")}>
+        {groups.filter((g) => !g.label).flatMap((g) => g.links).slice(0, 4).map((l) => {
+          const Icon = ICONS[l.icon];
+          return (
+            <Link key={l.href} href={l.href} aria-current={isActive(l.href) ? "page" : undefined}>
+              <Icon />
+              <span>{l.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }

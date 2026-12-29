@@ -32,3 +32,6 @@ export const IconLock = (p: P) => <I {...p} d={<><rect x="5" y="10.5" width="14"
 export const IconTrash = (p: P) => <I {...p} d={<><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></>} />;
 export const IconTarget = (p: P) => <I {...p} d={<><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="3.5" /></>} />;
 export const IconScreen = (p: P) => <I {...p} d={<><rect x="3" y="4.5" width="18" height="12" rx="2" /><path d="M8.5 20.5h7" /></>} />;
+export const IconFlow = (p: P) => <I {...p} d={<><path d="M3 6c7 0 7 5 18 5" /><path d="M3 18c7 0 7-5 18-5" /><path d="M3 12h7" /></>} />;
+export const IconBrief = (p: P) => <I {...p} d={<><rect x="6" y="3.5" width="12" height="17" rx="2.5" /><path d="M9.5 7h5" /></>} />;
+export const IconMixer = (p: P) => <I {...p} d={<><path d="M6 4v16M12 4v16M18 4v16" /><path d="M3.5 14h5M9.5 8h5M15.5 15.5h5" /></>} />;

@@ -9,6 +9,10 @@ import { todayISO } from "@/lib/config";
 import { notesBetween } from "@/lib/pacing";
 import { clientSummary } from "@/lib/summary";
 import { FilterBar } from "@/components/FilterBar";
+import { BriefingGate } from "@/components/flow/BriefingGate";
+import { FlowStage } from "@/components/flow/FlowStage";
+import { briefing } from "@/lib/briefing";
+import { flowData } from "@/lib/flow";
 import { Report } from "@/components/Report";
 import { canSeeClient, getOrg, requireSession } from "@/lib/auth";
 import { refreshIfStale } from "@/lib/autoRefresh";
@@ -49,7 +53,11 @@ export default async function ClientPage({
   const filter = { ...parseFilter(sp, org.id), clientIds: [client.id] };
   const accounts = await db.select().from(adAccounts).where(and(eq(adAccounts.orgId, org.id), eq(adAccounts.clientId, client.id)));
   const sources = SOURCE_ORDER.filter((s) => accounts.some((a) => a.platform === s));
-  const health = await dataHealth(org.id, [client.id]);
+  const [health, flow, brief] = await Promise.all([
+    dataHealth(org.id, [client.id]),
+    flowData(org.id, org.timezone, t, client.id),
+    session.role === "client" ? briefing({ orgId: org.id, timeZone: org.timezone, currency: org.currency, clientId: client.id, isClient: true }, t) : null,
+  ]);
 
   // Agency-only header tools: notes, WhatsApp summary.
   const staff = session.role !== "client";
@@ -73,7 +81,14 @@ export default async function ClientPage({
 
   return (
     <main className="page">
-      <div className="page-head">
+      {flow.nodes.length > 0 && (
+        <FlowStage data={flow} currency={org.currency} title={client.name}>
+          {session.role === "client" && <Link href="/app/briefing" className="btn">{t("Today’s briefing")}</Link>}
+          <a href="#numbers" className="btn secondary">{t("Full numbers")}</a>
+        </FlowStage>
+      )}
+      {brief && flow.nodes.length > 0 && <BriefingGate brief={brief} />}
+      <div className="page-head" id="numbers">
         <div className="titles">
           {session.role !== "client" && (
             <nav className="crumbs" aria-label={t("Breadcrumb")}>
@@ -82,7 +97,7 @@ export default async function ClientPage({
             </nav>
           )}
           {session.role === "client" && <span className="eyebrow-line">{t("Your dashboard")}</span>}
-          <h1>{client.name}</h1>
+          {flow.nodes.length > 0 ? <h2 className="page-h2">{t("Full numbers")}</h2> : <h1>{client.name}</h1>}
           <p className="muted small">
             {t(accounts.length === 1 ? "{n} ad account · {currency} · results count {type}" : "{n} ad accounts · {currency} · results count {type}", {
               n: accounts.length,

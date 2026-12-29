@@ -42,7 +42,7 @@ export default async function AlertHistory() {
       <div className="page-head">
         <div className="titles">
           <nav className="crumbs" aria-label={t("Breadcrumb")}>
-            <Link href="/app">{t("Overview")}</Link>
+            <Link href="/app/overview">{t("Overview")}</Link>
             <span>/</span>
           </nav>
           <h1>{t("Alert history")}</h1>

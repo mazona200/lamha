@@ -69,7 +69,7 @@ export function TopNav({
     place();
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
-  }, [path]);
+  }, [path, lang]);
 
   const account = groups.find((g) => g.account);
   const toggle = (id: string) => setOpen((o) => (o === id ? null : id));

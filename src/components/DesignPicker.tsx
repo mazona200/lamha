@@ -25,7 +25,7 @@ export function DesignPicker({
   const t = useT();
   const [state, formAction, pending] = useActionState(action, null);
   // Pace has one design (Vivid); only the logo is chosen here.
-  const theme = "vivid" as Theme;
+  const theme = "flow" as Theme;
   const [color, setColor] = useState(initial.color ?? ACCENT_PRESETS[0].hex);
   const [logo, setLogo] = useState<string | null>(initial.logo);
   const [style, setStyle] = useState<Partial<DesignStyle>>(resolveStyle(initial.style));

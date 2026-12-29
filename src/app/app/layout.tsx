@@ -37,7 +37,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {
         links: c
           ? [
-              { href: `/app/clients/${c.slug}`, label: c.name, icon: "chart" },
+              { href: `/app/clients/${c.slug}`, label: c.name, icon: "flow" },
+              { href: "/app/briefing", label: "Briefing", icon: "brief" },
               { href: `/app/clients/${c.slug}/details`, label: "Details", icon: "list" },
               { href: "/app/ledger", label: "What we caught", icon: "receipt" },
             ]
@@ -53,13 +54,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     groups = [
       {
         links: [
-          { href: "/app", label: "Overview", icon: "home" },
+          { href: "/app", label: "Flow", icon: "flow" },
+          { href: "/app/briefing", label: "Briefing", icon: "brief" },
+          { href: "/app/mixer", label: "Mixer", icon: "mixer" },
           { href: "/app/clients", label: "Clients", icon: "chart" },
         ],
       },
       {
         label: "Reports",
         links: [
+          { href: "/app/overview", label: "Overview", icon: "home" },
           { href: "/app/creatives", label: "Creatives", icon: "layers" },
           { href: "/app/profit", label: "Profit", icon: "layers" },
           { href: "/app/delivery", label: "Delivery", icon: "layers" },
@@ -100,7 +104,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const translated = groups.map((g) => ({ ...g, label: g.label && t(g.label), links: g.links.map((l) => ({ ...l, label: t(l.label) })) }));
 
   return (
-    <AppShell brand={BRAND.name} workspace={org.name} logo={org.logo} theme={themeClass("vivid")} user={{ name: session.name, email: me?.email ?? "" }} groups={translated} logout={logout} switchLang={setMyLanguage}>
+    <AppShell brand={BRAND.name} workspace={org.name} logo={org.logo} theme={themeClass("flow")} user={{ name: session.name, email: me?.email ?? "" }} groups={translated} logout={logout} switchLang={setMyLanguage}>
       {children}
       <AnalystPanel isClient={session.role === "client"} clientNames={clientNames} />
       <footer className="app-foot">

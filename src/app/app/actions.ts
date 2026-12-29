@@ -634,6 +634,23 @@ export async function deleteNote(fd: FormData) {
 
 // ---------- client money & contact ----------
 
+// The Mixer: monthly budgets for the clients that were moved ("b<clientId>" = amount).
+export async function saveBudgets(_: Result | null, fd: FormData): Promise<Result> {
+  const s = await requireAdmin();
+  const t = await getT();
+  const rows = [...fd.entries()].filter(([k]) => /^b\d+$/.test(k)).map(([k, v]) => ({ id: Number(k.slice(1)), budget: Number(v) }));
+  if (!rows.length) return { ok: false, message: t("Nothing was changed.") };
+  if (rows.some((r) => !Number.isFinite(r.budget) || r.budget < 0 || r.budget > 1e12)) return { ok: false, message: t("Use positive numbers only.") };
+  const db = getDb();
+  const saved = await Promise.all(
+    rows.map((r) => db.update(clients).set({ monthlyBudget: r.budget || null }).where(and(eq(clients.id, r.id), eq(clients.orgId, s.orgId))).returning({ id: clients.id })),
+  );
+  const n = saved.filter((x) => x.length).length;
+  if (!n) return { ok: false, message: t("Client not found.") };
+  revalidatePath("/app", "layout");
+  return { ok: true, message: t("Saved {n} budgets.", { n }) };
+}
+
 export async function updateClientPlan(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireAdmin();
   const t = await getT();
