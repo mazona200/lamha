@@ -2,7 +2,7 @@ import { asc, eq, sql } from "drizzle-orm";
 import { ActionForm } from "@/components/ActionForm";
 import { IconPlus } from "@/components/icons";
 import { Modal, Tabs } from "@/components/Tabs";
-import { requireAdmin } from "@/lib/auth";
+import { canManageLogin, requireAdmin } from "@/lib/auth";
 import { adAccounts, clients, getDb, users } from "@/lib/db";
 import { SOURCE_LABEL, SOURCE_ORDER, SourceChip, SourceIcon } from "@/lib/sources";
 import { RESULT_TYPES } from "@/lib/layout";
@@ -83,7 +83,7 @@ export default async function Team() {
             <div className="between">
               <span className={`badge ${r.cls}`}>{t(r.label)}{u.role === "client" ? ` · ${clientName.get(u.clientId ?? -1) ?? "—"}` : ""}</span>
             </div>
-            {u.id !== session.userId && (
+            {u.id !== session.userId && canManageLogin(session, u) && (
               <div className="actions">
                 <ActionForm action={resetPassword}>
                   <input type="hidden" name="id" value={u.id} />

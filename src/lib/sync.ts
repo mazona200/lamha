@@ -134,6 +134,7 @@ async function syncPlatforms(orgId: number, org: typeof orgs.$inferSelect, summa
             today,
           );
           await saveRows(acct.id, acct.currency, rows, convert);
+          if (connector.clicksWhenUntracked) await settleResults(acct.id);
           stat.rows += rows.length;
           if (acct.clientId == null && rows.some((r) => r.spend > 0)) await autoAssign(orgId, acct.id, acct.name);
           await db.update(adAccounts).set({ lastSyncedAt: new Date(), lastError: null }).where(eq(adAccounts.id, acct.id));
@@ -284,6 +285,19 @@ export async function saveRows(accountId: string, currency: string, rows: DailyR
         },
       });
   }
+}
+
+// Decides what counts as a result per campaign from everything stored, not from
+// the days just pulled: a two-day refresh must agree with the 30-day one.
+export async function settleResults(accountId: string, db: Pick<ReturnType<typeof getDb>, "execute"> = getDb()) {
+  await db.execute(sql`
+    with settled as (
+      select campaign_id, date,
+        case when sum(purchases + leads) over (partition by campaign_id) > 0 then purchases + leads else clicks end as results
+      from daily_stats where account_id = ${accountId}
+    )
+    update daily_stats d set conversions = s.results from settled s
+    where d.account_id = ${accountId} and d.campaign_id = s.campaign_id and d.date = s.date and d.conversions is distinct from s.results`);
 }
 
 // An account that is spending but belongs to no client: match it to an

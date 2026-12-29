@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { sendDigests } from "@/lib/digest";
+import { siteUrl } from "@/lib/site";
 import { runOrgSync } from "@/lib/sync";
 
 export const maxDuration = 300;
@@ -18,7 +19,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const result = await runOrgSync(id, "cron");
   // Morning summaries go out once the day's numbers are in. Links use the
   // public address, not the deployment URL the cron happens to call.
-  const site = process.env.APP_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : req.nextUrl.origin);
+  const site = siteUrl(req.nextUrl.origin);
   const digests = await sendDigests(id, site);
   return NextResponse.json({ ...result, digests });
 }

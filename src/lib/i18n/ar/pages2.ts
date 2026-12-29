@@ -39,6 +39,7 @@ export default {
   "{platform} connected — found your ad accounts. Click “Sync now” to pull the numbers straight away.":
     "تم ربط {platform} — عثرنا على حساباتك الإعلانية. اضغط «مزامنة الآن» لجلب الأرقام فورًا.",
   "That connection didn’t go through. The card below shows what went wrong.": "لم يكتمل الربط. توضّح البطاقة أدناه سبب المشكلة.",
+  "That connection didn’t go through. Your existing connection was kept as it was.": "لم يكتمل الربط. بقي الربط الحالي كما هو.",
   Connected: "مربوط",
   "Reconnect needed": "يلزم إعادة الربط",
   "Not connected": "غير مربوط",

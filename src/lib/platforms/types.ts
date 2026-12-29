@@ -69,6 +69,8 @@ export type Connector = {
     authorizeUrl(redirectUri: string, state: string, opts?: { region?: string }): string;
     exchange(params: URLSearchParams, redirectUri: string): Promise<Secrets>;
   };
+  // Campaigns with no tracked result in their whole history count clicks (lib/sync.ts settleResults).
+  clicksWhenUntracked?: boolean;
   isReady(secrets: Secrets): boolean;
   // May return updated secrets (refreshed tokens) to persist.
   prepare?(secrets: Secrets): Promise<Secrets>;

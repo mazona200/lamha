@@ -6,6 +6,7 @@ import { PackageBuilder } from "@/components/PackageBuilder";
 import { SubmitButton } from "@/components/SubmitButton";
 import { packageFromForm, packageFromQuery } from "@/lib/plans";
 import { getSession, startSession } from "@/lib/auth";
+import { callerIp, signupLimits, takeAttempt } from "@/lib/throttle";
 import { CURRENCIES, TIMEZONES } from "@/lib/config";
 import { hashPassword } from "@/lib/crypto";
 import { getDb, orgs, users } from "@/lib/db";
@@ -36,6 +37,8 @@ async function signup(formData: FormData) {
   if (formData.get("terms") !== "on") fail("terms");
   if (!pkg) fail("plan");
 
+  if (!(await takeAttempt(signupLimits(await callerIp()))).ok) fail("wait");
+
   const db = getDb();
   const [taken] = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
   if (taken) fail("taken");
@@ -57,6 +60,7 @@ const ERRORS: Record<string, string> = {
   terms: "Please accept the Terms and Privacy Policy.",
   taken: "That email already has an account. Sign in instead.",
   plan: "Pick at least one platform.",
+  wait: "Too many sign-ups from this connection. Try again in an hour.",
 };
 
 export default async function SignupPage({ searchParams }: { searchParams: Promise<{ error?: string; platforms?: string; clients?: string }> }) {

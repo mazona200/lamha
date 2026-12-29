@@ -91,7 +91,7 @@ export function ConnectionsView({
           })()}
         </div>
       )}
-      {sp.err && <div className="notice err" role="status">{t("That connection didn’t go through. The card below shows what went wrong.")}</div>}
+      {sp.err && <div className="notice err" role="status">{sp.kept ? t("That connection didn’t go through. Your existing connection was kept as it was.") : t("That connection didn’t go through. The card below shows what went wrong.")}</div>}
 
       <Tabs
         tabs={[

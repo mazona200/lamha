@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSession } from "@/lib/auth";
-import { saveSecrets } from "@/lib/connections";
+import { loadSecrets, saveSecrets } from "@/lib/connections";
 import { PLATFORMS, type Platform } from "@/lib/db";
 import { connectors } from "@/lib/platforms";
 
@@ -32,6 +32,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ plat
     await saveSecrets(session.orgId, p, ready, "connected");
     return back(`connected=${p}&n=${accounts.length}`);
   } catch (e: any) {
+    // Cancelled or failed while reconnecting: keep the login already saved.
+    const saved = await loadSecrets(session.orgId, p).catch(() => ({}));
+    if (connector.isReady(saved)) return back(`err=${p}&kept=1`);
     await saveSecrets(session.orgId, p, {}, "error", `Sign-in failed: ${String(e.message).slice(0, 300)}`);
     return back(`err=${p}`);
   }

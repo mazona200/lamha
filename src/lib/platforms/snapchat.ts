@@ -34,6 +34,9 @@ function nextDay(date: string) {
 export const snapchat: Connector = {
   platform: "snapchat",
   label: "Snapchat Ads",
+  // A "result" is a purchase or sign-up. A campaign that has never had one (no
+  // Pixel, or an awareness/traffic goal) counts swipes, so results aren't blank.
+  clicksWhenUntracked: true,
   requiredEnv: ["SNAP_CLIENT_ID", "SNAP_CLIENT_SECRET"],
   isReady: (s) => Boolean(s.refreshToken),
 
@@ -116,11 +119,6 @@ export const snapchat: Connector = {
         }
       }
     }
-    // A "result" is a purchase or sign-up. A campaign with none in this window
-    // (no Pixel or conversion tracking, or an awareness/traffic goal) counts
-    // swipes instead, so results and cost per result aren't blank.
-    const tracked = new Set(out.filter((r) => r.conversions > 0).map((r) => r.campaignId));
-    for (const r of out) if (!tracked.has(r.campaignId)) r.conversions = r.clicks;
     return out;
   },
 };

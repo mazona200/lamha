@@ -53,6 +53,8 @@ export default {
   "Welcome back": "مرحبًا بعودتك",
   "Sign in to your agency or client dashboard.": "سجّل الدخول إلى لوحة وكالتك أو لوحة العميل.",
   "That email and password don’t match.": "البريد الإلكتروني وكلمة المرور غير متطابقين.",
+  "Too many tries. Wait 15 minutes, then try again.": "محاولات كثيرة. انتظر 15 دقيقة ثم حاول مرة أخرى.",
+  "Too many sign-ups from this connection. Try again in an hour.": "عمليات تسجيل كثيرة من هذا الاتصال. حاول مرة أخرى بعد ساعة.",
   Email: "البريد الإلكتروني",
   Password: "كلمة المرور",
   "Signing in…": "جارٍ تسجيل الدخول…",
@@ -174,6 +176,7 @@ export default {
   "That email already has a login.": "لهذا البريد الإلكتروني حساب دخول بالفعل.",
   "Login created. Share these details — the password won't be shown again.": "تم إنشاء حساب الدخول. شارك هذه البيانات — لن تظهر كلمة المرور مرة أخرى.",
   "Login not found.": "حساب الدخول غير موجود.",
+  "Only the workspace owner can manage team members.": "مالك مساحة العمل وحده يمكنه إدارة أعضاء الفريق.",
   "New password set. It won't be shown again.": "تم تعيين كلمة مرور جديدة. لن تظهر مرة أخرى.",
 
   // Server action messages: invoices and billing

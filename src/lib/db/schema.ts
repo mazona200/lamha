@@ -520,3 +520,14 @@ export const actionLog = pgTable(
   },
   (t) => [index("action_log_org_idx").on(t.orgId, t.createdAt)],
 );
+
+// Recent sign-in and sign-up attempts (lib/throttle.ts). Keys are hashes.
+export const authAttempts = pgTable(
+  "auth_attempts",
+  {
+    id: serial("id").primaryKey(),
+    key: text("key").notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("auth_attempts_key_at_idx").on(t.key, t.at)],
+);

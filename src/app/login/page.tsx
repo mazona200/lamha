@@ -5,9 +5,10 @@ import { PublicFooter, PublicHeader } from "@/components/PublicChrome";
 import { AuthShowcase } from "@/components/AuthShowcase";
 import { SubmitButton } from "@/components/SubmitButton";
 import { getSession, startSession } from "@/lib/auth";
-import { verifyPassword } from "@/lib/crypto";
+import { verifyNothing, verifyPassword } from "@/lib/crypto";
 import { clients, getDb, users } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
+import { callerIp, loginLimits, takeAttempt } from "@/lib/throttle";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -19,7 +20,11 @@ async function login(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   const [user] = await getDb().select().from(users).where(eq(users.email, email));
+  const attempt = await takeAttempt(loginLimits(email, await callerIp()));
+  if (!attempt.ok) redirect("/login?error=wait");
+  if (!user) await verifyNothing(password);
   if (!user || !(await verifyPassword(password, user.passwordHash))) redirect("/login?error=1");
+  await attempt.done();
   await startSession(user);
   // Client logins go straight to their own dashboard.
   if (user.role === "client" && user.clientId != null) {
@@ -44,7 +49,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <h1>{t("Welcome back")}</h1>
             <p className="muted">{t("Sign in to your agency or client dashboard.")}</p>
           </div>
-          {error && <div className="notice err" role="alert">{t("That email and password don’t match.")}</div>}
+          {error && <div className="notice err" role="alert">{error === "wait" ? t("Too many tries. Wait 15 minutes, then try again.") : t("That email and password don’t match.")}</div>}
           <label className="field">
             {t("Email")}
             <input name="email" type="email" autoComplete="username" required autoFocus />

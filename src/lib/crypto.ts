@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 
 const scryptAsync = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
@@ -41,6 +41,16 @@ export async function verifyPassword(password: string, stored: string) {
   const expected = Buffer.from(hashB64, "base64");
   const actual = await scryptAsync(password, Buffer.from(saltB64, "base64"), expected.length);
   return timingSafeEqual(actual, expected);
+}
+
+// Goes in the sign-in cookie so a changed password signs old sessions out.
+export function passwordFingerprint(passwordHash: string) {
+  return createHmac("sha256", `session-pw:${appSecret()}`).update(passwordHash).digest("base64url").slice(0, 22);
+}
+
+// Checked when the email doesn't exist, so a miss takes as long as a wrong password.
+export async function verifyNothing(password: string) {
+  await scryptAsync(password, Buffer.alloc(16), 64);
 }
 
 export function randomPassword() {

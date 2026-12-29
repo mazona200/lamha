@@ -6,7 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getOrg, requireAdmin, requireSession, setLangCookie } from "@/lib/auth";
+import { canManageLogin, getOrg, requireAdmin, requireSession, setLangCookie, startSession } from "@/lib/auth";
 import { isLang, type T } from "@/lib/i18n";
 import { getLang, getT } from "@/lib/i18n/server";
 import { isHex, LOGO_MAX_BYTES, LOGO_TYPES, sanitizeStyle, STYLE_KEYS, THEMES, type Theme } from "@/lib/branding";
@@ -146,13 +146,12 @@ export async function createLogin(_: Result | null, fd: FormData): Promise<Resul
 export async function resetPassword(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireAdmin();
   const t = await getT();
-  const password = randomPassword();
-  const [u] = await getDb()
-    .update(users)
-    .set({ passwordHash: await hashPassword(password) })
-    .where(and(eq(users.id, Number(fd.get("id"))), eq(users.orgId, s.orgId)))
-    .returning();
+  const db = getDb();
+  const [u] = await db.select().from(users).where(and(eq(users.id, Number(fd.get("id"))), eq(users.orgId, s.orgId)));
   if (!u) return { ok: false, message: t("Login not found.") };
+  if (!canManageLogin(s, u)) return { ok: false, message: t("Only the workspace owner can manage team members.") };
+  const password = randomPassword();
+  await db.update(users).set({ passwordHash: await hashPassword(password) }).where(eq(users.id, u.id));
   return { ok: true, message: t("New password set. It won't be shown again."), email: u.email, password };
 }
 
@@ -162,7 +161,7 @@ export async function deleteLogin(fd: FormData) {
   if (id === s.userId) return;
   const db = getDb();
   const [u] = await db.select().from(users).where(and(eq(users.id, id), eq(users.orgId, s.orgId)));
-  if (!u || u.role === "owner") return; // the owner can't be removed
+  if (!u || u.role === "owner" || !canManageLogin(s, u)) return; // the owner can't be removed
   await db.delete(users).where(eq(users.id, u.id));
   revalidatePath("/app/team");
 }
@@ -349,7 +348,9 @@ export async function changePassword(_: Result | null, fd: FormData): Promise<Re
   const db = getDb();
   const [u] = await db.select().from(users).where(eq(users.id, s.userId));
   if (!u || !(await verifyPassword(str(fd, "current"), u.passwordHash))) return { ok: false, message: t("Current password is wrong.") };
-  await db.update(users).set({ passwordHash: await hashPassword(next) }).where(eq(users.id, s.userId));
+  const [updated] = await db.update(users).set({ passwordHash: await hashPassword(next) }).where(eq(users.id, s.userId)).returning();
+  // Other devices are signed out; this one gets a fresh sign-in.
+  if (updated) await startSession(updated);
   return { ok: true, message: t("Password changed.") };
 }
 

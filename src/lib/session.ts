@@ -11,6 +11,8 @@ export type Session = {
   role: "owner" | "admin" | "client";
   clientId: number | null;
   name: string;
+  // Fingerprint of the password this sign-in used; a new password ends it.
+  pw?: string;
 };
 
 function secretKey() {
@@ -37,6 +39,7 @@ export async function readSession(token: string | undefined): Promise<Session | 
       role: payload.role as Session["role"],
       clientId: (payload.clientId as number | null) ?? null,
       name: payload.name as string,
+      pw: typeof payload.pw === "string" ? payload.pw : undefined,
     };
   } catch {
     return null;
