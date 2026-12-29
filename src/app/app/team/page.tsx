@@ -1,9 +1,9 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, count, eq, sql } from "drizzle-orm";
 import { ActionForm } from "@/components/ActionForm";
 import { IconPlus } from "@/components/icons";
 import { Modal, Tabs } from "@/components/Tabs";
 import { canManageLogin, requireAdmin } from "@/lib/auth";
-import { adAccounts, clients, getDb, users } from "@/lib/db";
+import { adAccounts, approvals, catches, clients, getDb, manualEntries, notes, stores, users } from "@/lib/db";
 import { SOURCE_LABEL, SOURCE_ORDER, SourceChip, SourceIcon } from "@/lib/sources";
 import { RESULT_TYPES } from "@/lib/layout";
 import { getT } from "@/lib/i18n/server";
@@ -29,6 +29,21 @@ export default async function Team() {
     db.select().from(adAccounts).where(eq(adAccounts.orgId, session.orgId)).orderBy(sql`${adAccounts.clientId} is not null`, asc(adAccounts.name)),
     db.select().from(users).where(eq(users.orgId, session.orgId)).orderBy(asc(users.role), asc(users.email)),
   ]);
+  // What deleting each client would erase, so the confirmation can say so.
+  const lost = await Promise.all(
+    (
+      [
+        [stores, "Store connections and their sales: {n}"],
+        [manualEntries, "Numbers added by hand: {n}"],
+        [notes, "Notes: {n}"],
+        [approvals, "Approvals: {n}"],
+        [catches, "Caught issues: {n}"],
+      ] as const
+    ).map(async ([table, label]) => {
+      const rows = await db.select({ id: table.clientId, n: count() }).from(table).innerJoin(clients, eq(clients.id, table.clientId)).where(eq(clients.orgId, session.orgId)).groupBy(table.clientId);
+      return { label, n: new Map(rows.map((r) => [r.id, r.n])) };
+    }),
+  );
   const clientName = new Map(clientRows.map((c) => [c.id, c.name]));
   const unassigned = accounts.filter((a) => a.clientId == null).length;
   const team = logins.filter((u) => u.role !== "client").length;
@@ -156,11 +171,27 @@ export default async function Team() {
                       <button className="btn" type="submit">{t("Save")}</button>
                     </div>
                   </form>
-                  <form action={deleteClient} style={{ borderTop: "1px solid var(--border)", paddingTop: 14 }}>
-                    <input type="hidden" name="id" value={c.id} />
-                    <button className="btn danger sm" type="submit">{t("Delete client")}</button>
-                    <p className="small subtle" style={{ marginTop: 6 }}>{t("Its ad accounts become unassigned (numbers are kept); its client logins are removed.")}</p>
-                  </form>
+                  <details style={{ borderTop: "1px solid var(--border)", paddingTop: 14 }}>
+                    <summary className="small" style={{ cursor: "pointer", color: "var(--bad)" }}>{t("Delete client")}</summary>
+                    <div className="stack" style={{ gap: 10, marginTop: 10 }}>
+                      <div className="small muted">
+                        {t("This permanently deletes:")}
+                        <ul style={{ margin: "4px 0 0", paddingInlineStart: 18 }}>
+                          <li>{t("Client logins: {n}", { n: viewers })}</li>
+                          {lost.filter((l) => l.n.get(c.id)).map((l) => <li key={l.label}>{t(l.label, { n: l.n.get(c.id)! })}</li>)}
+                        </ul>
+                      </div>
+                      <p className="small subtle" style={{ margin: 0 }}>{t("Ad accounts, their numbers and invoices are kept, without a client.")}</p>
+                      <ActionForm action={deleteClient} className="stack">
+                        <input type="hidden" name="id" value={c.id} />
+                        <label className="field">
+                          <span>{t("Type {name} to confirm", { name: c.name })}</span>
+                          <input name="confirm" autoComplete="off" required />
+                        </label>
+                        <div><button className="btn danger sm" type="submit">{t("Delete client")}</button></div>
+                      </ActionForm>
+                    </div>
+                  </details>
                 </div>
               </Modal>
             </div>

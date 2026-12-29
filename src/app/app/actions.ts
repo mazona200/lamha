@@ -19,7 +19,7 @@ import { adAccounts, alertActions, clients, getDb, invoices, notes, orgs, PLATFO
 import { draftMonth, invoiceTotals } from "@/lib/invoices";
 import { addManualEntry, deleteManualEntry, importCsv, validate, type ManualInput } from "@/lib/manual";
 import { sanitizeLayout, sanitizePersonal, RESULT_TYPES } from "@/lib/layout";
-import { slugify } from "@/lib/matching";
+import { sameName, slugify } from "@/lib/matching";
 import { packageFromForm } from "@/lib/plans";
 import { SESSION_COOKIE } from "@/lib/session";
 import { reconvertOrg, runOrgSync } from "@/lib/sync";
@@ -95,11 +95,19 @@ export async function updateClient(fd: FormData) {
   revalidatePath("/app/team");
 }
 
-export async function deleteClient(fd: FormData) {
+export async function deleteClient(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireAdmin();
-  // Accounts become unassigned (their data is kept); that client's logins are removed.
-  await getDb().delete(clients).where(and(eq(clients.id, Number(fd.get("id"))), eq(clients.orgId, s.orgId)));
+  const t = await getT();
+  const db = getDb();
+  const mine = and(eq(clients.id, Number(fd.get("id"))), eq(clients.orgId, s.orgId));
+  const [c] = await db.select({ name: clients.name }).from(clients).where(mine);
+  if (!c) return { ok: false, message: t("Client not found.") };
+  if (!sameName(str(fd, "confirm"), c.name)) return { ok: false, message: t("Type “{name}” exactly to confirm.", { name: c.name }) };
+  // Ad accounts and invoices are kept without a client. Cascades remove the
+  // client's logins, stores, notes, hand-entered numbers, approvals and catches.
+  await db.delete(clients).where(mine);
   revalidatePath("/app/team");
+  return { ok: true, message: t("Client deleted.") };
 }
 
 export async function assignAccount(fd: FormData) {

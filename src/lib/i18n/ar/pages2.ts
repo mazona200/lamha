@@ -152,6 +152,17 @@ export default {
   "A “result” for this client is": "«النتيجة» لهذا العميل هي",
   "(drives cost per result)": "(تُحتسب منها تكلفة النتيجة)",
   "Delete client": "حذف العميل",
+  "Client not found.": "العميل غير موجود.",
+  "Client deleted.": "تم حذف العميل.",
+  "This permanently deletes:": "سيُحذف نهائيًا:",
+  "Client logins: {n}": "حسابات دخول العميل: {n}",
+  "Store connections and their sales: {n}": "المتاجر المربوطة ومبيعاتها: {n}",
+  "Numbers added by hand: {n}": "الأرقام المضافة يدويًا: {n}",
+  "Notes: {n}": "الملاحظات: {n}",
+  "Approvals: {n}": "الموافقات: {n}",
+  "Caught issues: {n}": "المشكلات المرصودة: {n}",
+  "Ad accounts, their numbers and invoices are kept, without a client.": "تبقى الحسابات الإعلانية وأرقامها والفواتير دون عميل.",
+  "Type {name} to confirm": "اكتب {name} للتأكيد",
   "Its ad accounts become unassigned (numbers are kept); its client logins are removed.":
     "تصبح حساباته الإعلانية غير مُسندة (مع الاحتفاظ بالأرقام)، وتُزال حسابات الدخول الخاصة به.",
   "No clients yet. They’re created automatically when synced accounts start spending, or add one now.":

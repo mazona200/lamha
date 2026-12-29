@@ -46,3 +46,11 @@ export function clientNameFrom(accountName: string) {
   const n = normalize(accountName);
   return n ? n.replace(/\b\w/g, (c) => c.toUpperCase()) : accountName;
 }
+
+// Whether a name typed to confirm something is the same name. Ignores case,
+// extra spaces and the invisible direction marks that Arabic names from ad
+// platforms often carry, which nobody can type.
+export function sameName(a: string, b: string) {
+  const clean = (x: string) => x.normalize("NFC").replace(/\p{Cf}/gu, "").replace(/\s+/g, " ").trim().toLowerCase();
+  return clean(a) !== "" && clean(a) === clean(b);
+}
