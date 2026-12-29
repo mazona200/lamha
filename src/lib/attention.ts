@@ -63,8 +63,9 @@ export async function needsAttention(opts: {
 
   for (const c of broken) {
     out.push({
-      key: `conn:${c.platform}`,
+      key: `conn:${c.platform}:${c.id}`,
       tone: "bad",
+      client: c.clientId != null ? byId.get(c.clientId)?.name : undefined,
       title: t(c.status === "needs_auth" ? "{platform} needs reconnecting" : "{platform} isn’t syncing", { platform: connectors[c.platform].label }),
       detail: c.lastError ?? t("Numbers from this platform may be out of date."),
       href: "/app/connections",

@@ -11,8 +11,7 @@ import {
   serial,
   text,
   timestamp,
-  uniqueIndex,
-} from "drizzle-orm/pg-core";
+  uniqueIndex, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 export const PLATFORMS = ["meta", "google", "tiktok", "snapchat", "amazon"] as const;
 export type Platform = (typeof PLATFORMS)[number];
@@ -87,14 +86,17 @@ export const clients = pgTable(
 export const connections = pgTable(
   "connections",
   {
+    id: serial("id").primaryKey(),
     orgId: integer("org_id").notNull().references(() => orgs.id, { onDelete: "cascade" }),
     platform: text("platform").$type<Platform>().notNull(),
     secrets: text("secrets").notNull(),
     status: text("status").$type<"connected" | "needs_auth" | "error">().notNull(),
     lastError: text("last_error"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    // Set when the login belongs to one client: its ad accounts go to them.
+    clientId: integer("client_id").references((): AnyPgColumn => clients.id, { onDelete: "set null" }),
   },
-  (t) => [primaryKey({ columns: [t.orgId, t.platform] })],
+  (t) => [index("connections_org_idx").on(t.orgId, t.platform)],
 );
 
 export const adAccounts = pgTable(
@@ -114,8 +116,10 @@ export const adAccounts = pgTable(
     firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
     lastError: text("last_error"),
+    // The login this account is read through (null: manual data, or disconnected).
+    connectionId: integer("connection_id").references(() => connections.id, { onDelete: "set null" }),
   },
-  (t) => [index("ad_accounts_org_idx").on(t.orgId)],
+  (t) => [index("ad_accounts_org_idx").on(t.orgId), index("ad_accounts_connection_idx").on(t.connectionId)],
 );
 
 // Daily, campaign-level performance. Money is stored in the account's own

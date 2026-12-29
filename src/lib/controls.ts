@@ -1,7 +1,7 @@
 import "server-only";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
-import { loadSecrets } from "./connections";
-import { actionLog, adAccounts, ads, clients, connections, dailyStats, getDb, PLATFORMS, type ActionKind, type Platform } from "./db";
+import { getConnection, listConnections, readSecrets, type Connection } from "./connections";
+import { actionLog, adAccounts, ads, clients, dailyStats, getDb, PLATFORMS, type ActionKind, type Platform } from "./db";
 import { connectors } from "./platforms";
 import type { Session } from "./session";
 
@@ -17,28 +17,43 @@ export async function controlState(orgId: number, platform: Platform = "meta"): 
   const manage = connectors[platform].manage;
   // Opt-in per deployment: Meta must have approved the manage-ads permission for the app first.
   if (!manage || process.env.META_ENABLE_ACTIONS !== "1") return "off";
-  const [row] = await getDb().select({ status: connections.status }).from(connections).where(and(eq(connections.orgId, orgId), eq(connections.platform, platform)));
-  if (!row) return "connect";
-  let secrets;
+  const logins = await listConnections(orgId, platform);
+  if (!logins.length) return "connect";
+  return logins.some((c) => usable(c)) ? "ready" : "reconnect";
+}
+
+// The login's secrets, when it works and may change things.
+function usable(c: Connection | undefined) {
+  if (c?.status !== "connected") return null;
   try {
-    secrets = await loadSecrets(orgId, platform);
+    const secrets = readSecrets(c);
+    return connectors[c.platform].manage?.allowed(secrets) ? secrets : null;
   } catch {
-    return "reconnect";
+    return null;
   }
-  return row.status === "connected" && manage.allowed(secrets) ? "ready" : "reconnect";
 }
 
 export type Outcome = { ok: boolean; message: string };
 
 // Live status of a handful of campaigns or ads; empty on any failure (the page
 // then simply shows no status instead of failing).
-export async function liveStatuses(orgId: number, kind: ActionKind, ids: string[], platform: Platform = "meta"): Promise<Map<string, string>> {
+export async function liveStatuses(orgId: number, kind: ActionKind, targets: { id: string; accountId: string }[], platform: Platform = "meta"): Promise<Map<string, string>> {
   const manage = connectors[platform].manage;
-  if (!manage || !ids.length) return new Map();
+  if (!manage || !targets.length) return new Map();
   try {
-    const secrets = await loadSecrets(orgId, platform);
+    const [logins, accounts] = await Promise.all([
+      listConnections(orgId, platform),
+      getDb().select({ id: adAccounts.id, c: adAccounts.connectionId }).from(adAccounts).where(and(eq(adAccounts.orgId, orgId), eq(adAccounts.platform, platform))),
+    ]);
+    const loginOf = new Map(accounts.map((a) => [a.id, a.c]));
+    // Each login can only read its own accounts; one failing doesn't hide the rest.
+    const asked = logins.map(async (c) => {
+      const ids = targets.filter((x) => loginOf.get(x.accountId) === c.id).map((x) => x.id);
+      return ids.length ? manage.statuses(readSecrets(c), kind, ids) : new Map<string, string>();
+    });
+    const all = Promise.allSettled(asked).then((rs) => new Map(rs.flatMap((r) => (r.status === "fulfilled" ? [...r.value] : []))));
     const timeout = new Promise<Map<string, string>>((r) => setTimeout(() => r(new Map()), 5000));
-    return await Promise.race([manage.statuses(secrets, kind, ids), timeout]);
+    return await Promise.race([all, timeout]);
   } catch {
     return new Map();
   }
@@ -72,7 +87,9 @@ export async function changeStatus(
   }
   if (!name) return { ok: false, message: "That campaign or ad isn’t in this workspace." };
 
-  if ((await controlState(session.orgId, platform)) !== "ready") {
+  const on = (await controlState(session.orgId, platform)) === "ready";
+  const secrets = on && account.connectionId != null ? usable(await getConnection(session.orgId, account.connectionId)) : null;
+  if (!secrets) {
     return { ok: false, message: "Managing ads from Pace isn’t set up for this connection. Reconnect the platform and allow it to manage ads." };
   }
 
@@ -93,7 +110,6 @@ export async function changeStatus(
     });
 
   try {
-    const secrets = await loadSecrets(session.orgId, platform);
     await manage.setStatus(secrets, { kind, id: targetId }, to);
   } catch (e: any) {
     const code = e?.body?.error?.code;

@@ -23,11 +23,11 @@ export async function dataHealth(orgId: number, clientIds?: number[]): Promise<D
   const conds = [eq(adAccounts.orgId, orgId), inArray(adAccounts.platform, [...PLATFORMS])];
   if (clientIds?.length) conds.push(inArray(adAccounts.clientId, clientIds));
   const [accounts, conns] = await Promise.all([
-    db.select({ name: adAccounts.name, platform: adAccounts.platform, lastError: adAccounts.lastError, lastSyncedAt: adAccounts.lastSyncedAt }).from(adAccounts).where(and(...conds)),
-    db.select({ platform: connections.platform, status: connections.status }).from(connections).where(eq(connections.orgId, orgId)),
+    db.select({ name: adAccounts.name, platform: adAccounts.platform, lastError: adAccounts.lastError, lastSyncedAt: adAccounts.lastSyncedAt, connectionId: adAccounts.connectionId }).from(adAccounts).where(and(...conds)),
+    db.select({ id: connections.id, platform: connections.platform, status: connections.status }).from(connections).where(eq(connections.orgId, orgId)),
   ]);
-  const used = new Set(accounts.map((a) => a.platform));
-  const broken = conns.filter((c) => c.status !== "connected" && used.has(c.platform)).map((c) => c.platform);
+  const used = new Set(accounts.map((a) => a.connectionId));
+  const broken = [...new Set(conns.filter((c) => c.status !== "connected" && used.has(c.id)).map((c) => c.platform))];
   const failing = accounts.filter((a) => a.lastError).map((a) => ({ name: a.name, platform: a.platform as Platform, error: a.lastError! }));
   const cutoff = Date.now() - STALE_MS;
   const stale = accounts.filter((a) => !a.lastError && a.lastSyncedAt && a.lastSyncedAt.getTime() < cutoff).length;

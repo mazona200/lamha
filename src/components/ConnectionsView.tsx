@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { disconnect, syncNow } from "@/app/app/actions";
+import { disconnect, setConnectionClient, syncNow } from "@/app/app/actions";
 import { MARKETPLACES, PLATFORMS, type Platform } from "@/lib/db";
 import type { StoreCard } from "./StoreConnections";
 import { dateTime } from "@/lib/format";
@@ -30,7 +30,8 @@ const ABOUT: Record<Platform, { letter: string; body: string }> = {
   amazon: { letter: "a", body: "Sponsored Products, Brands and Display for every Amazon store you manage (Egypt, UAE, Saudi and more)." },
 };
 
-type Row = { platform: Platform; status: string; lastError: string | null };
+type Row = { id: number; platform: Platform; status: string; lastError: string | null; clientId: number | null };
+type AdRow = { name: string; connectionId: number | null; last: Date | null };
 
 // The Connections page body: one tab each for ad platforms, online stores,
 // delivery apps and manual data. The page itself only loads the data.
@@ -39,6 +40,8 @@ export function ConnectionsView({
   storeRows,
   clientRows,
   accounts,
+  adRows,
+  reason,
   sp,
   timeZone,
   packageRaw,
@@ -49,6 +52,8 @@ export function ConnectionsView({
   storeRows: StoreCard[];
   clientRows: { id: number; name: string }[];
   accounts: { platform: string; n: number; last: Date | null }[];
+  adRows: AdRow[];
+  reason?: string;
   sp: Record<string, string>;
   timeZone: string;
   packageRaw: unknown;
@@ -70,7 +75,7 @@ export function ConnectionsView({
         <div className="titles">
           <span className="eyebrow-line">{t("Data")}</span>
           <h1>{t("Connections")}</h1>
-          <p className="muted small">{t("Sign in once per platform. Every ad account you manage is found automatically and refreshed every day.")}</p>
+          <p className="muted small">{t("Add a login for your agency, and one for any client who has their own. Every ad account is found automatically and refreshed every day.")}</p>
         </div>
         <div className="row">
           <Link href="/app/sync" className="btn ghost">{t("Sync log")}</Link>
@@ -90,9 +95,10 @@ export function ConnectionsView({
             if (sp.n) return t("{platform} connected — found {n} ad accounts. Click “Sync now” to pull the numbers straight away.", { platform: label, n: sp.n });
             return t("{platform} connected — found your ad accounts. Click “Sync now” to pull the numbers straight away.", { platform: label });
           })()}
+          {sp.separate && <> {t("You signed in as someone else, so it was added as a separate login. The one you had is unchanged.")}</>}
         </div>
       )}
-      {sp.err && <div className="notice err" role="status">{sp.kept ? t("That connection didn’t go through. Your existing connection was kept as it was.") : t("That connection didn’t go through. The card below shows what went wrong.")}</div>}
+      {sp.err && <div className="notice err" role="status">{t("That connection didn’t go through. Logins you already had were kept as they were.")}{reason && <> {reason}</>}</div>}
 
       <Tabs
         tabs={[
@@ -103,10 +109,9 @@ export function ConnectionsView({
               <div className="platforms">
                 {PLATFORMS.map((p) => {
                   const c = connectors[p];
-                  const row = rows.find((r) => r.platform === p);
-                  const acc = accounts.find((a) => a.platform === p);
+                  const logins = rows.filter((r) => r.platform === p);
                   const available = appConfigured(c);
-                  const status = !row ? null : row.status === "connected" ? <span className="badge ok">{t("Connected")}</span> : row.status === "needs_auth" ? <span className="badge warn">{t("Reconnect needed")}</span> : <span className="badge bad">{t("Error")}</span>;
+                  const short = c.label.split(" ")[0];
                   return (
                     <section key={p} className="card platform" id={p}>
                       <div className="meta-line">
@@ -116,34 +121,62 @@ export function ConnectionsView({
                           <div className="small muted">{t(ABOUT[p].body)}</div>
                         </div>
                       </div>
-                      <div className="between small">
-                        <span className="row" style={{ gap: 6 }}>{status ?? <span className="badge plain">{t("Not connected")}</span>}{outside(p)}</span>
-                        {row && <span className="muted">{t("{n} ad accounts", { n: acc?.n ?? 0 })} · {acc?.last ? t("updated {time}", { time: dateTime(acc.last, timeZone, lang) }) : t("waiting for first sync")}</span>}
-                      </div>
-                      {row?.lastError && <div className="notice err small">{row.lastError}</div>}
-                      <div className="row">
-                        {!available ? (
-                          <span className="small muted">{t("Coming soon — this integration is awaiting platform approval.")}</span>
-                        ) : c.regions ? (
-                          // Amazon: sign in on the store region the advertiser sells in.
-                          <form action={`/api/connect/${p}`} method="get" className="row" style={{ alignItems: "center" }}>
-                            <Select name="region" aria-label={t("Amazon region")} defaultValue={c.regions[0].key} style={{ maxWidth: 260 }}>
+                      {logins.length === 0 && <div className="small"><span className="row" style={{ gap: 6 }}><span className="badge plain">{t("Not connected")}</span>{outside(p)}</span></div>}
+                      {logins.map((l) => {
+                        const mine = adRows.filter((a) => a.connectionId === l.id);
+                        const last = mine.reduce<Date | null>((m, a) => (a.last && (!m || a.last > m) ? a.last : m), null);
+                        const names = mine.slice(0, 2).map((a) => a.name).join(", ");
+                        return (
+                          <div key={l.id} className="login">
+                            <div className="between small">
+                              <b className="login-name" dir="auto">{mine.length ? `${names}${mine.length > 2 ? ` +${mine.length - 2}` : ""}` : t("No ad accounts of its own")}</b>
+                              {l.status === "connected" ? <span className="badge ok">{t("Connected")}</span> : l.status === "needs_auth" ? <span className="badge warn">{t("Reconnect needed")}</span> : <span className="badge bad">{t("Error")}</span>}
+                            </div>
+                            <div className="small muted">{mine.length === 1 ? t("1 ad account") : t("{n} ad accounts", { n: mine.length })} · {last ? t("updated {time}", { time: dateTime(last, timeZone, lang) }) : t("waiting for first sync")}</div>
+                            {l.lastError && <div className="notice err small">{l.lastError}</div>}
+                            {clientRows.length > 0 && (
+                              <form action={setConnectionClient} className="row login-client" key={`${l.id}-${l.clientId ?? ""}`}>
+                                <input type="hidden" name="id" value={l.id} />
+                                <Select name="clientId" aria-label={t("Whose login is this?")} defaultValue={l.clientId ?? ""}>
+                                  <option value="">{t("Agency login (several clients)")}</option>
+                                  {clientRows.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                                </Select>
+                                <button className="btn secondary sm" type="submit">{t("Save")}</button>
+                              </form>
+                            )}
+                            <div className="row">
+                              {available && <a className="btn secondary sm" href={`/api/connect/${p}?id=${l.id}`}>{t("Reconnect")}</a>}
+                              <form action={disconnect}>
+                                <input type="hidden" name="id" value={l.id} />
+                                <button className="btn ghost sm" type="submit">{t("Disconnect")}</button>
+                              </form>
+                            </div>
+                          </div>
+                        );
+                      })}
+                      {!available ? (
+                        <span className="small muted">{t("Coming soon — this integration is awaiting platform approval.")}</span>
+                      ) : (
+                        <form action={`/api/connect/${p}`} method="get" className={`stack ${logins.length ? "login" : ""}`} style={{ gap: 10 }}>
+                          {clientRows.length > 0 && (
+                            <label className="field small">
+                              {t("Whose login is this?")}
+                              <Select name="client" defaultValue="">
+                                <option value="">{t("Agency login (several clients)")}</option>
+                                {clientRows.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                              </Select>
+                            </label>
+                          )}
+                          {c.regions && (
+                            // Amazon: sign in on the store region the advertiser sells in.
+                            <Select name="region" aria-label={t("Amazon region")} defaultValue={c.regions[0].key}>
                               {c.regions.map((r) => <option key={r.key} value={r.key}>{t(r.label)}</option>)}
                             </Select>
-                            <button className={`btn ${row ? "secondary" : ""}`} type="submit">{row ? t("Reconnect") : t("Connect {platform}", { platform: c.label.split(" ")[0] })}</button>
-                          </form>
-                        ) : (
-                          <Link className={`btn ${row ? "secondary" : ""}`} href={`/api/connect/${p}`} prefetch={false}>
-                            {row ? t("Reconnect") : t("Connect {platform}", { platform: c.label.split(" ")[0] })}
-                          </Link>
-                        )}
-                        {row && (
-                          <form action={disconnect}>
-                            <input type="hidden" name="platform" value={p} />
-                            <button className="btn ghost" type="submit">{t("Disconnect")}</button>
-                          </form>
-                        )}
-                      </div>
+                          )}
+                          <div><button className={`btn ${logins.length ? "secondary" : ""}`} type="submit">{logins.length ? t("Add another login") : t("Connect {platform}", { platform: short })}</button></div>
+                          {logins.length > 0 && <p className="small subtle" style={{ margin: 0 }}>{t("Sign out of {platform} in this browser first, or it will use the same login again.", { platform: short })}</p>}
+                        </form>
+                      )}
                     </section>
                   );
                 })}

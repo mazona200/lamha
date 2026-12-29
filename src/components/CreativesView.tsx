@@ -57,7 +57,7 @@ export async function CreativesView({
   // Where pausing from Pace is set up, show each ad's live status and a pause / resume button.
   const canControl = (await controlState(filter.orgId).catch(() => "off" as const)) === "ready";
   if (canControl) {
-    const live = await liveStatuses(filter.orgId, "ad", shown.map((a) => a.adId));
+    const live = await liveStatuses(filter.orgId, "ad", shown.map((a) => ({ id: a.adId, accountId: a.accountId })));
     for (const a of shown) a.status = live.get(a.adId) ?? a.status;
   }
 

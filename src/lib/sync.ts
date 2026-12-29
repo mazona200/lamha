@@ -1,7 +1,7 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { addDays, todayISO } from "./config";
-import { loadSecrets, saveSecrets, setStatus } from "./connections";
-import { adAccounts, adStats, ads, clients, connections, dailyStats, getDb, orgs, syncRuns, type SyncSummary } from "./db";
+import { listConnections, readSecrets, saveAccounts, saveSecrets, setStatus } from "./connections";
+import { adAccounts, adStats, ads, clients, dailyStats, getDb, orgs, syncRuns, type SyncSummary } from "./db";
 import { loadConverter, type Converter } from "./fx";
 import { clientNameFrom, matchClient, slugify } from "./matching";
 import { connectors } from "./platforms";
@@ -68,56 +68,40 @@ async function syncPlatforms(orgId: number, org: typeof orgs.$inferSelect, summa
   const convert = await loadConverter(org.currency);
   const today = todayISO(org.timezone);
 
-  const connected = await db.select({ platform: connections.platform }).from(connections).where(eq(connections.orgId, orgId));
-  for (const { platform } of connected) {
+  for (const conn of await listConnections(orgId)) {
+    const { platform } = conn;
     const connector = connectors[platform];
-    let secrets: Awaited<ReturnType<typeof loadSecrets>>;
+    // One line per platform in the log, however many logins it has.
+    const stat = (summary.platforms[platform] ??= { accounts: 0, rows: 0 } as SyncSummary["platforms"][string]);
+    const fail = (message: string) => (stat.error = stat.error && stat.error !== message ? `${stat.error} · ${message}` : message);
+    let secrets: ReturnType<typeof readSecrets>;
     try {
-      secrets = await loadSecrets(orgId, platform);
+      secrets = readSecrets(conn);
     } catch {
       // A saved login that can't be decrypted can only be fixed by connecting again.
-      summary.platforms[platform] = { accounts: 0, rows: 0, error: "Saved login can’t be read. Reconnect." };
-      await setStatus(orgId, platform, "needs_auth", "Saved login can’t be read. Reconnect.");
+      fail("Saved login can’t be read. Reconnect.");
+      await setStatus(conn.id, "needs_auth", "Saved login can’t be read. Reconnect.");
       continue;
     }
     if (!connector.isReady(secrets)) continue;
-    const stat = { accounts: 0, rows: 0 } as SyncSummary["platforms"][string];
-    summary.platforms[platform] = stat;
 
     try {
       if (connector.prepare) {
         const next = await connector.prepare(secrets);
-        if (next !== secrets) await saveSecrets(orgId, platform, next, "connected");
+        if (next !== secrets) await saveSecrets(conn.id, next);
         secrets = next;
       }
 
       // 1. Discover accounts (new client accounts appear automatically).
-      for (const a of await connector.listAccounts(secrets)) {
-        await db
-          .insert(adAccounts)
-          .values({
-            id: `${orgId}:${platform}:${a.externalId}`,
-            orgId,
-            platform,
-            externalId: a.externalId,
-            name: a.name,
-            currency: a.currency,
-            timezone: a.timezone,
-            extra: a.extra ?? {},
-          })
-          .onConflictDoUpdate({
-            target: adAccounts.id,
-            set: { name: a.name, currency: a.currency, timezone: a.timezone, extra: a.extra ?? {} },
-          });
-      }
+      await saveAccounts(conn, await connector.listAccounts(secrets));
 
       // 2. Pull daily campaign stats, least recently synced first.
       const accounts = await db
         .select()
         .from(adAccounts)
-        .where(and(eq(adAccounts.orgId, orgId), eq(adAccounts.platform, platform)))
+        .where(and(eq(adAccounts.orgId, orgId), eq(adAccounts.connectionId, conn.id)))
         .orderBy(sql`${adAccounts.lastSyncedAt} asc nulls first`);
-      stat.accounts = accounts.length;
+      stat.accounts += accounts.length;
 
       let authFailure: AuthError | null = null;
       await pool(accounts, CONCURRENCY, async (acct) => {
@@ -153,10 +137,10 @@ async function syncPlatforms(orgId: number, org: typeof orgs.$inferSelect, summa
         }
       });
       if (authFailure) throw authFailure;
-      await setStatus(orgId, platform, "connected", null);
+      await setStatus(conn.id, "connected", null);
     } catch (e: any) {
-      stat.error = e.message;
-      await setStatus(orgId, platform, e instanceof AuthError ? "needs_auth" : "error", String(e.message).slice(0, 500));
+      fail(e.message);
+      await setStatus(conn.id, e instanceof AuthError ? "needs_auth" : "error", String(e.message).slice(0, 500));
     }
   }
 

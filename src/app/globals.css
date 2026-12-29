@@ -506,6 +506,15 @@ dialog.modal[open] { animation: pop-in 0.18s var(--ease); }
 /* ============ grids of cards (platforms, clients, people) ============ */
 .platforms { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
 .platform { display: grid; gap: 14px; padding: 20px 22px; }
+/* One saved login on a platform card */
+.platforms { align-items: start; }
+.platform { grid-template-columns: minmax(0, 1fr); }
+.login { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; border-top: 1px solid var(--border); padding-top: 14px; }
+.login .between { flex-wrap: nowrap; gap: 10px; }
+.login .badge { flex: none; }
+.login-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.login-client { flex-wrap: nowrap; align-items: center; }
+.login-client > :not(button, input) { flex: 1 1 0; min-width: 0; }
 .platform .logo { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #fff; font-weight: 700; box-shadow: 0 8px 20px -10px currentColor; }
 .platform .meta-line { display: flex; gap: 12px; align-items: center; }
 .platform svg.spark { width: 132px; height: 40px; }

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSession } from "@/lib/auth";
-import { loadSecrets, saveSecrets } from "@/lib/connections";
+import { ownClient } from "@/lib/clients";
+import { addConnection, matchLogin, saveAccounts, saveSecrets } from "@/lib/connections";
 import { PLATFORMS, type Platform } from "@/lib/db";
 import { connectors } from "@/lib/platforms";
 
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ plat
   };
 
   const sp = req.nextUrl.searchParams;
-  const [state, orgId, region] = (req.cookies.get(`oauth_${p}`)?.value ?? "").split(".");
+  const [state, orgId, region, askedId, clientParam] = (req.cookies.get(`oauth_${p}`)?.value ?? "").split(".");
   if (!state || sp.get("state") !== state || Number(orgId) !== session.orgId) return back(`err=${p}`);
 
   try {
@@ -29,13 +30,18 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ plat
     // Confirm the new access actually works before calling it connected.
     const ready = connector.prepare ? await connector.prepare(tokens) : tokens;
     const accounts = await connector.listAccounts(ready);
-    await saveSecrets(session.orgId, p, ready, "connected");
-    return back(`connected=${p}&n=${accounts.length}`);
+    const asked = askedId ? Number(askedId) : null;
+    const same = await matchLogin(session.orgId, p, accounts, asked);
+    const conn = same ?? (await addConnection(session.orgId, p, ready, await ownClient(session.orgId, clientParam)));
+    if (same) await saveSecrets(same.id, ready);
+    await saveAccounts(conn, accounts);
+    // Clicked Reconnect but signed in as someone else: say it was added, not swapped.
+    return back(`connected=${p}&n=${accounts.length}${asked && !same ? "&separate=1" : ""}`);
   } catch (e: any) {
-    // Cancelled or failed while reconnecting: keep the login already saved.
-    const saved = await loadSecrets(session.orgId, p).catch(() => ({}));
-    if (connector.isReady(saved)) return back(`err=${p}&kept=1`);
-    await saveSecrets(session.orgId, p, {}, "error", `Sign-in failed: ${String(e.message).slice(0, 300)}`);
-    return back(`err=${p}`);
+    // Cancelled or failed: every saved login stays as it was. The reason goes in
+    // a short-lived cookie, not the address, so a link can't put words on the page.
+    const res = back(`err=${p}`);
+    res.cookies.set("connect_error", String(e?.message ?? e).slice(0, 300), { httpOnly: true, secure: req.nextUrl.protocol === "https:", sameSite: "lax", path: "/app/connections", maxAge: 60 });
+    return res;
   }
 }

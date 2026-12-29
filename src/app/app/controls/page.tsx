@@ -33,7 +33,7 @@ export default async function Controls({ searchParams }: { searchParams: Promise
     campaigns(range.from, range.to, filter, LIMIT),
     recentActions(org.id).catch(() => []),
   ]);
-  const live = state === "ready" ? await liveStatuses(org.id, "campaign", camps.map((c) => c.campaignId)) : new Map<string, string>();
+  const live = state === "ready" ? await liveStatuses(org.id, "campaign", camps.map((c) => ({ id: c.campaignId, accountId: c.accountId }))) : new Map<string, string>();
   const rows: CampaignControlRow[] = camps.map((c) => ({
     accountId: c.accountId,
     campaignId: c.campaignId,

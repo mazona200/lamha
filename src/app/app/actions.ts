@@ -2,7 +2,7 @@
 
 // Every action re-reads the session and scopes writes to session.orgId, so a
 // crafted form can never touch another workspace's rows.
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -13,9 +13,10 @@ import { isHex, LOGO_MAX_BYTES, LOGO_TYPES, sanitizeStyle, STYLE_KEYS, THEMES, t
 import { SITE, CURRENCIES, TIMEZONES } from "@/lib/config";
 import { buildDigest } from "@/lib/digest";
 import { sendEmail } from "@/lib/email";
-import { removeConnection } from "@/lib/connections";
+import { getConnection, removeConnection } from "@/lib/connections";
+import { ownClient } from "@/lib/clients";
 import { hashPassword, randomPassword, verifyPassword } from "@/lib/crypto";
-import { adAccounts, alertActions, clients, getDb, invoices, notes, orgs, PLATFORMS, users, type InvoiceLine, type Platform } from "@/lib/db";
+import { adAccounts, alertActions, clients, connections, getDb, invoices, notes, orgs, PLATFORMS, users, type InvoiceLine, type Platform } from "@/lib/db";
 import { draftMonth, invoiceTotals } from "@/lib/invoices";
 import { addManualEntry, deleteManualEntry, importCsv, validate, type ManualInput } from "@/lib/manual";
 import { sanitizeLayout, sanitizePersonal, RESULT_TYPES } from "@/lib/layout";
@@ -54,9 +55,20 @@ function styleFrom(fd: FormData) {
 
 export async function disconnect(fd: FormData) {
   const s = await requireAdmin();
-  const p = str(fd, "platform");
-  if (!(PLATFORMS as readonly string[]).includes(p)) return;
-  await removeConnection(s.orgId, p as Platform);
+  await removeConnection(s.orgId, Number(fd.get("id")));
+  revalidatePath("/app/connections");
+}
+
+// Which client a login belongs to. Its ad accounts without a client go to them;
+// accounts that already have one stay put.
+export async function setConnectionClient(fd: FormData) {
+  const s = await requireAdmin();
+  const db = getDb();
+  const conn = await getConnection(s.orgId, Number(fd.get("id")));
+  if (!conn) return;
+  const clientId = await ownClient(s.orgId, str(fd, "clientId"));
+  await db.update(connections).set({ clientId }).where(eq(connections.id, conn.id));
+  if (clientId != null) await db.update(adAccounts).set({ clientId }).where(and(eq(adAccounts.orgId, s.orgId), eq(adAccounts.connectionId, conn.id), isNull(adAccounts.clientId)));
   revalidatePath("/app/connections");
 }
 

@@ -30,16 +30,12 @@ export default {
   underspending: "إنفاق أقل من المخطط",
 
   // Connections
-  "Sign in once per platform. Every ad account you manage is found automatically and refreshed every day.":
-    "سجّل الدخول مرة واحدة لكل منصة، وسنعثر تلقائيًا على كل حساب إعلاني تديره ونحدّثه يوميًا.",
   "{platform} connected — found 1 ad account. Click “Sync now” to pull the numbers straight away.":
     "تم ربط {platform} — عثرنا على حساب إعلاني واحد. اضغط «مزامنة الآن» لجلب الأرقام فورًا.",
   "{platform} connected — found {n} ad accounts. Click “Sync now” to pull the numbers straight away.":
     "تم ربط {platform} — عدد الحسابات الإعلانية التي عثرنا عليها: {n}. اضغط «مزامنة الآن» لجلب الأرقام فورًا.",
   "{platform} connected — found your ad accounts. Click “Sync now” to pull the numbers straight away.":
     "تم ربط {platform} — عثرنا على حساباتك الإعلانية. اضغط «مزامنة الآن» لجلب الأرقام فورًا.",
-  "That connection didn’t go through. The card below shows what went wrong.": "لم يكتمل الربط. توضّح البطاقة أدناه سبب المشكلة.",
-  "That connection didn’t go through. Your existing connection was kept as it was.": "لم يكتمل الربط. بقي الربط الحالي كما هو.",
   Connected: "مربوط",
   "Reconnect needed": "يلزم إعادة الربط",
   "Not connected": "غير مربوط",
@@ -151,6 +147,14 @@ export default {
   "(comma-separated)": "(مفصولة بفواصل)",
   "A “result” for this client is": "«النتيجة» لهذا العميل هي",
   "(drives cost per result)": "(تُحتسب منها تكلفة النتيجة)",
+  "That connection didn’t go through. Logins you already had were kept as they were.": "لم يكتمل الربط. بقيت حسابات الدخول الموجودة كما هي.",
+  "You signed in as someone else, so it was added as a separate login. The one you had is unchanged.": "سجّلت الدخول بحساب آخر، فأُضيف كحساب منفصل. ولم يتغيّر الحساب الموجود.",
+  "Add a login for your agency, and one for any client who has their own. Every ad account is found automatically and refreshed every day.": "أضف حساب دخول لوكالتك، وحسابًا لكل عميل لديه حسابه الخاص. نجد كل الحسابات الإعلانية تلقائيًا ونحدّثها يوميًا.",
+  "No ad accounts of its own": "لا توجد حسابات إعلانية خاصة به",
+  "Whose login is this?": "لمن هذا الحساب؟",
+  "Agency login (several clients)": "حساب الوكالة (عدة عملاء)",
+  "Add another login": "إضافة حساب دخول آخر",
+  "Sign out of {platform} in this browser first, or it will use the same login again.": "سجّل الخروج من {platform} في هذا المتصفح أولًا، وإلا فسيُستخدم الحساب نفسه مرة أخرى.",
   "Delete client": "حذف العميل",
   "Client not found.": "العميل غير موجود.",
   "Client deleted.": "تم حذف العميل.",
