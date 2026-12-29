@@ -6,7 +6,9 @@ import type { FlowData } from "@/lib/flow";
 import { count, money, safeDiv } from "@/lib/format";
 import { useDateLocale, useLang, useT } from "@/lib/i18n/client";
 
-const COLORS = ["#ffc53d", "#5cc8ff", "#ff7ab8", "#7df0b2", "#ff9457", "#b79bff", "#e8e06a"];
+// Flat paper colours on the orange page, each with the text colour that reads on it.
+const COLORS = ["#ffd23f", "#1f4bff", "#ffc2dd", "#0b6b49", "#fff3e2", "#7a1230", "#9fdcff"];
+const INKS = ["#1c0d05", "#ffffff", "#1c0d05", "#ffffff", "#1c0d05", "#ffffff", "#1c0d05"];
 const RESULTS = ["Purchases", "Leads", "Conversations", "Other results", "No results"];
 const R = RESULTS.length;
 const SPEED = 420;
@@ -58,6 +60,7 @@ export function FlowStage({ data, currency, title, children }: { data: FlowData;
     return a;
   }, [data]);
   const peak = Math.max(1, ...perDay);
+  const peakTotal = Math.max(1, sum(perDay)); // sizes the big number once, so it does not jump day by day
   const f = focus != null && focus < N ? focus : null;
   const spendOf = (n: number) => { let v = 0; for (let s = 0; s < S; s++) v += now.inn[s * N + n]; return v; };
 
@@ -132,9 +135,9 @@ export function FlowStage({ data, currency, title, children }: { data: FlowData;
       g.fill();
       g.restore();
     };
-    const put = (e: HTMLElement | null, x: number, y: number, on: boolean, o = 1) => {
+    const put = (e: HTMLElement | null, x: number, y: number, on: boolean, o = 1, end = false) => {
       if (!e) return;
-      e.style.insetInlineStart = `${x}px`;
+      e.style[end ? "insetInlineEnd" : "insetInlineStart"] = `${x}px`;
       e.style.top = `${y}px`;
       e.style.opacity = on ? String(o) : "0";
       e.style.visibility = on ? "visible" : "hidden";
@@ -154,8 +157,8 @@ export function FlowStage({ data, currency, title, children }: { data: FlowData;
       const small = W < 640;
       const gap = small ? 10 : 18;
       const minH = small ? 30 : 38;
-      const X = small ? [74, W * 0.42, W - 92] : [118, W * 0.44, W - 150];
-      const bar = 7;
+      const X = [0, W * (small ? 0.4 : 0.45), W];
+      const side = small ? 12 : 40;
       const eps = max * 0.0004;
       const sv = data.sources.map((_, s) => { let v = 0; for (let n = 0; n < N; n++) v += inn[s * N + n]; return v > eps ? v : 0; });
       const nv = data.nodes.map((_, n) => { let v = 0; for (let s = 0; s < S; s++) v += inn[s * N + n]; return v > eps ? v : 0; });
@@ -172,13 +175,13 @@ export function FlowStage({ data, currency, title, children }: { data: FlowData;
         let a = cn[n].y;
         for (let s = 0; s < S; s++) {
           const h = inn[s * N + n] * sc;
-          if (h > 0.4) { links.push({ x0: X[0] + bar, x1: X[1], a: so[s], b: a, h, n }); a += h; }
+          if (h > 0.4) { links.push({ x0: X[0], x1: X[1], a: so[s], b: a, h, n }); a += h; }
           so[s] += h;
         }
         a = cn[n].y;
         for (let r = 0; r < R; r++) {
           const h = out[n * R + r] * sc;
-          if (h > 0.4) { links.push({ x0: X[1] + bar, x1: X[2], a, b: ro[r], h, n }); a += h; }
+          if (h > 0.4) { links.push({ x0: X[1], x1: X[2], a, b: ro[r], h, n }); a += h; }
           ro[r] += h;
         }
       }
@@ -186,9 +189,9 @@ export function FlowStage({ data, currency, title, children }: { data: FlowData;
       g.clearRect(0, 0, W, H);
       g.save();
       if (rtl) { g.translate(W, 0); g.scale(-1, 1); }
-      for (const l of links) ribbon(l, COLORS[l.n % COLORS.length], 0.56 * dim[l.n]);
+      for (const l of links) ribbon(l, COLORS[l.n % COLORS.length], dim[l.n]);
       if (links.length && grow > 0.95) {
-        g.fillStyle = "#fff";
+        g.fillStyle = "#1c0d05";
         for (const q of dots) {
           q.t += q.s;
           if (q.t > 1) { q.t = 0; q.l = Math.random(); q.o = Math.random(); }
@@ -196,23 +199,22 @@ export function FlowStage({ data, currency, title, children }: { data: FlowData;
           const u = 1 - q.t;
           const m = (l.x0 + l.x1) / 2;
           const ease = 3 * u * q.t * q.t + q.t ** 3;
-          g.globalAlpha = 0.95 * dim[l.n] * Math.min(1, q.t * 8, u * 8);
+          g.globalAlpha = 0.8 * dim[l.n] * Math.min(1, q.t * 8, u * 8);
           g.beginPath();
-          g.arc(u ** 3 * l.x0 + 3 * u * q.t * m + q.t ** 3 * l.x1, l.a + (l.b - l.a) * ease + q.o * l.h, 1.6, 0, 7);
+          g.arc(u ** 3 * l.x0 + 3 * u * q.t * m + q.t ** 3 * l.x1, l.a + (l.b - l.a) * ease + (0.1 + q.o * 0.8) * l.h, small ? 1.7 : 2.3, 0, 7);
           g.fill();
         }
       }
       g.globalAlpha = 1;
-      g.fillStyle = "#f4efff";
-      cs.forEach((c) => c.h && g.fillRect(X[0], c.y, bar, c.h));
-      cr.forEach((c) => c.h && g.fillRect(X[2], c.y, bar, c.h));
-      cn.forEach((c, n) => { if (!c.h) return; g.globalAlpha = dim[n]; g.fillStyle = COLORS[n % COLORS.length]; g.fillRect(X[1], c.y, bar, c.h); });
       g.restore();
       g.globalAlpha = 1;
 
-      cs.forEach((c, i) => put(labs.s[i], 0, c.y + c.h / 2, c.h > 0));
-      cn.forEach((c, i) => put(labs.n[i], X[1] + bar + 4, c.y + c.h / 2, c.h > 0, dim[i] < 0.5 ? 0.45 : 1));
-      cr.forEach((c, i) => put(labs.r[i], X[2] + bar + 10, c.y + c.h / 2, c.h > 0));
+      cs.forEach((c, i) => put(labs.s[i], side, c.y + c.h / 2, c.h > 0));
+      cn.forEach((c, i) => {
+        put(labs.n[i], X[1], c.y + c.h / 2, c.h > 0, dim[i] < 0.5 ? 0.4 : 1);
+        labs.n[i]?.toggleAttribute("data-thin", c.h < 40); // text taller than its stream gets its own ground
+      });
+      cr.forEach((c, i) => put(labs.r[i], side, c.y + c.h / 2, c.h > 0, 1, true));
     };
 
     size();
@@ -237,7 +239,7 @@ export function FlowStage({ data, currency, title, children }: { data: FlowData;
       <header className="flow-head">
         <div>
           <h1>{title}</h1>
-          <div className="flow-total num" aria-live={playing ? "off" : "polite"}>{money(now.total, currency)}</div>
+          <div className="flow-total num" style={{ "--len": money(peakTotal, currency).length } as React.CSSProperties} aria-live={playing ? "off" : "polite"}>{money(now.total, currency)}</div>
           <p>
             <b>{when}</b>
             <span>{t("{n} results", { n: count(now.results) })}</span>
@@ -268,7 +270,7 @@ export function FlowStage({ data, currency, title, children }: { data: FlowData;
           return <div key={s} className="flow-lab" data-lab={`s${i}`}><b>{t(s)}</b><span className="num">{money(v, currency, { compact: true })}</span></div>;
         })}
         {data.nodes.map((n, i) => (
-          <button key={n.id} type="button" className="flow-lab pick" data-lab={`n${i}`} aria-pressed={f === i} onClick={() => setFocus(f === i ? null : i)}>
+          <button key={n.id} type="button" className="flow-lab pick" data-lab={`n${i}`} style={{ "--c": COLORS[i % COLORS.length], "--i": INKS[i % INKS.length] } as React.CSSProperties} aria-pressed={f === i} onClick={() => setFocus(f === i ? null : i)}>
             <b><bdi>{n.name}</bdi></b><span className="num">{money(spendOf(i), currency, { compact: true })}</span>
           </button>
         ))}
