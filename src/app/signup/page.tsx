@@ -7,7 +7,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { packageFromForm, packageFromQuery } from "@/lib/plans";
 import { getSession, startSession } from "@/lib/auth";
 import { callerIp, signupLimits, takeAttempt } from "@/lib/throttle";
-import { CURRENCIES, TIMEZONES } from "@/lib/config";
+import { CURRENCIES, SITE, TIMEZONES } from "@/lib/config";
 import { hashPassword } from "@/lib/crypto";
 import { getDb, orgs, users } from "@/lib/db";
 import { getLang, getT } from "@/lib/i18n/server";
@@ -20,6 +20,7 @@ export async function generateMetadata() {
 
 async function signup(formData: FormData) {
   "use server";
+  if (SITE.isPrivate) redirect("/login");
   const get = (k: string) => String(formData.get(k) ?? "").trim();
   const agency = get("agency");
   const name = get("name");
@@ -65,6 +66,7 @@ const ERRORS: Record<string, string> = {
 
 export default async function SignupPage({ searchParams }: { searchParams: Promise<{ error?: string; platforms?: string; clients?: string }> }) {
   if (await getSession()) redirect("/app");
+  if (SITE.isPrivate) redirect("/login");
   const { error, platforms, clients } = await searchParams;
   const t = await getT();
   return (

@@ -7,7 +7,7 @@ import { PackageBuilder } from "@/components/PackageBuilder";
 import { ALWAYS_INCLUDED, DEFAULT_PACKAGE } from "@/lib/plans";
 import { PublicFooter, PublicHeader } from "@/components/PublicChrome";
 import { getSession } from "@/lib/auth";
-import { BRAND } from "@/lib/config";
+import { BRAND, SITE } from "@/lib/config";
 import { getT } from "@/lib/i18n/server";
 
 const FEATURES = [
@@ -29,6 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Landing() {
   if (await getSession()) redirect("/app");
+  if (SITE.isPrivate) redirect("/login");
   const t = await getT();
   return (
     <div className="public backdrop theme-dark">

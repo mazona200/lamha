@@ -1,6 +1,19 @@
-// Product branding. Override with env vars if the name ever changes.
+// One codebase, two sites. NEXT_PUBLIC_SITE picks which one a deployment is:
+//   pace (default)  the public product: home page, sign-up, packages
+//   dblshot         dblshot's own site: their name and logo, invited logins only
+const SITES = {
+  pace: { name: "Pace", isPrivate: false },
+  dblshot: { name: "Dblshot", isPrivate: true },
+} as const;
+export type SiteId = keyof typeof SITES;
+
+const wanted = process.env.NEXT_PUBLIC_SITE || "pace";
+// A typo must not turn a private site public, so an unknown value stops the build.
+if (!Object.hasOwn(SITES, wanted)) throw new Error(`NEXT_PUBLIC_SITE is "${wanted}"; use ${Object.keys(SITES).join(" or ")}.`);
+export const SITE = { id: wanted as SiteId, ...SITES[wanted as SiteId], assets: `/site/${wanted}` };
+
 export const BRAND = {
-  name: process.env.NEXT_PUBLIC_BRAND_NAME ?? "Pace",
+  name: process.env.NEXT_PUBLIC_BRAND_NAME || SITE.name,
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "",
   // Legal entity named in the Terms and Privacy Policy.
   company: process.env.NEXT_PUBLIC_COMPANY_NAME ?? "",

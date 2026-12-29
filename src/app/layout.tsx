@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo_Black, Cairo, Cormorant_Garamond, Geist, Geist_Mono, IBM_Plex_Sans, Instrument_Serif, Inter, Inter_Tight, JetBrains_Mono, Manrope, Plus_Jakarta_Sans, Space_Grotesk, Space_Mono } from "next/font/google";
-import { BRAND } from "@/lib/config";
+import { BRAND, SITE } from "@/lib/config";
 import { dirOf } from "@/lib/i18n";
 import { I18nProvider } from "@/lib/i18n/client";
 import { getLang, getT } from "@/lib/i18n/server";
@@ -29,6 +29,9 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: t("{brand} — ad reporting for agencies", { brand: BRAND.name }), template: `%s · ${BRAND.name}` },
     description: t("Every client's Meta, Google, TikTok, Snapchat and Amazon ads in one dashboard. Automatic daily sync, client logins, any currency."),
     applicationName: BRAND.name,
+    icons: { icon: `${SITE.assets}/icon.png`, apple: `${SITE.assets}/apple-icon.png` },
+    // A private site stays out of search results.
+    robots: SITE.isPrivate ? { index: false, follow: false } : undefined,
     formatDetection: { telephone: false },
   };
 }

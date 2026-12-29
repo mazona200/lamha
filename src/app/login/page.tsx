@@ -6,6 +6,7 @@ import { AuthShowcase } from "@/components/AuthShowcase";
 import { SubmitButton } from "@/components/SubmitButton";
 import { getSession, startSession } from "@/lib/auth";
 import { verifyNothing, verifyPassword } from "@/lib/crypto";
+import { SITE } from "@/lib/config";
 import { clients, getDb, users } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 import { callerIp, loginLimits, takeAttempt } from "@/lib/throttle";
@@ -59,8 +60,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <input name="password" type="password" autoComplete="current-password" required />
           </label>
           <SubmitButton className="btn lg block glow" pendingText={t("Signing in…")}>{t("Sign in")} →</SubmitButton>
-          <div className="auth-or"><span>{t("New here?")}</span></div>
-          <Link href="/signup" className="btn secondary lg block">{t("Create a workspace")}</Link>
+          {!SITE.isPrivate && (
+            <>
+              <div className="auth-or"><span>{t("New here?")}</span></div>
+              <Link href="/signup" className="btn secondary lg block">{t("Create a workspace")}</Link>
+            </>
+          )}
         </form>
         <AuthShowcase />
       </div>

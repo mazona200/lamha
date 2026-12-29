@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
 import { DesignPicker } from "@/components/DesignPicker";
 import { getOrg, requireAdmin } from "@/lib/auth";
-import { CURRENCIES, TIMEZONES } from "@/lib/config";
+import { SITE, CURRENCIES, TIMEZONES } from "@/lib/config";
 import { LANG_NAMES, LANGS } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { count, eq } from "drizzle-orm";
@@ -61,7 +61,7 @@ export default async function Settings() {
                     <div className="card-head">
                       <div>
                         <h2>{t("Workspace")}</h2>
-                        <div className="sub">{t("Free during beta")}</div>
+                        {!SITE.isPrivate && <div className="sub">{t("Free during beta")}</div>}
                       </div>
                     </div>
                     <div className="card-body">
@@ -134,7 +134,8 @@ export default async function Settings() {
               </div>
             ),
           },
-          {
+          // dblshot has no packages or billing.
+          ...(SITE.isPrivate ? [] : [{
             id: "package",
             label: t("Package"),
             content: (
@@ -164,7 +165,7 @@ export default async function Settings() {
                 </div>
               </section>
             ),
-          },
+          }]),
           {
             id: "design",
             label: t("Design"),

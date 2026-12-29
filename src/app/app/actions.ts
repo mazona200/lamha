@@ -10,7 +10,7 @@ import { canManageLogin, getOrg, requireAdmin, requireSession, setLangCookie, st
 import { isLang, type T } from "@/lib/i18n";
 import { getLang, getT } from "@/lib/i18n/server";
 import { isHex, LOGO_MAX_BYTES, LOGO_TYPES, sanitizeStyle, STYLE_KEYS, THEMES, type Theme } from "@/lib/branding";
-import { CURRENCIES, TIMEZONES } from "@/lib/config";
+import { SITE, CURRENCIES, TIMEZONES } from "@/lib/config";
 import { buildDigest } from "@/lib/digest";
 import { sendEmail } from "@/lib/email";
 import { removeConnection } from "@/lib/connections";
@@ -508,6 +508,7 @@ export async function deleteWorkspace(_: Result | null, fd: FormData): Promise<R
 export async function savePlan(_: Result | null, fd: FormData): Promise<Result> {
   const s = await requireAdmin();
   const t = await getT();
+  if (SITE.isPrivate) return { ok: false, message: t("Packages aren’t used on this site.") };
   const pkg = packageFromForm(fd);
   if (!pkg) return { ok: false, message: t("Pick at least one platform.") };
   await getDb().update(orgs).set({ plan: "custom", package: pkg }).where(eq(orgs.id, s.orgId));

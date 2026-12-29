@@ -1,3 +1,4 @@
+import { BRAND } from "../config";
 import { AR } from "./ar";
 
 // Interface languages. English strings are the keys: t("Overview") returns the
@@ -14,6 +15,8 @@ export const LANG_NAMES: Record<Lang, string> = { en: "English", ar: "العرب
 
 export function translate(lang: Lang, s: string, vars?: Record<string, string | number>) {
   let out = lang === "ar" ? (AR[s] ?? s) : s;
+  // The text is written for Pace; other sites show their own name.
+  if (BRAND.name !== "Pace") out = out.replace(/\bPace\b/g, () => BRAND.name);
   if (vars) out = out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
   return out;
 }

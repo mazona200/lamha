@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import { setPublicLang } from "@/app/lang-actions";
-import { BRAND } from "@/lib/config";
+import { BRAND, SITE } from "@/lib/config";
 import { LANG_NAMES } from "@/lib/i18n";
 import { getLang, getT } from "@/lib/i18n/server";
 import { BrandMark } from "./BrandMark";
@@ -33,7 +33,7 @@ export async function PublicHeader({ minimal = false }: { minimal?: boolean }) {
         {!minimal && (
           <nav aria-label={t("Account")}>
             <Link href="/login" className="btn ghost">{t("Sign in")}</Link>
-            <Link href="/signup" className="btn">{t("Start free")}</Link>
+            {!SITE.isPrivate && <Link href="/signup" className="btn">{t("Start free")}</Link>}
           </nav>
         )}
       </div>

@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { findings, portfolio } from "@/lib/audit";
 import { brandCss } from "@/lib/branding";
-import { BRAND } from "@/lib/config";
+import { BRAND, SITE } from "@/lib/config";
 import { audits, getDb, orgs } from "@/lib/db";
 import { money } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
@@ -123,7 +123,7 @@ export default async function AuditPage({ params }: { params: Promise<{ token: s
 
       <footer className="audit-foot small subtle">
         {p.clients >= 3 ? t("Compared with {n} brands {agency} manages, last 90 days.", { n: p.clients, agency: org.name }) : t("Comparisons appear once the agency manages enough brands to compare fairly.")}{" "}
-        {t("Made with")} <Link href="/">{BRAND.name}</Link>
+        {!SITE.isPrivate && <>{t("Made with")} <Link href="/">{BRAND.name}</Link></>}
       </footer>
     </div>
   );

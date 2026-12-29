@@ -12,10 +12,10 @@ const ORBIT: Source[] = ["meta", "google", "tiktok", "snapchat", "amazon", "tala
 // Example messages cycling on the sign-in side: what Pace does, shown as
 // the alerts and numbers an agency would see.
 const MOMENTS = [
-  { tone: "bad", title: "Overspend caught", body: "Herbs India would pass its budget by EGP 12K. Flagged 9 days early." },
+  { tone: "bad", title: "Overspend caught", body: "Olive & Thyme would pass its budget by EGP 12K. Flagged 9 days early." },
   { tone: "good", title: "True ROAS 3.8×", body: "Ads claimed 5.7×. After COD cancellations and returns, this is the real number." },
-  { tone: "warn", title: "Ads stopped spending", body: "Isis spent nothing since 10:00. Card declined on Meta." },
-  { tone: "good", title: "Client approved", body: "Stitch & Seed approved the November budget from their phone." },
+  { tone: "warn", title: "Ads stopped spending", body: "Nour Home spent nothing since 10:00. Card declined on Meta." },
+  { tone: "good", title: "Client approved", body: "Blue Door approved the November budget from their phone." },
 ] as const;
 
 export function AuthShowcase() {

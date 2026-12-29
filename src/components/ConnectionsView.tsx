@@ -5,6 +5,7 @@ import type { StoreCard } from "./StoreConnections";
 import { dateTime } from "@/lib/format";
 import type { Lang, T } from "@/lib/i18n";
 import { MARKET_LABEL } from "@/lib/marketplace";
+import { SITE } from "@/lib/config";
 import { cleanPackage, sourceOfPlatform } from "@/lib/plans";
 import { connectors } from "@/lib/platforms";
 import { appConfigured } from "@/lib/platforms/types";
@@ -60,7 +61,7 @@ export function ConnectionsView({
   const pkg = cleanPackage(packageRaw as Parameters<typeof cleanPackage>[0]);
   const outside = (platform: string) => {
     const src = sourceOfPlatform(platform);
-    return pkg != null && src != null && !pkg.platforms.includes(src) ? <span className="badge plain" title={t("Change it in Settings → Package")}>{t("Not in your package · free in beta")}</span> : null;
+    return !SITE.isPrivate && pkg != null && src != null && !pkg.platforms.includes(src) ? <span className="badge plain" title={t("Change it in Settings → Package")}>{t("Not in your package · free in beta")}</span> : null;
   };
 
   return (

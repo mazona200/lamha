@@ -53,6 +53,7 @@ export default {
   "Welcome back": "مرحبًا بعودتك",
   "Sign in to your agency or client dashboard.": "سجّل الدخول إلى لوحة وكالتك أو لوحة العميل.",
   "That email and password don’t match.": "البريد الإلكتروني وكلمة المرور غير متطابقين.",
+  "Packages aren’t used on this site.": "الباقات غير مستخدمة في هذا الموقع.",
   "Too many tries. Wait 15 minutes, then try again.": "محاولات كثيرة. انتظر 15 دقيقة ثم حاول مرة أخرى.",
   "Too many sign-ups from this connection. Try again in an hour.": "عمليات تسجيل كثيرة من هذا الاتصال. حاول مرة أخرى بعد ساعة.",
   Email: "البريد الإلكتروني",
