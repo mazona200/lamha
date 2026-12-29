@@ -1,5 +1,5 @@
 import "server-only";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, gt, lte, max, sql } from "drizzle-orm";
 import { addDays, todayISO } from "./config";
 import { adAccounts, clients, dailyStats, getDb } from "./db";
 import type { T } from "./i18n";
@@ -15,10 +15,23 @@ export const RESULT_KEYS = ["purchases", "leads", "messages", "other"] as const;
 export type FlowNode = { id: string; name: string; href: string | null };
 // [day, source, node, spend, results, purchases, leads, messages, other]
 export type FlowCell = [number, number, number, number, number, number, number, number, number];
-export type FlowData = { days: string[]; sources: string[]; nodes: FlowNode[]; cells: FlowCell[]; by: "client" | "campaign" };
+export type FlowData = { days: string[]; sources: string[]; nodes: FlowNode[]; cells: FlowCell[]; by: "client" | "campaign"; current: boolean };
 
+// The last 30 days or, when nothing was spent in them, the 30 days up to the
+// last day with spend (`current` is false and the page shows the dates).
 export async function flowData(orgId: number, timeZone: string, t: T, clientId?: number): Promise<FlowData> {
-  const to = todayISO(timeZone);
+  const today = todayISO(timeZone);
+  const now = await flowUntil(today, today, orgId, t, clientId);
+  if (now.nodes.length) return now;
+  const [last] = await getDb()
+    .select({ date: max(dailyStats.date) })
+    .from(dailyStats)
+    .innerJoin(adAccounts, eq(adAccounts.id, dailyStats.accountId))
+    .where(and(eq(adAccounts.orgId, orgId), clientId == null ? undefined : eq(adAccounts.clientId, clientId), gt(dailyStats.spendBase, 0), lte(dailyStats.date, today)));
+  return last?.date ? flowUntil(last.date, today, orgId, t, clientId) : now;
+}
+
+async function flowUntil(to: string, today: string, orgId: number, t: T, clientId?: number): Promise<FlowData> {
   const from = addDays(to, -(FLOW_DAYS - 1));
   const filter = { orgId, clientIds: clientId == null ? undefined : [clientId] };
   const byCampaign = clientId != null;
@@ -69,5 +82,5 @@ export async function flowData(orgId: number, timeZone: string, t: T, clientId?:
     [r.spend, r.conversions, p, l, m, Math.max(0, r.conversions - p - l - m)].forEach((v, i) => (c[i + 3] += v));
     cells.set(id, c);
   }
-  return { days, sources: present.map((s) => SOURCE_LABEL[s]), nodes, cells: [...cells.values()], by: byCampaign ? "campaign" : "client" };
+  return { days, sources: present.map((s) => SOURCE_LABEL[s]), nodes, cells: [...cells.values()], by: byCampaign ? "campaign" : "client", current: to === today };
 }

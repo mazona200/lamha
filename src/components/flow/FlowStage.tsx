@@ -225,7 +225,9 @@ export function FlowStage({ data, currency, title, children }: { data: FlowData;
   }, [data, N, S, rtl]);
 
   const dayLabel = (i: number) => new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${data.days[i]}T00:00:00Z`));
-  const when = day == null ? t("Last {n} days", { n: data.days.length }) : day === last ? `${dayLabel(day)} (${t("so far")})` : dayLabel(day);
+  const short = (i: number) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${data.days[i]}T00:00:00Z`));
+  const whole = data.current ? t("Last {n} days", { n: data.days.length }) : t("{from} to {to}, the latest with spend", { from: short(0), to: short(last) });
+  const when = day == null ? whole : day === last && data.current ? `${dayLabel(day)} (${t("so far")})` : dayLabel(day);
   const unit = data.by === "client" ? "{n} clients" : "{n} campaigns";
   const active = data.nodes.filter((_, n) => spendOf(n) > 0).length;
   const picked = f == null ? null : { node: data.nodes[f], spend: spendOf(f), res: now.res[f], color: COLORS[f % COLORS.length] };

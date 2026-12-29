@@ -60,5 +60,6 @@ export default {
   "Saved {n} budgets.": "تم حفظ الميزانيات: {n}.",
   "No budgets to mix yet": "لا توجد ميزانيات بعد",
   "Add a client with a monthly budget, or give an ad account to a client, and it appears here.": "أضف عميلًا بميزانية شهرية، أو اربط حسابًا إعلانيًا بعميل، وسيظهر هنا.",
+  "{from} to {to}, the latest with spend": "من {from} إلى {to}، أحدث فترة فيها إنفاق",
   "Back": "رجوع",
 } satisfies Dict;
