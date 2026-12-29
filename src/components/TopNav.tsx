@@ -1,28 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { IconChevron, IconLogout } from "./icons";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { BrandMark } from "./BrandMark";
+import { ICONS, IconBell, IconChevron, IconLogout, IconSearch, IconSpark } from "./icons";
 import { useLang, useT } from "@/lib/i18n/client";
 import type { NavGroup } from "./AppShell";
 
-// Desktop top bar: plain links for unlabelled groups, a dropdown per labelled
-// group, and the account group under the avatar. Phones keep the sidebar.
-export function TopNav({
-  brand,
-  workspace,
-  logo,
-  user,
-  initials,
-  groups,
-  isActive,
-  path,
-  logout,
-  switchLang,
-  lookSwitch,
-}: {
-  brand: string;
+type Chrome = {
   workspace: string;
   logo?: string | null;
   user: { name: string; email: string };
@@ -31,144 +17,171 @@ export function TopNav({
   isActive: (href: string) => boolean;
   path: string;
   logout: () => Promise<void>;
-  switchLang?: (fd: FormData) => Promise<void>;
-  lookSwitch?: React.ReactNode;
-}) {
-  const t = useT();
-  const lang = useLang();
+};
+
+// One menu open at a time; closes on outside press, Escape and page change.
+function useMenu(path: string) {
   const [open, setOpen] = useState<string | null>(null);
   const ref = useRef<HTMLElement>(null);
-
   useEffect(() => setOpen(null), [path]);
   useEffect(() => {
     if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(null);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(null);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
+    const down = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(null); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(null); };
+    document.addEventListener("mousedown", down);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", key); };
   }, [open]);
+  return { open, ref, toggle: (id: string) => setOpen((o) => (o === id ? null : id)) };
+}
 
-  // A white pill that slides to the current page, like a toggle switch.
-  const links = useRef<HTMLElement>(null);
-  const [pill, setPill] = useState<{ x: number; w: number; ready: boolean } | null>(null);
-  useLayoutEffect(() => {
-    const place = () => {
-      const box = links.current;
-      const el = box?.querySelector<HTMLElement>(':scope > [aria-current="page"], :scope > .topnav-menu > [data-active]');
-      if (!box || !el) return setPill(null);
-      const b = box.getBoundingClientRect();
-      const r = el.getBoundingClientRect();
-      setPill((p) => ({ x: r.left - b.left, w: r.width, ready: p != null }));
-    };
-    place();
-    window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
-  }, [path, lang]);
-
+// Desktop: green icon pills down the side. Unlabelled links sit in the bar,
+// each labelled group opens beside it, account links live in the lower pill.
+export function Rail({ workspace, logo, groups, isActive, path, logout }: Chrome) {
+  const t = useT();
+  const { open, ref, toggle } = useMenu(path);
+  const main = groups.filter((g) => !g.account);
   const account = groups.find((g) => g.account);
-  const toggle = (id: string) => setOpen((o) => (o === id ? null : id));
-
   return (
-    <header className="topnav" ref={ref} aria-label={t("Main navigation")}>
-      <Link href="/app" className="topnav-brand" aria-label={t("{name} home", { name: workspace })}>
-        {logo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="brand-logo on-light" src={logo} alt={workspace} />
-        ) : (
-          <>
-            <BrandMark size={26} />
-            <span className="brand-name">{brand}</span>
-          </>
-        )}
+    <aside className="rail" ref={ref} aria-label={t("Main navigation")}>
+      <Link href="/app" className="rail-logo" aria-label={t("{name} home", { name: workspace })}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {logo ? <img src={logo} alt="" /> : <BrandMark size={30} />}
       </Link>
-
-      <nav className="topnav-links" ref={links}>
-        {pill && <span className="topnav-pill" data-ready={pill.ready || undefined} style={{ width: pill.w, transform: `translateX(${pill.x}px)` }} aria-hidden />}
-        {groups.filter((g) => !g.account).map((g, i) => {
-          if (!g.label) {
-            return g.links.map((l) => (
-              <Link key={l.href} href={l.href} className="topnav-link" aria-current={isActive(l.href) ? "page" : undefined}>
-                {l.label}
-                {l.badge && <span className="badge">{l.badge}</span>}
-              </Link>
-            ));
-          }
+      <nav className="rail-pill">
+        {main.map((g, i) => {
+          if (!g.label) return g.links.map((l) => <RailLink key={l.href} {...l} active={isActive(l.href)} />);
           const id = `g${i}`;
-          const active = g.links.some((l) => isActive(l.href));
-          const badge = g.links.find((l) => l.badge)?.badge;
+          const Icon = ICONS[g.icon ?? "layers"];
           return (
-            <div key={id} className="topnav-menu" data-open={open === id || undefined}>
-              <button
-                type="button"
-                className="topnav-link"
-                aria-expanded={open === id}
-                aria-haspopup="true"
-                data-active={active || undefined}
-                onClick={() => toggle(id)}
-              >
-                {g.label}
-                {badge && <span className="badge">{badge}</span>}
-                <IconChevron className="chev" />
+            <div key={id} className="rail-menu">
+              <button type="button" className="rail-item" data-tip={open ? undefined : g.label} aria-label={g.label} aria-expanded={open === id} aria-haspopup="true" data-active={g.links.some((l) => isActive(l.href)) || undefined} onClick={() => toggle(id)}>
+                <Icon />
+                {g.links.some((l) => l.badge) && <em />}
               </button>
               {open === id && (
-                <div className="topnav-panel" role="menu">
-                  {g.links.map((l) => (
-                    <Link key={l.href} href={l.href} role="menuitem" className="topnav-item" aria-current={isActive(l.href) ? "page" : undefined}>
-                      <span>{l.label}</span>
-                      {l.badge && <span className="badge">{l.badge}</span>}
-                    </Link>
-                  ))}
+                <div className="rail-panel" role="menu" aria-label={g.label}>
+                  <strong>{g.label}</strong>
+                  {g.links.map((l) => {
+                    const I = ICONS[l.icon];
+                    return <Link key={l.href} href={l.href} role="menuitem" aria-current={isActive(l.href) ? "page" : undefined}><I />{l.label}{l.badge && <span className="badge">{l.badge}</span>}</Link>;
+                  })}
                 </div>
               )}
             </div>
           );
         })}
       </nav>
+      <div className="rail-pill">
+        {account?.links.map((l) => <RailLink key={l.href} {...l} active={isActive(l.href)} />)}
+        <form action={logout}><button type="submit" className="rail-item" data-tip={t("Sign out")} aria-label={t("Sign out")}><IconLogout /></button></form>
+      </div>
+    </aside>
+  );
+}
 
-      <div className="topnav-end">
+function RailLink({ href, label, icon, badge, active }: NavGroup["links"][number] & { active: boolean }) {
+  const Icon = ICONS[icon];
+  return <Link href={href} className="rail-item" data-tip={label} aria-label={label} aria-current={active ? "page" : undefined}><Icon />{badge && <em />}</Link>;
+}
+
+// Desktop header: where you are, search, and you.
+export function TopNav({ workspace, user, initials, groups, isActive, path, logout, places, home, switchLang, lookSwitch }: Chrome & {
+  places: { name: string; href: string }[];
+  home: string;
+  switchLang?: (fd: FormData) => Promise<void>;
+  lookSwitch?: React.ReactNode;
+}) {
+  const t = useT();
+  const lang = useLang();
+  const { open, ref, toggle } = useMenu(path);
+  const links = groups.flatMap((g) => g.links);
+  const here = links.find((l) => isActive(l.href));
+  const place = places.find((p) => path === p.href || path.startsWith(`${p.href}/`));
+  const Icon = ICONS[here?.icon ?? "home"];
+  const account = groups.find((g) => g.account);
+  return (
+    <header className="bar-top" ref={ref}>
+      <div className="here">
+        <Link href={here?.href ?? home} aria-label={here?.label ?? t("Home")}><Icon /></Link>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m6 7 5 5-5 5M13 7l5 5-5 5" /></svg>
+        <span>{place?.name ?? here?.label ?? t("Home")}</span>
+      </div>
+      <Search places={places} links={links} />
+      <button type="button" className="round" onClick={() => window.dispatchEvent(new Event("open-analyst"))} aria-label={t("Ask the AI analyst")} title={t("Ask the AI analyst")}><IconSpark /></button>
+      <div className="bar-end">
         {lookSwitch}
         {switchLang && (
           <form action={switchLang}>
             <input type="hidden" name="lang" value={lang === "ar" ? "en" : "ar"} />
-            <button type="submit" className="topnav-link" lang={lang === "ar" ? "en" : "ar"} title={t("Language")}>
-              {lang === "ar" ? "English" : "العربية"}
-            </button>
+            <button type="submit" className="round" lang={lang === "ar" ? "en" : "ar"} aria-label={lang === "ar" ? "English" : "العربية"} title={lang === "ar" ? "English" : "العربية"}>{lang === "ar" ? "En" : "ع"}</button>
           </form>
         )}
-        <div className="topnav-menu" data-open={open === "me" || undefined}>
-          <button type="button" className="topnav-avatar" aria-expanded={open === "me"} aria-haspopup="true" aria-label={user.name} onClick={() => toggle("me")}>
-            <span className="avatar" aria-hidden>{initials}</span>
+        <Link href="/app/briefing" className="round" aria-label={t("Today’s briefing")} title={t("Today’s briefing")}><IconBell />{links.some((l) => l.badge) && <em />}</Link>
+        <div className="me">
+          <button type="button" className="me-chip" aria-expanded={open === "me"} aria-haspopup="true" onClick={() => toggle("me")}>
+            <span className="face f0" aria-hidden>{initials}</span>
+            <span><b>{user.name}</b><small>{workspace}</small></span>
+            <IconChevron />
           </button>
           {open === "me" && (
-            <div className="topnav-panel end" role="menu">
-              <div className="topnav-who">
-                <div style={{ fontWeight: 600 }}>{user.name}</div>
-                <div className="small subtle">{user.email}</div>
-                {!logo && <div className="small subtle">{workspace}</div>}
-              </div>
-              {account?.links.map((l) => (
-                <Link key={l.href} href={l.href} role="menuitem" className="topnav-item" aria-current={isActive(l.href) ? "page" : undefined}>
-                  <span>{l.label}</span>
-                </Link>
-              ))}
-              <form action={logout}>
-                <button type="submit" role="menuitem" className="topnav-item danger">
-                  <span>{t("Sign out")}</span>
-                  <IconLogout />
-                </button>
-              </form>
+            <div className="rail-panel me-panel" role="menu">
+              <small className="subtle">{user.email}</small>
+              {account?.links.map((l) => { const I = ICONS[l.icon]; return <Link key={l.href} href={l.href} role="menuitem" aria-current={isActive(l.href) ? "page" : undefined}><I />{l.label}</Link>; })}
+              <form action={logout}><button type="submit" role="menuitem"><IconLogout />{t("Sign out")}</button></form>
             </div>
           )}
         </div>
       </div>
     </header>
+  );
+}
+
+// Jump to a client or page by name. "/" puts the cursor here.
+function Search({ places, links }: { places: { name: string; href: string }[]; links: NavGroup["links"] }) {
+  const t = useT();
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [q, setQ] = useState("");
+  const [on, setOn] = useState(false);
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || document.querySelector("dialog[open]")) return;
+      e.preventDefault();
+      input.current?.focus();
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, []);
+  const word = q.trim().toLowerCase();
+  const known = new Set(places.map((p) => p.href));
+  const hits = [...places.map((p) => ({ ...p, kind: t("Client") })), ...links.filter((l) => !known.has(l.href)).map((l) => ({ name: l.label, href: l.href, kind: t("Page") }))]
+    .filter((x) => !word || x.name.toLowerCase().includes(word))
+    .slice(0, 8);
+  const go = (href: string) => { setOn(false); setQ(""); input.current?.blur(); router.push(href); };
+  return (
+    <div className="seek" role="search">
+      <IconSearch />
+      <input
+        ref={input} type="text" role="combobox" aria-expanded={on} aria-controls="seek-list" aria-activedescendant={on && hits[at] ? `seek-${at}` : undefined} aria-label={t("Find a client or page")}
+        placeholder={t("Find a client or page")} autoComplete="off" value={q}
+        onFocus={() => { setOn(true); setAt(0); }} onBlur={() => setOn(false)}
+        onChange={(e) => { setQ(e.target.value); setAt(0); setOn(true); }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") { e.preventDefault(); setAt((a) => Math.min(hits.length - 1, a + 1)); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); setAt((a) => Math.max(0, a - 1)); }
+          else if (e.key === "Enter" && hits[at]) { e.preventDefault(); go(hits[at].href); }
+          else if (e.key === "Escape") input.current?.blur();
+        }}
+      />
+      {on && (
+        <div className="rail-panel seek-panel" id="seek-list" role="listbox">
+          {hits.map((h, i) => <div key={h.href} id={`seek-${i}`} role="option" aria-selected={i === at} onPointerEnter={() => setAt(i)} onPointerDown={(e) => { e.preventDefault(); go(h.href); }}>{h.name}<small>{h.kind}</small></div>)}
+          {!hits.length && <p className="muted">{t("Nothing by that name.")}</p>}
+        </div>
+      )}
+    </div>
   );
 }

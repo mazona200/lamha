@@ -7,8 +7,8 @@ import { count, money, safeDiv } from "@/lib/format";
 import { useDateLocale, useLang, useT } from "@/lib/i18n/client";
 
 // Metals: champagne, bronze, silver, graphite, sand, copper, slate; each with the text colour that reads on it.
-const COLORS = ["#e5cf9b", "#a8693a", "#cfd0d4", "#55565d", "#b9a07a", "#d99c6c", "#8b98a6"];
-const INKS = ["#1a1710", "#ffffff", "#1a1710", "#ffffff", "#1a1710", "#1a1710", "#14181c"];
+const COLORS = ["#80e080", "#e4f77e", "#c9dde4", "#24573a", "#b7c0f3", "#a7d8c0", "#8fa39b"];
+const INKS = ["#0e1c12", "#0e1c12", "#0e1c12", "#ffffff", "#0e1c12", "#0e1c12", "#0e1c12"];
 // Lighter or darker by k (-1 to 1), for the satin sheen along a ribbon.
 const shade = (hex: string, k: number) => `rgb(${[1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16); return Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)); }).join(",")})`;
 const RESULTS = ["Purchases", "Leads", "Conversations", "Other results", "No results"];

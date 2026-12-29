@@ -35,3 +35,9 @@ export const IconScreen = (p: P) => <I {...p} d={<><rect x="3" y="4.5" width="18
 export const IconFlow = (p: P) => <I {...p} d={<><path d="M3 6c7 0 7 5 18 5" /><path d="M3 18c7 0 7-5 18-5" /><path d="M3 12h7" /></>} />;
 export const IconBrief = (p: P) => <I {...p} d={<><rect x="6" y="3.5" width="12" height="17" rx="2.5" /><path d="M9.5 7h5" /></>} />;
 export const IconMixer = (p: P) => <I {...p} d={<><path d="M6 4v16M12 4v16M18 4v16" /><path d="M3.5 14h5M9.5 8h5M15.5 15.5h5" /></>} />;
+export const IconGrid = (p: P) => <I {...p} d={<><rect x="4" y="4" width="6.5" height="6.5" rx="2" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="2" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="2" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2" /></>} />;
+export const IconBell = (p: P) => <I {...p} d={<><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5Z" /><path d="M10 20.5h4" /></>} />;
+export const IconSpark = (p: P) => <I {...p} d={<><path d="M11 4c.8 4.7 2.3 6.2 7 7-4.7.8-6.2 2.3-7 7-.8-4.7-2.3-6.2-7-7 4.7-.8 6.2-2.3 7-7Z" /><path d="M18.5 16v4M16.5 18h4" /></>} />;
+
+// The icons navigation links can name.
+export const ICONS = { home: IconGrid, flow: IconFlow, brief: IconBrief, mixer: IconMixer, list: IconList, receipt: IconReceipt, chart: IconChart, layers: IconLayers, plug: IconPlug, edit: IconEdit, users: IconUsers, settings: IconSettings, tools: IconBolt, team: IconShield };

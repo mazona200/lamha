@@ -50,6 +50,12 @@ export function AnalystPanel({ isClient, clientNames }: { isClient: boolean; cli
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
   }, [messages, status]);
+  // The desktop header has its own button for this panel.
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener("open-analyst", show);
+    return () => window.removeEventListener("open-analyst", show);
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);

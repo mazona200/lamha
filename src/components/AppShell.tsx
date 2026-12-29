@@ -3,34 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import {
-  IconChart,
-  IconChevron,
-  IconEdit,
-  IconBrief,
-  IconFlow,
-  IconHome,
-  IconLayers,
-  IconList,
-  IconReceipt,
-  IconLogout,
-  IconMenu,
-  IconMixer,
-  IconPlug,
-  IconRefresh,
-  IconSettings,
-  IconUsers,
-} from "./icons";
+import { ICONS, IconChevron, IconLogout, IconMenu } from "./icons";
 import { BrandMark } from "./BrandMark";
 import { LookSwitch, useLook, type Look } from "./LookSwitch";
-import { TopNav } from "./TopNav";
+import { Rail, TopNav } from "./TopNav";
 import { useLang, useT } from "@/lib/i18n/client";
 
 type Link_ = { href: string; label: string; icon: keyof typeof ICONS; badge?: React.ReactNode };
-const ICONS = { flow: IconFlow, brief: IconBrief, mixer: IconMixer, home: IconHome, list: IconList, receipt: IconReceipt, chart: IconChart, layers: IconLayers, plug: IconPlug, edit: IconEdit, refresh: IconRefresh, users: IconUsers, settings: IconSettings };
 
-// `account`: shown under the avatar in the desktop top bar.
-export type NavGroup = { label?: string; account?: boolean; links: Link_[] };
+// `account`: the lower pill of the desktop rail. `icon`: how a labelled group shows in it.
+export type NavGroup = { label?: string; icon?: keyof typeof ICONS; account?: boolean; links: Link_[] };
 
 export function AppShell({
   brand,
@@ -41,6 +23,8 @@ export function AppShell({
   groups,
   logout,
   switchLang,
+  places,
+  home,
   children,
 }: {
   brand: string;
@@ -54,6 +38,9 @@ export function AppShell({
   logout: () => Promise<void>;
   // Flip between English and Arabic for this person.
   switchLang?: (fd: FormData) => Promise<void>;
+  // Clients this person can open, for the search box.
+  places: { name: string; href: string }[];
+  home: string;
   children: React.ReactNode;
 }) {
   const path = usePathname();
@@ -84,6 +71,8 @@ export function AppShell({
   const [shut, setShut] = useState<Record<number, boolean>>({});
   const isOpen = (i: number, g: NavGroup) => shut[i] === undefined ? !g.label || g.links.some((l) => isActive(l.href)) : !shut[i];
   const initials = user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+
+  const chrome = { workspace, logo, user, initials, groups, isActive, path, logout };
 
   return (
     <div className={`shell backdrop theme-${look} tpl tpl-flow`} data-nav={open ? "open" : "closed"} data-intro={intro || undefined}>
@@ -151,8 +140,9 @@ export function AppShell({
           </form>
         </div>
       </aside>
-      <TopNav brand={brand} workspace={workspace} logo={logo} user={user} initials={initials} groups={groups} isActive={isActive} path={path} logout={logout} switchLang={switchLang} lookSwitch={<LookSwitch look={look} flip={flip} />} />
+      <Rail {...chrome} />
       <div className="content">
+        <TopNav {...chrome} places={places} home={home} switchLang={switchLang} lookSwitch={<LookSwitch look={look} flip={flip} />} />
         <div className="mobile-bar">
           <button className="icon-btn" onClick={() => setOpen(true)} aria-label={t("Open menu")}>
             <IconMenu />

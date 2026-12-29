@@ -84,7 +84,7 @@ export function Briefing({ brief: latest, onClose }: { brief: Brief; onClose: ()
       </div>
       <div className="brief-nav">
         {at > 0 && <button type="button" className="brief-btn plain" onClick={(e) => go(at - 1, e.currentTarget)}>{t("Back")}</button>}
-        <button type="button" className="brief-btn" autoFocus onClick={(e) => (at === n - 1 ? onClose() : go(at + 1, e.currentTarget))}>{at === n - 1 ? t("See the money move") : t("Next")}</button>
+        <button type="button" className="brief-btn" autoFocus onClick={(e) => (at === n - 1 ? onClose() : go(at + 1, e.currentTarget))}>{at === n - 1 ? t("Done") : t("Next")}</button>
       </div>
     </dialog>
   );

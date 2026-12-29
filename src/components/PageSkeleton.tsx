@@ -9,8 +9,15 @@ const B = ({ h, w }: { h: number | string; w?: number | string }) => <div classN
 export function PageSkeleton() {
   const t = useT();
   const path = usePathname();
-  const flow = path === "/app" || /^\/app\/clients\/[^/]+$/.test(path);
+  const home = path === "/app";
+  const flow = path === "/app/flow" || /^\/app\/clients\/[^/]+$/.test(path);
   const cards = /^\/app\/(clients|creatives|connections|team)$/.test(path);
+  if (home)
+    return (
+      <main className="page home-page" aria-busy="true" aria-label={t("Loading")}>
+        <div className="home">{["plan", "kpi-tile", "kpi-tile", "promo", "bars-tile", "share-tile", "links-tile", "table-tile"].map((c, i) => <div key={i} className={`skeleton ${c}`} />)}</div>
+      </main>
+    );
   return (
     <main className={`page${flow ? " flow-page" : ""}`} aria-busy="true" aria-label={t("Loading")}>
       <div className="sk-row"><B h={18} w={150} /><B h={flow ? 58 : 38} w={flow ? 340 : 260} /><B h={16} w={220} /></div>

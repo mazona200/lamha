@@ -29,6 +29,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     visibleClients.filter((c) => session.role !== "client" || c.id === session.clientId).map((c) => [c.slug, c.name]),
   );
 
+  const places = Object.entries(clientNames).map(([slug, name]) => ({ name, href: `/app/clients/${slug}` })).sort((a, b) => a.name.localeCompare(b.name));
+
   let groups: NavGroup[];
   if (session.role === "client") {
     const [c] = session.clientId != null ? await db.select().from(clients).where(eq(clients.id, session.clientId)) : [];
@@ -53,16 +55,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     groups = [
       {
         links: [
-          { href: "/app", label: "Flow", icon: "flow" },
+          { href: "/app", label: "Home", icon: "home" },
+          { href: "/app/flow", label: "Flow", icon: "flow" },
           { href: "/app/briefing", label: "Briefing", icon: "brief" },
           { href: "/app/mixer", label: "Mixer", icon: "mixer" },
-          { href: "/app/clients", label: "Clients", icon: "chart" },
+          { href: "/app/clients", label: "Clients", icon: "users" },
         ],
       },
       {
         label: "Reports",
+        icon: "chart",
         links: [
-          { href: "/app/overview", label: "Overview", icon: "home" },
+          { href: "/app/overview", label: "Overview", icon: "chart" },
           { href: "/app/creatives", label: "Creatives", icon: "layers" },
           { href: "/app/profit", label: "Profit", icon: "layers" },
           { href: "/app/delivery", label: "Delivery", icon: "layers" },
@@ -70,6 +74,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       },
       {
         label: "Tools",
+        icon: "tools",
         links: [
           { href: "/app/controls", label: "Controls", icon: "settings" },
           { href: "/app/ledger", label: "Value ledger", icon: "receipt" },
@@ -79,6 +84,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       },
       {
         label: "Data",
+        icon: "plug",
         links: [
           { href: "/app/connections", label: "Connections", icon: "plug", badge: broken.length ? `${broken.length}` : undefined },
           { href: "/app/stores", label: "Stores & true ROAS", icon: "chart" },
@@ -90,9 +96,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         label: "Workspace",
         account: true,
         links: [
-          { href: "/app/team", label: "Team & client logins", icon: "users" },
+          { href: "/app/team", label: "Team & client logins", icon: "team" },
           { href: "/app/settings", label: "Settings", icon: "settings" },
-          { href: "/app/account", label: "Your account", icon: "users" },
+          { href: "/app/account", label: "Your account", icon: "edit" },
         ],
       },
     ];
@@ -103,7 +109,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const translated = groups.map((g) => ({ ...g, label: g.label && t(g.label), links: g.links.map((l) => ({ ...l, label: t(l.label) })) }));
 
   return (
-    <AppShell brand={BRAND.name} workspace={org.name} logo={org.logo} look={(await cookies()).get("look")?.value === "light" ? "light" : "dark"} user={{ name: session.name, email: me?.email ?? "" }} groups={translated} logout={logout} switchLang={setMyLanguage}>
+    <AppShell brand={BRAND.name} workspace={org.name} logo={org.logo} look={(await cookies()).get("shade")?.value === "dark" ? "dark" : "light"} places={places} home={session.role === "client" ? places[0]?.href ?? "/app" : "/app"} user={{ name: session.name, email: me?.email ?? "" }} groups={translated} logout={logout} switchLang={setMyLanguage}>
       {children}
       <AnalystPanel isClient={session.role === "client"} clientNames={clientNames} />
       <footer className="app-foot">

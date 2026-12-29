@@ -1,5 +1,6 @@
 "use client";
 
+import { Tick } from "./home/bits";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { setStatusAction } from "@/app/app/control-actions";
 import { useT } from "@/lib/i18n/client";
@@ -44,7 +45,7 @@ export function ControlButton({
         {pause ? "⏸" : "▶"} {compact ? (pause ? t("Pause") : t("Resume")) : verb}
       </button>
       <dialog ref={dialog} className="modal ctl-dialog" aria-label={verb}>
-        {done && <div className="hold-done" role="status"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m6 12.5 4 4 8-9" /></svg></i>{pause ? t("Paused") : t("Running again")}</div>}
+        {done && <div className="hold-done" role="status"><Tick />{pause ? t("Paused") : t("Running again")}</div>}
         <form action={action} className="stack modal-body" style={{ gap: 14 }} hidden={done}>
           <input type="hidden" name="accountId" value={accountId} />
           <input type="hidden" name="kind" value={kind} />
