@@ -2,9 +2,9 @@
 //   pace (default)  the public product: home page, sign-up, packages
 //   dblshot         dblshot's own site: their name and logo, invited logins only
 const SITES = {
-  pace: { name: "Pace", isPrivate: false, company: "" },
+  pace: { name: "Pace", isPrivate: false, company: "", supportEmail: "" },
   // company: the registered name, exactly as on the legal document and in Meta.
-  dblshot: { name: "Dblshot", isPrivate: true, company: "دبل شوت للتسويق الالكتروني" },
+  dblshot: { name: "Dblshot", isPrivate: true, company: "دبل شوت للتسويق الالكتروني", supportEmail: "clients@dblshot.co" },
 } as const;
 export type SiteId = keyof typeof SITES;
 
@@ -15,7 +15,7 @@ export const SITE = { id: wanted as SiteId, ...SITES[wanted as SiteId], assets: 
 
 export const BRAND = {
   name: process.env.NEXT_PUBLIC_BRAND_NAME || SITE.name,
-  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "",
+  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || SITE.supportEmail,
   // Legal entity named in the Terms and Privacy Policy.
   company: process.env.NEXT_PUBLIC_COMPANY_NAME || SITE.company,
 };
