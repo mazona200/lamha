@@ -1,10 +1,12 @@
 import { asc, eq } from "drizzle-orm";
+import { redirect } from "next/navigation";
 import { ActionHistory, CampaignControls, ControlsNotice, type CampaignControlRow } from "@/components/ControlsView";
 import { FilterBar } from "@/components/FilterBar";
 import { getOrg, requireAdmin } from "@/lib/auth";
 import { controlState, liveStatuses, recentActions } from "@/lib/controls";
 import { clients, getDb } from "@/lib/db";
 import { getLang, getT } from "@/lib/i18n/server";
+import { ACTIONS_ENABLED } from "@/lib/platforms/meta";
 import { campaigns, parseFilter, parseRange, RANGE_PRESETS } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +21,7 @@ const LIMIT = 50;
 // asks first and is logged; the status shown is read live from Meta.
 export default async function Controls({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const session = await requireAdmin();
+  if (!ACTIONS_ENABLED) redirect("/app");
   const org = await getOrg(session.orgId);
   const [t, lang] = await Promise.all([getT(), getLang()]);
   const sp = await searchParams;

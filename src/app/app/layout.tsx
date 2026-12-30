@@ -6,6 +6,7 @@ import { AppShell, type NavGroup } from "@/components/AppShell";
 import { getOrg, requireSession } from "@/lib/auth";
 import { BRAND } from "@/lib/config";
 import { clients, connections, getDb, users } from "@/lib/db";
+import { ACTIONS_ENABLED } from "@/lib/platforms/meta";
 import { SESSION_COOKIE } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { setMyLanguage } from "./actions";
@@ -76,7 +77,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         label: "Tools",
         icon: "tools",
         links: [
-          { href: "/app/controls", label: "Controls", icon: "settings" },
+          // Only where pausing is switched on; elsewhere the site is read-only.
+          ...(ACTIONS_ENABLED ? [{ href: "/app/controls", label: "Controls", icon: "settings" as const }] : []),
           { href: "/app/ledger", label: "Value ledger", icon: "receipt" },
           { href: "/app/invoices", label: "Invoices", icon: "receipt" },
           { href: "/app/audits", label: "Prospect audits", icon: "users" },

@@ -8,6 +8,7 @@ import { MARKET_LABEL } from "@/lib/marketplace";
 import { SITE } from "@/lib/config";
 import { cleanPackage, sourceOfPlatform } from "@/lib/plans";
 import { connectors } from "@/lib/platforms";
+import { ACTIONS_ENABLED } from "@/lib/platforms/meta";
 import { appConfigured } from "@/lib/platforms/types";
 import { SourceIcon } from "@/lib/sources";
 import { PlatformLogo } from "./PlatformLogo";
@@ -247,7 +248,9 @@ export function ConnectionsView({
       />
 
       <p className="small subtle">
-        {t("We ask for read access to ad performance. The only change Pace can ever make is pausing or resuming a campaign or ad, and only from Controls, once you allow it. Disconnecting deletes the stored access token; past numbers stay until you delete them.")}
+        {ACTIONS_ENABLED
+          ? t("We ask for read access to ad performance. The only change Pace can ever make is pausing or resuming a campaign or ad, and only from Controls, once you allow it. Disconnecting deletes the stored access token; past numbers stay until you delete them.")
+          : t("We only read ad performance and never change your ads. Disconnecting deletes the stored access token; past numbers stay until you delete them.")}
       </p>
     </main>
   );
