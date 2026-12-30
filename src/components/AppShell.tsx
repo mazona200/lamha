@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { ICONS, IconChevron, IconLogout, IconMenu } from "./icons";
 import { BrandMark } from "./BrandMark";
 import { LookSwitch, useLook, type Look } from "./LookSwitch";
-import { Rail, TopNav } from "./TopNav";
+import { TopNav } from "./TopNav";
 import { useLang, useT } from "@/lib/i18n/client";
 
 type Link_ = { href: string; label: string; icon: keyof typeof ICONS; badge?: React.ReactNode };
@@ -75,7 +75,7 @@ export function AppShell({
   const chrome = { workspace, logo, user, initials, groups, isActive, path, logout };
 
   return (
-    <div className={`shell backdrop theme-${look} tpl tpl-flow`} data-nav={open ? "open" : "closed"} data-intro={intro || undefined}>
+    <div className={`shell backdrop theme-${look} tpl tpl-flow`} data-nav={open ? "open" : "closed"} data-intro={intro || undefined} data-home={path === "/app" || undefined}>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <aside className="sidebar" aria-label={t("Main navigation")}>
         <Link href="/app" className="brand" aria-label={t("{name} home", { name: workspace })}>
@@ -140,7 +140,6 @@ export function AppShell({
           </form>
         </div>
       </aside>
-      <Rail {...chrome} />
       <div className="content">
         <TopNav {...chrome} places={places} home={home} switchLang={switchLang} lookSwitch={<LookSwitch look={look} flip={flip} />} />
         <div className="mobile-bar">

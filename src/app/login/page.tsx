@@ -41,7 +41,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { error } = await searchParams;
   const t = await getT();
   return (
-    <div className="public backdrop theme-light tpl tpl-flow auth-page">
+    <div className="public backdrop theme-dark tpl tpl-flow auth-page">
       <div className="aurora" aria-hidden><i /><i /><i /></div>
       <PublicHeader minimal />
       <div className="auth-split">

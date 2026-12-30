@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { IconBolt, IconChart, IconEdit, IconGlobe, IconLock, IconUsers } from "@/components/icons";
+import { Front } from "@/components/front/Front";
 import { HeroPreview } from "@/components/HeroPreview";
 import { PackageBuilder } from "@/components/PackageBuilder";
 import { ALWAYS_INCLUDED, DEFAULT_PACKAGE } from "@/lib/plans";
@@ -29,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Landing() {
   if (await getSession()) redirect("/app");
-  if (SITE.isPrivate) redirect("/login");
+  if (SITE.isPrivate) return <Front />;
   const t = await getT();
   return (
     <div className="public backdrop theme-dark">

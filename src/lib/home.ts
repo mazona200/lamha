@@ -20,7 +20,7 @@ export type HomeData = {
   rows: { id: number | null; name: string; slug: string | null; sources: Source[]; spend: number; results: number; before: number }[]; // last 30 days
   plan: { id: number; name: string; month: number; budget: number; model: { spend30: number; results30: number; b: number } | null }[];
   platforms: { id: Source; ok: boolean }[];
-  brief: { title: string; more: number };
+  brief: { title: string; items: { key: string; title: string; body: string; href?: string; cta?: string }[] };
 };
 
 export async function homeData(o: { orgId: number; timeZone: string; currency: string }, t: T): Promise<HomeData | null> {
@@ -64,6 +64,7 @@ export async function homeData(o: { orgId: number; timeZone: string; currency: s
     rows: rows.map((r) => ({ id: r.clientId, name: r.clientId == null ? t("No client yet") : r.name, slug: r.slug, sources: r.sources, spend: r.spend, results: r.conversions, before: r.prevConversions })),
     plan: list.map((c) => ({ id: c.id, name: c.name, month: month.find((x) => x.id === c.id)?.spend ?? 0, budget: c.budget ?? 0, model: mix.find((x) => x.id === c.id)?.model ?? null })),
     platforms: SOURCE_ORDER.filter((s) => conns.some((c) => c.platform === s) || sources.some((r) => r.source === s)).map((s) => ({ id: s, ok: !conns.some((c) => c.platform === s && c.status !== "connected") })),
-    brief: { title: brief.cards[0]?.title ?? "", more: Math.max(0, brief.cards.length - 2) }, // `more` leaves out the closing card
+    // Without the closing card.
+    brief: { title: brief.cards[0]?.title ?? "", items: brief.cards.slice(0, -1).slice(0, 5).map((c) => ({ key: c.key, title: c.title, body: c.body, href: c.cta?.href, cta: c.cta?.label })) },
   };
 }

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { DataHealthBanner } from "@/components/DataHealthBanner";
-import { HomeBoard } from "@/components/home/HomeBoard";
+import { HomeStory } from "@/components/home/HomeStory";
 import { getOrg, requireSession } from "@/lib/auth";
 import { refreshIfStale } from "@/lib/autoRefresh";
 import { clients, getDb } from "@/lib/db";
@@ -27,10 +27,8 @@ export default async function Home() {
   if (!data) redirect("/app/overview");
 
   return (
-    <main className="page home-page">
-      <h1 className="sr-only">{t("Home")}</h1>
-      <HomeBoard data={data} currency={org.currency} />
-      <DataHealthBanner health={health} isClient={false} canSync timeZone={org.timezone} locale={dateLocale(lang)} t={t} />
+    <main className="home-page">
+      <HomeStory data={data} currency={org.currency} workspace={org.name} health={health.level !== "ok" && <DataHealthBanner health={health} isClient={false} canSync timeZone={org.timezone} locale={dateLocale(lang)} t={t} />} />
     </main>
   );
 }

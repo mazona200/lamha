@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo_Black, Cairo, Cormorant_Garamond, Geist, Geist_Mono, IBM_Plex_Sans, Instrument_Serif, Inter, JetBrains_Mono, Manrope, Plus_Jakarta_Sans, Space_Grotesk, Space_Mono, Urbanist } from "next/font/google";
+import { Archivo_Black, Cairo, Cormorant_Garamond, Geist, Geist_Mono, Hanken_Grotesk, IBM_Plex_Sans, Instrument_Serif, Inter, JetBrains_Mono, Manrope, Plus_Jakarta_Sans, Space_Grotesk, Space_Mono } from "next/font/google";
 import { BRAND, SITE } from "@/lib/config";
 import { dirOf } from "@/lib/i18n";
 import { I18nProvider } from "@/lib/i18n/client";
 import { getLang, getT } from "@/lib/i18n/server";
 import "./globals.css";
+import "./ember.css";
 
 const sans = Geist({ subsets: ["latin"], variable: "--font-sans" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
@@ -21,7 +22,7 @@ const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600"
 const archivo = Archivo_Black({ subsets: ["latin"], weight: "400", variable: "--ff-archivo" });
 const spacemono = Space_Mono({ subsets: ["latin"], weight: ["400", "700"], variable: "--ff-spacemono" });
 const manrope = Manrope({ subsets: ["latin"], variable: "--ff-manrope" });
-const urbanist = Urbanist({ subsets: ["latin"], variable: "--ff-urbanist" });
+const hanken = Hanken_Grotesk({ subsets: ["latin"], variable: "--ff-hanken" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -41,15 +42,15 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover", // draw under the notch; safe-area padding is in globals.css
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0f1511" },
-    { media: "(prefers-color-scheme: light)", color: "#f6f8f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a1512" },
+    { media: "(prefers-color-scheme: light)", color: "#fbecd8" },
   ],
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const lang = await getLang();
   return (
-    <html lang={lang} dir={dirOf(lang)} className={`${sans.variable} ${mono.variable} ${inter.variable} ${grotesk.variable} ${plex.variable} ${serif.variable} ${jbmono.variable} ${jakarta.variable} ${cairo.variable} ${cormorant.variable} ${archivo.variable} ${spacemono.variable} ${manrope.variable} ${urbanist.variable}`}>
+    <html lang={lang} dir={dirOf(lang)} className={`${sans.variable} ${mono.variable} ${inter.variable} ${grotesk.variable} ${plex.variable} ${serif.variable} ${jbmono.variable} ${jakarta.variable} ${cairo.variable} ${cormorant.variable} ${archivo.variable} ${spacemono.variable} ${manrope.variable} ${hanken.variable}`}>
       <body>
         <I18nProvider lang={lang}>{children}</I18nProvider>
       </body>

@@ -12,7 +12,7 @@ export function useLook(start: Look) {
   const [look, setLook] = useState<Look>(start);
   const flip = (e: React.MouseEvent<HTMLElement>) => {
     const next: Look = look === "dark" ? "light" : "dark";
-    document.cookie = `shade=${next}; path=/; max-age=31536000; samesite=lax`;
+    document.cookie = `tone=${next}; path=/; max-age=31536000; samesite=lax`;
     const apply = () => flushSync(() => setLook(next));
     if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
     const r = e.currentTarget.getBoundingClientRect();

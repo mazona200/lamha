@@ -1,5 +1,6 @@
 "use client";
 
+import { Draft } from "@/components/story/Story";
 import { usePathname } from "next/navigation";
 import { useT } from "@/lib/i18n/client";
 
@@ -14,8 +15,8 @@ export function PageSkeleton() {
   const cards = /^\/app\/(clients|creatives|connections|team)$/.test(path);
   if (home)
     return (
-      <main className="page home-page" aria-busy="true" aria-label={t("Loading")}>
-        <div className="home">{["plan", "kpi-tile", "kpi-tile", "promo", "bars-tile", "share-tile", "links-tile", "table-tile"].map((c, i) => <div key={i} className={`skeleton ${c}`} />)}</div>
+      <main className="home-page" aria-busy="true" aria-label={t("Loading")}>
+        <div className="story"><div className="story-load"><Draft /></div></div>
       </main>
     );
   return (

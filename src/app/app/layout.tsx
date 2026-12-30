@@ -109,7 +109,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const translated = groups.map((g) => ({ ...g, label: g.label && t(g.label), links: g.links.map((l) => ({ ...l, label: t(l.label) })) }));
 
   return (
-    <AppShell brand={BRAND.name} workspace={org.name} logo={org.logo} look={(await cookies()).get("shade")?.value === "dark" ? "dark" : "light"} places={places} home={session.role === "client" ? places[0]?.href ?? "/app" : "/app"} user={{ name: session.name, email: me?.email ?? "" }} groups={translated} logout={logout} switchLang={setMyLanguage}>
+    <AppShell brand={BRAND.name} workspace={org.name} logo={org.logo} look={(await cookies()).get("tone")?.value === "light" ? "light" : "dark"} places={places} home={session.role === "client" ? places[0]?.href ?? "/app" : "/app"} user={{ name: session.name, email: me?.email ?? "" }} groups={translated} logout={logout} switchLang={setMyLanguage}>
       {children}
       <AnalystPanel isClient={session.role === "client"} clientNames={clientNames} />
       <footer className="app-foot">
