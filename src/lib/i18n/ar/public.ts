@@ -90,13 +90,21 @@ export default {
   "names, email addresses and hashed passwords of the people who log in, and your workspace settings.":
     "أسماء الأشخاص الذين يسجّلون الدخول وعناوين بريدهم الإلكتروني وكلمات مرورهم المُجزّأة (hashed)، وإعدادات مساحة عملك.",
   "Advertising performance data": "بيانات أداء الإعلانات",
-  "when you connect Meta, Google Ads, TikTok, Snapchat or Amazon Ads, we read ad account names, currencies, campaign names and daily metrics (spend, impressions, clicks, conversions, conversion value). We do not read ad creative, audiences, customer lists or personal data about the people who saw your ads.":
-    "عندما تربط Meta أو Google Ads أو TikTok أو Snapchat أو Amazon Ads، نقرأ أسماء الحسابات الإعلانية وعملاتها وأسماء الحملات والمقاييس اليومية (الإنفاق، ومرات الظهور، والنقرات، والتحويلات، وقيمة التحويلات). ولا نقرأ التصاميم الإعلانية أو الجماهير أو قوائم العملاء أو أي بيانات شخصية عن الأشخاص الذين شاهدوا إعلاناتك.",
+  "when you connect Meta, Google Ads, TikTok, Snapchat or Amazon Ads, we read ad account names, currencies, campaign names and daily metrics (spend, impressions, clicks, conversions, conversion value). For Meta we also read each ad’s name, status, format and preview image. We do not read audiences, customer lists or personal data about the people who saw your ads.":
+    "عندما تربط Meta أو Google Ads أو TikTok أو Snapchat أو Amazon Ads، نقرأ أسماء الحسابات الإعلانية وعملاتها وأسماء الحملات والمقاييس اليومية (الإنفاق، ومرات الظهور، والنقرات، والتحويلات، وقيمة التحويلات). وبالنسبة إلى Meta نقرأ أيضًا اسم كل إعلان وحالته ونوعه وصورة المعاينة الخاصة به. ولا نقرأ الجماهير أو قوائم العملاء أو أي بيانات شخصية عن الأشخاص الذين شاهدوا إعلاناتك.",
   "Access tokens": "رموز الوصول",
   "the tokens those platforms issue so we can read the data above. They are encrypted at rest (AES-256-GCM).":
     "الرموز التي تصدرها تلك المنصات لنتمكن من قراءة البيانات المذكورة أعلاه، وهي مشفّرة أثناء التخزين (AES-256-GCM).",
   "Data you enter": "البيانات التي تُدخلها",
   "manual entries and CSV imports.": "الإدخالات اليدوية وملفات CSV المستوردة.",
+  "Store and delivery orders": "طلبات المتاجر وتطبيقات التوصيل",
+  "when you connect an online store or a delivery app, we keep daily totals only: orders, sales, cancellations and refunds. We do not store your customers’ names, contact details or addresses.":
+    "عندما تربط متجرًا إلكترونيًا أو تطبيق توصيل، نحتفظ بالإجماليات اليومية فقط: الطلبات والمبيعات والإلغاءات والمبالغ المستردة. ولا نخزّن أسماء عملائك أو بيانات الاتصال بهم أو عناوينهم.",
+  "AI questions": "أسئلة الذكاء الاصطناعي",
+  "if you use the AI analyst or AI summaries, your question and the figures needed to answer it (such as client and campaign names, results, budgets and notes) are sent through Vercel to an AI model made by Anthropic, only to write the answer.":
+    "إذا استخدمت محلل الذكاء الاصطناعي أو ملخصاته، يُرسَل سؤالك والأرقام اللازمة للإجابة عنه (مثل أسماء العملاء والحملات والنتائج والميزانيات والملاحظات) عبر Vercel إلى نموذج ذكاء اصطناعي من Anthropic، لكتابة الإجابة فقط.",
+  "The stores and delivery apps you connect, from which we read order totals at your request.": "المتاجر وتطبيقات التوصيل التي تربطها، والتي نقرأ منها إجماليات الطلبات بناءً على طلبك.",
+  "Anthropic, whose AI model answers AI questions, only when you use that feature.": "شركة Anthropic، التي يجيب نموذجها عن أسئلة الذكاء الاصطناعي، فقط عند استخدامك لهذه الميزة.",
   "How we use it": "كيف نستخدمها",
   "Only to provide the service: syncing your advertising data, converting currencies, and showing reports to you and to the client logins you create. We do not sell data, use it for advertising, or use it to train AI models. We never create, edit or pause campaigns — access is read-only.":
     "لتقديم الخدمة فقط: مزامنة بياناتك الإعلانية، وتحويل العملات، وعرض التقارير لك ولحسابات دخول العملاء التي تنشئها. لا نبيع البيانات، ولا نستخدمها للإعلان، ولا لتدريب نماذج الذكاء الاصطناعي. ولا ننشئ الحملات أو نعدّلها أو نوقفها مؤقتًا أبدًا — فالوصول للقراءة فقط.",

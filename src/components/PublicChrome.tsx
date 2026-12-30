@@ -45,7 +45,7 @@ export async function PublicFooter() {
   const t = await getT();
   return (
     <footer className="public-foot">
-      <span>© {new Date().getFullYear()} {BRAND.company || BRAND.name}</span>
+      <span>© {new Date().getFullYear()} {BRAND.name}</span>
       <Link href="/privacy">{t("Privacy")}</Link>
       <Link href="/terms">{t("Terms")}</Link>
       <Link href="/data-deletion">{t("Data deletion")}</Link>

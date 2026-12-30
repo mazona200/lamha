@@ -3,8 +3,8 @@ import { BRAND } from "@/lib/config";
 import { dateLocale } from "@/lib/i18n";
 import { getLang, getT } from "@/lib/i18n/server";
 
-// The date the legal pages last changed (UTC), shown as "12 October 2026" in English.
-export const LEGAL_UPDATED_ON = "2026-10-12";
+// The date the legal pages last changed (UTC), shown as "30 December 2026" in English.
+export const LEGAL_UPDATED_ON = "2026-12-30";
 const legalDate = (locale: string) =>
   new Date(`${LEGAL_UPDATED_ON}T00:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 export const LEGAL_UPDATED = legalDate("en-GB");
@@ -13,7 +13,7 @@ export async function LegalPage({ title, children }: { title: string; children: 
   const lang = await getLang();
   const t = await getT();
   return (
-    <div className="public backdrop theme-dark">
+    <div className="public backdrop theme-dark tpl tpl-flow">
       <PublicHeader />
       <article className="prose">
         <h1>{title}</h1>
@@ -30,4 +30,5 @@ export async function Contact() {
   return BRAND.supportEmail ? <a href={`mailto:${BRAND.supportEmail}`}>{BRAND.supportEmail}</a> : <span>{t("the support address shown in the app")}</span>;
 }
 
-export const OPERATOR = BRAND.company || BRAND.name;
+// The marks around it keep an Arabic name in one piece inside an English sentence.
+export const OPERATOR = `\u2068${BRAND.company || BRAND.name}\u2069`;

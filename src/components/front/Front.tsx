@@ -103,7 +103,7 @@ export async function Front() {
           <Link href="/terms">{t("Terms")}</Link>
           <Link href="/privacy">{t("Privacy")}</Link>
           <Link href="/data-deletion">{t("Data deletion")}</Link>
-          <small>© {new Date().getFullYear()} {BRAND.company || BRAND.name}</small>
+          <small>© {new Date().getFullYear()} {BRAND.name}</small>
         </Foot>
       </Story>
     </div>
