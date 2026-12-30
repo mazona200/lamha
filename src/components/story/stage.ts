@@ -35,7 +35,10 @@ export async function createStage(T: typeof T3, el: HTMLCanvasElement, o: { mark
   gl.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   gl.toneMapping = T.ACESFilmicToneMapping;
   gl.toneMappingExposure = 1.05;
-  gl.shadowMap.enabled = true;
+  // Phones get a painted shadow under the coin: a second pass of the whole scene
+  // costs too much there. So does Safari, where cast shadows turn everything dark.
+  const painted = o.small || (/applewebkit/i.test(navigator.userAgent) && !/chrome|chromium|android/i.test(navigator.userAgent));
+  gl.shadowMap.enabled = !painted;
   gl.shadowMap.type = T.PCFShadowMap;
   const scene = new T.Scene();
   const cam = new T.PerspectiveCamera(FOV, 1, 0.1, 60);
@@ -87,7 +90,8 @@ export async function createStage(T: typeof T3, el: HTMLCanvasElement, o: { mark
     m.drawImage(img, (N - w) / 2, (N - h) / 2, w, h);
     m.globalCompositeOperation = "source-in";
     m.fillStyle = "#fff"; m.fillRect(0, 0, N, N);
-    f.filter = "blur(1.5px)"; f.drawImage(mc, 0, 0); f.filter = "none";
+    // Softened with a shadow cast from off the canvas: Safari has no canvas filters.
+    f.save(); f.shadowColor = "#fff"; f.shadowBlur = 3; f.shadowOffsetX = N * 2; f.drawImage(mc, -N * 2, 0); f.restore();
     c.globalAlpha = 0.28; c.drawImage(mc, 0, 0); c.globalAlpha = 1;
   }
   const bump = new T.CanvasTexture(fc);
@@ -189,16 +193,27 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, heatRamp(hl), uHeat*gl_FragColor.a);`);
 
   // Window light falling across the desk.
   const [lc, l] = canvas2d(640, 400);
-  l.filter = "blur(16px)";
   l.fillStyle = "rgba(24,14,6,.62)"; l.fillRect(-40, -40, 720, 480);
   l.globalCompositeOperation = "destination-out"; l.fillStyle = "#000";
-  l.transform(1, 0.22, -0.55, 1, 150, -70);
+  l.shadowColor = "#000"; l.shadowBlur = 32; l.shadowOffsetX = 3000;
+  l.setTransform(1, 0.22, -0.55, 1, 150 - 3000, -70);
   for (const [x, y, a, b] of [[60, 20, 190, 190], [270, 20, 190, 190], [60, 230, 190, 190], [270, 230, 190, 190], [500, 60, 90, 330]]) l.fillRect(x, y, a, b);
   const pane = new T.CanvasTexture(lc);
   const shade = new T.Mesh(new T.PlaneGeometry(19, 12), new T.MeshBasicMaterial({ map: pane, transparent: true, depthWrite: false, toneMapped: false }));
   shade.position.z = -0.03;
   fades.push(shade.material);
   desk.add(shade);
+
+  // The painted shadow, down and to the right of the window light.
+  let under: T3.Mesh<T3.PlaneGeometry, T3.MeshBasicMaterial> | null = null;
+  if (painted) {
+    const [uc, u] = canvas2d(128, 128);
+    const g2 = u.createRadialGradient(64, 64, 30, 64, 64, 64);
+    g2.addColorStop(0, "rgba(16,8,3,.8)"); g2.addColorStop(0.55, "rgba(16,8,3,.42)"); g2.addColorStop(1, "rgba(16,8,3,0)");
+    u.fillStyle = g2; u.fillRect(0, 0, 128, 128);
+    under = new T.Mesh(new T.PlaneGeometry(3, 3), new T.MeshBasicMaterial({ map: new T.CanvasTexture(uc), transparent: true, depthWrite: false, toneMapped: false }));
+    scene.add(under);
+  }
 
   // --- falling coins
   const COUNT = o.small ? 70 : 170;
@@ -211,10 +226,13 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, heatRamp(hl), uHeat*gl_FragColor.a);`);
 
   const dummy = new T.Object3D();
   let aspect = 1;
-  let drawn = true, was = "";
+  let drawn = true, was = "", fit = "";
   const size = () => {
     const wpx = el.clientWidth, hpx = el.clientHeight;
-    if (!wpx || !hpx) return;
+    // Setting the size wipes the picture, so only when it really changed.
+    const next = `${wpx}x${hpx}x${gl.getPixelRatio()}`;
+    if (!wpx || !hpx || next === fit) return;
+    fit = next;
     gl.setSize(wpx, hpx, false);
     was = "";
     aspect = wpx / hpx;
@@ -253,6 +271,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, heatRamp(hl), uHeat*gl_FragColor.a);`);
         x.rotation.z = i * 0.5;
       });
       desk.visible = p.desk > 0.002;
+      if (under) { under.visible = desk.visible; under.material.opacity = p.desk; under.position.set(coin.position.x + s * 0.24, coin.position.y - s * 0.3, -0.15); under.scale.setScalar(Math.max(s, 0.0001)); }
       for (const m of fades) m.opacity = p.desk;
       heat.value = p.heat;
       key.intensity = 0.7 + 2.7 * p.glow;
@@ -277,6 +296,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, heatRamp(hl), uHeat*gl_FragColor.a);`);
       scene.traverse((x) => { const m = x as T3.Mesh; m.geometry?.dispose(); });
       for (const m of [metal, face, rainMat, ...fades]) m.dispose();
       for (const x of [bump, map, wood, grid, rule, pane, envMap]) x.dispose();
+      under?.material.map?.dispose(); under?.material.dispose();
       pm.dispose();
       gl.dispose();
     },

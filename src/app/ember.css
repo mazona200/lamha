@@ -43,7 +43,7 @@
 /* ---------- The stage ---------- */
 .story { --cream: #ffedd7; --night: #1a1512; --pad: clamp(20px, 2.8vw, 44px); position: relative; background: var(--night); color: var(--cream); font-family: var(--ff-hanken), system-ui, sans-serif; font-weight: 500; }
 /* The glow sits on a still layer of its own, so scrolling never repaints it. */
-.story::before { content: ""; position: fixed; z-index: 0; inset: 0; background: radial-gradient(75vw 90vh at 0% 100%, rgba(122, 72, 34, 0.85), transparent 72%); pointer-events: none; transform: translateZ(0); }
+.story::before { content: ""; position: fixed; z-index: 0; inset: 0 0 auto; height: 100vh; height: 100lvh; background: radial-gradient(75vw 90vh at 0% 100%, rgba(122, 72, 34, 0.85), transparent 72%); pointer-events: none; transform: translateZ(0); }
 [dir="rtl"] .story { font-family: var(--ff-cairo), system-ui, sans-serif; }
 .front { display: block; min-height: 100vh; padding: 0; background: #1a1512; }
 .story :is(h1, h2, h3, p, dl, dd, ul, hr) { margin: 0; } .story ul { padding: 0; list-style: none; } .story hr { border: 0; border-top: 2px dotted currentColor; opacity: 0.5; width: 100%; }
@@ -63,6 +63,8 @@
 /* Opening: the coin is drafted, then the desk comes up behind it. */
 .story-load { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; background: #4b5a3b; transition: opacity 0.7s ease 0.15s, visibility 0s 0.9s; pointer-events: none; } .story[data-ready] .story-load { opacity: 0; visibility: hidden; }
 .story-load .draft { width: min(90vw, 900px); }
+/* If the page's code never arrives, the opening screen still leaves. */
+.story-load { animation: s-give-up 0.4s 9s forwards; } @keyframes s-give-up { to { opacity: 0; visibility: hidden; } }
 .draft { display: block; overflow: visible; } .draft-guide { stroke: rgba(255, 237, 215, 0.26); stroke-width: 0.6; stroke-dasharray: 1.5 2.5; } .draft-line { stroke: #ffedd7; stroke-width: 1; }
 .draft-pts { stroke: #ff9152; stroke-width: 1; fill: #ff9152; }
 .story-load .draft-line { stroke-dasharray: 1; animation: s-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) backwards; } .story-load .draft-pts { animation: fade-only 0.3s ease 0.55s backwards; } .story-load .draft-guide { animation: fade-only 0.5s ease backwards; }
@@ -184,13 +186,13 @@
   .s-say { grid-template-columns: 1fr; align-content: space-between; gap: 0; padding: 96px var(--pad) 120px; } .tpl.tpl-flow .story .s-say h2 { font-size: 12vw; text-align: start; } .s-say > p { max-width: none; font-size: 21px; } .s-foot { display: none; }
   .tpl.tpl-flow .story .s-dawn h2 { font-size: 14vw; } .s-dawn header { top: 13%; text-align: start; } .s-dawn-l { inset-inline: var(--pad) auto; bottom: 106px; width: 32vw; text-align: start; } .s-ask { text-align: start; } .s-dawn-l svg { margin-inline: 0; } .s-dawn > p { inset-inline: auto var(--pad); bottom: 106px; width: 46vw; font-size: 13.5px; }
   .s-wear { --fw: 78vw; --fh: 58vh; --mw: 26vw; } .tpl.tpl-flow .story .s-wear h2 span { font-size: 21vw; transform: translateY(calc(-10vw + var(--k) * (10vw - 36.5vh))) scale(calc(1 - 0.66 * var(--k))); } .s-wear h2 small { transform: translateY(calc(-16vw + var(--k) * (16vw - 39.5vh))); } .s-frame { width: calc(56vw + var(--k) * (var(--fw) - 56vw)); height: calc(56vw + var(--k) * (var(--fh) - 56vw)); } .s-mini { height: 34vw; } .s-big strong { font-size: 24vw; }
-  .s-side { width: 100%; height: 38%; inset-block: 0 auto; } .s-step-t { top: 74px; width: auto; inset-inline: var(--pad); } .s-ico { width: 40px; height: 40px; margin-bottom: 12px; } .tpl.tpl-flow .story .s-step h3 { margin-bottom: 6px; } .s-step-b { bottom: 172px; width: auto; inset-inline: var(--pad); } .tpl.tpl-flow .story .s-step-b h2 { padding-top: 10px; } .s-step-n { bottom: 108px; inset-inline: var(--pad); justify-content: space-between; } .s-draft { inset: 0; } .s-draft .draft { width: 230vw; }
+  .s-side { width: 100%; height: 50%; inset-block: 0 auto; background: linear-gradient(rgba(46, 38, 33, 0.96) 48%, rgba(40, 32, 28, 0.6) 74%, transparent); } .s-step-t { top: 74px; width: auto; inset-inline: var(--pad); } .s-ico { width: 40px; height: 40px; margin-bottom: 12px; } .tpl.tpl-flow .story .s-step h3 { margin-bottom: 6px; } .s-step-b { bottom: 172px; width: auto; inset-inline: var(--pad); } .tpl.tpl-flow .story .s-step-b h2 { padding-top: 10px; } .s-step-n { bottom: 108px; inset-inline: var(--pad); justify-content: space-between; } .s-draft { inset: 0; } .s-draft .draft { position: absolute; top: 53%; left: 50%; width: 230vw; translate: -50% -50%; }
   .s-light-cards { grid-template-columns: 1fr; } .s-lc { min-height: 380px; } .s-lc.forest { min-height: 270px; } .s-light-top { min-height: 78vh; }
   .s-rows { padding-block: 16vh; } .s-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; min-height: 180px; } .s-row > b, .s-row-n b { font-size: 17vw; } .s-row p { font-size: 15px; }
-  .s-track { top: 82px; height: calc(100dvh - 190px); inset-inline-start: 5vw; transform: translateX(calc(var(--p, 0) * (var(--n) - 1) * (90vw + 12px) * -1)); gap: 12px; } [dir="rtl"] .s-track { transform: translateX(calc(var(--p, 0) * (var(--n) - 1) * (90vw + 12px))); } .s-panel { flex-basis: 90vw; padding: 24px; } .tpl.tpl-flow .story .s-panel h2 { font-size: 10.6vw; } .s-panel-say { inset-inline: 24px; width: auto; bottom: 24px; font-size: 17px; } .s-art-coins i { width: 34vw; font-size: 8vw; } .s-art-coins i:nth-child(3) { left: 60%; } .s-art-coins i:nth-child(4) { left: 6%; bottom: 40%; } .s-art-phone { width: 46vw; padding: 12vw 3vw 0; border-radius: 7vw; gap: 2vw; inset-inline-end: 20%; } .s-art-phone i { height: 20vw; }
+  .s-track { top: 82px; height: calc(100svh - 190px); inset-inline-start: 5vw; transform: translateX(calc(var(--p, 0) * (var(--n) - 1) * (90vw + 12px) * -1)); gap: 12px; } [dir="rtl"] .s-track { transform: translateX(calc(var(--p, 0) * (var(--n) - 1) * (90vw + 12px))); } .s-panel { flex-basis: 90vw; padding: 24px; } .tpl.tpl-flow .story .s-panel h2 { font-size: 10.6vw; } .s-panel-say { inset-inline: 24px; width: auto; bottom: 24px; font-size: 17px; } .s-art-coins i { width: 34vw; font-size: 8vw; } .s-art-coins i:nth-child(3) { left: 60%; } .s-art-coins i:nth-child(4) { left: 6%; bottom: 40%; } .s-art-phone { width: 46vw; padding: 12vw 3vw 0; border-radius: 7vw; gap: 2vw; inset-inline-end: 20%; } .s-art-phone i { height: 20vw; }
   .s-choose header { top: 84px; } .s-pills, .s-choose > .select, .s-choose > .pill { top: calc(110px + 16vw); } .s-pills button { min-height: 40px; padding: 0 16px; } .s-choose-l { width: auto; inset-inline: var(--pad); bottom: auto; top: 37%; } .s-choose-r { width: auto; inset-inline: var(--pad); bottom: 104px; } .s-choose-r li { padding: 5px 0; font-size: 16px; }
   .s-end { padding: 100px var(--pad) 120px; } .s-end-b small { margin-inline-start: 0; }
-  .front .s-end, .front .s-card { padding-bottom: 24px; } .front .s-card { bottom: 24px; } .front .s-lead { bottom: 172px; } .front .s-choose-r { bottom: 30px; }
+  .front .s-end, .front .s-card { padding-bottom: 24px; } .front .s-card { bottom: 24px; } .front .s-lead { bottom: 172px; } .front .s-choose-r { bottom: 30px; } .front .s-step-b { bottom: 104px; } .front .s-step-n { bottom: 40px; }
 }
 @media (prefers-reduced-motion: reduce) { .s-hint path, .s-leaves i, .s-wheel > div, .s-art-chat i, .story-load * { animation: none !important; } }
 @media print { .story-3d, .story-load, .s-tab { display: none; } }
@@ -210,3 +212,15 @@
 /* Public header: text scrolls under it, so it gets a soft backing. */
 .s-nav { background: linear-gradient(rgba(26, 21, 18, 0.8), rgba(26, 21, 18, 0)); }
 [data-day] .s-nav { background: linear-gradient(#f3e4cd 62%, rgba(243, 228, 205, 0)); }
+
+/* Phones and tablets: the browser's bar slides away while scrolling. The scenes
+   keep the smaller height so nothing jumps, and their colour runs on below. */
+.s-heat, .s-edge, .s-side { will-change: opacity; }
+@media (max-width: 900px), (pointer: coarse) {
+  .pin { height: 100svh; overflow-x: clip; overflow-y: visible; clip-path: inset(0 0 calc(100svh - 100lvh) 0); }
+  .s-heat, .s-edge { bottom: calc(100svh - 100lvh); }
+  .story-load { position: absolute; inset: 0 0 auto; height: 100vh; height: 100lvh; } /* not fixed: Safari paints its own bars in the colour of fixed layers */
+}
+@media (max-width: 900px) {
+  .shell .s-pills { inset-inline: 0; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overscroll-behavior-x: contain; padding-inline: var(--pad); translate: none; transform: none; width: auto; max-width: none; scrollbar-width: none; } .shell .s-pills button { flex: none; }
+}

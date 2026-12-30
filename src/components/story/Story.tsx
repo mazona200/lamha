@@ -37,7 +37,11 @@ export function Story({ mark, line, className = "", children }: { mark: string; 
     let stage: Stage | null = null;
     let raf = 0;
     let gone = false;
-    let vh = innerHeight;
+    // The height of one screen. On phones the browser's bar slides away while
+    // scrolling and innerHeight changes with it; the pinned scenes do not.
+    const pin = el.querySelector<HTMLElement>(".pin");
+    const tallness = () => pin?.offsetHeight || innerHeight;
+    let vh = tallness(), wide = 0;
     let base = 0;
     let scenes: { el: HTMLElement; name: string; from: number; to: number; p: number }[] = [];
     let rows: { el: HTMLElement; mid: number }[] = [];
@@ -48,10 +52,11 @@ export function Story({ mark, line, className = "", children }: { mark: string; 
     let tall = 1;
     let day = [0, 0]; // where the light scene is, for the header's colour
     const shell = el.closest<HTMLElement>(".shell") ?? el;
+    const inside = shell !== el; // the signed-in home, with its menu along the bottom
     let links: { el: HTMLElement; at: number }[] = [];
 
     const measure = () => {
-      vh = innerHeight;
+      vh = tallness();
       base = el.getBoundingClientRect().top + scrollY;
       const top = (x: HTMLElement) => x.getBoundingClientRect().top + scrollY - base;
       scenes = [...el.querySelectorAll<HTMLElement>("[data-scene]")].map((s) => {
@@ -67,7 +72,7 @@ export function Story({ mark, line, className = "", children }: { mark: string; 
       let last: Pose = { ...REST };
       keys = scenes.flatMap((s) => (KEYS[s.name] ?? []).map(([at, to]) => ({ name: s.name, at: s.from + at * (s.to - s.from), pose: (last = { ...last, ...to }) })));
       stage?.size();
-      cur = scrollY - base;
+      if (wide !== innerWidth) { wide = innerWidth; cur = scrollY - base; }
     };
 
     let cur = 0, then = 0, slow = 0, bar = "";
@@ -112,7 +117,7 @@ export function Story({ mark, line, className = "", children }: { mark: string; 
       if (calm) pose.spin = 0;
       if (rtl) pose.x = -pose.x;
       // Narrow screens: the coin stays in the middle and never fills the width.
-      if (innerWidth < 760) { pose.x *= 0; if (pose.s < 1) pose.s = Math.min(pose.s, (innerWidth / vh) * 0.36); if (keys[Math.max(0, i - 1)].name === "rows") pose.s *= 0.5; if (choosing && choosing.p > 0 && choosing.p < 0.9) { pose.s *= 0.68; pose.y = -0.16 - Math.max(0, 0.3 - choosing.p) * 2; } }
+      if (wide < 760) { pose.x = 0; pose.y += 0.1 * pose.desk; if (pose.s < 1) pose.s = Math.min(pose.s, (wide / vh) * 0.36) * (1 - 0.13 * pose.desk); if (keys[Math.max(0, i - 1)].name === "split") { pose.s *= inside ? 0.7 : 0.84; pose.y += inside ? 0.12 : -0.04; } if (keys[Math.max(0, i - 1)].name === "rows") pose.s = 0; if (choosing && choosing.p > 0 && choosing.p < 0.9) { pose.s *= 0.68; pose.y = -0.16 - Math.max(0, 0.3 - choosing.p) * 2; if (inside) { pose.s *= 0.62; pose.x = rtl ? -0.56 : 0.56; } } }
       stage.draw(pose, calm ? 0 : time, m.x, m.y);
     };
 
@@ -121,10 +126,13 @@ export function Story({ mark, line, className = "", children }: { mark: string; 
     raf = requestAnimationFrame(frame);
     const watch = new ResizeObserver(measure);
     watch.observe(el);
-    addEventListener("resize", measure);
+    const resized = () => { if (innerWidth !== wide || tallness() !== vh) measure(); };
+    addEventListener("resize", resized);
     addEventListener("pointermove", move, { passive: true });
     // No 3D on this device: the words and numbers still work on their own.
-    const ready = () => { el.dataset.ready = "1"; };
+    let clear: ReturnType<typeof setTimeout> | undefined;
+    // Taken away once faded: Safari colours its own bars from it.
+    const ready = () => { el.dataset.ready = "1"; clear ??= setTimeout(() => { const d = el.querySelector<HTMLElement>(".story-load"); if (d) d.style.display = "none"; }, 1000); };
     // The drawing plays once per visit; after that the page opens as soon as it can.
     let seen = false;
     try { seen = sessionStorage.getItem("drawn") === "1"; sessionStorage.setItem("drawn", "1"); } catch {}
@@ -146,7 +154,8 @@ export function Story({ mark, line, className = "", children }: { mark: string; 
       clearTimeout(late);
       cancelAnimationFrame(raf);
       watch.disconnect();
-      removeEventListener("resize", measure);
+      removeEventListener("resize", resized);
+      clearTimeout(clear);
       removeEventListener("pointermove", move);
       stage?.dispose();
     };

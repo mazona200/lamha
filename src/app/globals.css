@@ -2611,7 +2611,7 @@ a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transp
 /* Cairo first: next/font's Latin fallback is Arial, which has Arabic letters and would win. */
 [dir="rtl"] .tpl.tpl-flow { font-family: var(--ff-cairo), system-ui, sans-serif; }
 .tpl.tpl-flow.backdrop { background: var(--bg); isolation: isolate; }
-.tpl.tpl-flow.backdrop::before { content: ""; position: fixed; z-index: -1; inset: 0; background: var(--wash); pointer-events: none; transform: translateZ(0); }
+.tpl.tpl-flow.backdrop::before { content: ""; position: fixed; z-index: -1; inset: 0 0 auto; height: 100vh; height: 100lvh; background: var(--wash); pointer-events: none; transform: translateZ(0); }
 body:has(.tpl-flow.theme-light) { background: #fbecd8; } body:has(.tpl-flow:is(.theme-dark, [data-home])) { background: #1a1512; }
 .tpl.tpl-flow h1 { font-weight: 600; font-size: clamp(28px, 2.6vw, 38px); letter-spacing: -0.02em; line-height: 1.1; }
 .tpl.tpl-flow h2 { font-weight: 600; font-size: 18px; letter-spacing: -0.01em; }
