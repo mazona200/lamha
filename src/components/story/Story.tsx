@@ -43,6 +43,8 @@ export function Story({ mark, line, className = "", children }: { mark: string; 
     let rows: { el: HTMLElement; mid: number }[] = [];
     let keys: { name: string; at: number; pose: Pose }[] = [];
     const rtl = document.documentElement.dir === "rtl";
+    // Only these follow the whole page; setting it higher up would restyle everything.
+    const trackers = [...el.querySelectorAll<HTMLElement>(".s-tab, .s-jumps")];
     let tall = 1;
     let day = [0, 0]; // where the light scene is, for the header's colour
     const shell = el.closest<HTMLElement>(".shell") ?? el;
@@ -78,10 +80,10 @@ export function Story({ mark, line, className = "", children }: { mark: string; 
       // Same feel on 60 and 120 Hz screens.
       const dt = Math.min(250, time - (then || time - 16));
       then = time;
-      cur += calm ? want - cur : (want - cur) * (1 - Math.exp(-dt / 110));
+      cur += calm ? want - cur : (want - cur) * (1 - Math.exp(-dt / 55));
       // A slow computer gets a softer picture instead of a stuttering one.
-      slow = dt > 26 && dt < 120 ? slow + 1 : Math.max(0, slow - 2);
-      if (slow > 45) { slow = 0; stage?.soften(); }
+      slow = dt > 21 && dt < 120 ? slow + 1 : Math.max(0, slow - 2);
+      if (slow > 24) { slow = 0; stage?.soften(); }
       // Jumping to a far section goes straight there.
       if (Math.abs(want - cur) < 0.3 || Math.abs(want - cur) > vh * 2.5) cur = want;
       m.x += (m.tx - m.x) * 0.06;
@@ -97,7 +99,7 @@ export function Story({ mark, line, className = "", children }: { mark: string; 
       links.forEach((l, i) => { if (want >= l.at - vh * 0.4) here = i; });
       links.forEach((l, i) => l.el.toggleAttribute("data-here", i === here));
       const far = Math.max(0, Math.min(1, want / tall)).toFixed(4);
-      if (far !== bar) el.style.setProperty("--s", (bar = far));
+      if (far !== bar) { bar = far; for (const t of trackers) t.style.setProperty("--s", far); }
       if (!stage || !keys.length || document.hidden) return;
       let i = keys.findIndex((k) => k.at > cur);
       if (i < 0) i = keys.length;
@@ -132,6 +134,7 @@ export function Story({ mark, line, className = "", children }: { mark: string; 
         if (gone) return;
         const made = await s.createStage(T, canvas.current!, { mark, line: plot.current, small: innerWidth < 760 });
         if (gone) return made.dispose();
+        made.warm();
         stage = made;
         measure();
       })

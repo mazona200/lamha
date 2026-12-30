@@ -32,7 +32,7 @@ const seeded = (n: number) => () => ((n = (n * 16807) % 2147483647) & 0xfffff) /
 
 export async function createStage(T: typeof T3, el: HTMLCanvasElement, o: { mark: string; line: number[]; small: boolean }) {
   const gl = new T.WebGLRenderer({ canvas: el, alpha: true, antialias: true, powerPreference: "high-performance" });
-  gl.setPixelRatio(Math.min(devicePixelRatio, o.small ? 1.5 : 1.75));
+  gl.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   gl.toneMapping = T.ACESFilmicToneMapping;
   gl.toneMappingExposure = 1.05;
   gl.shadowMap.enabled = true;
@@ -56,7 +56,7 @@ export async function createStage(T: typeof T3, el: HTMLCanvasElement, o: { mark
   const key = new T.DirectionalLight("#ffdcb4", 3.2);
   key.position.set(-4.5, 5.5, 7);
   key.castShadow = true;
-  key.shadow.mapSize.set(o.small ? 1024 : 2048, o.small ? 1024 : 2048);
+  key.shadow.mapSize.set(1024, 1024);
   Object.assign(key.shadow.camera, { left: -7, right: 7, top: 5, bottom: -5, near: 1, far: 20 });
   key.shadow.radius = 5;
   key.shadow.bias = -0.0008;
@@ -211,11 +211,12 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, heatRamp(hl), uHeat*gl_FragColor.a);`);
 
   const dummy = new T.Object3D();
   let aspect = 1;
-  let drawn = true;
+  let drawn = true, was = "";
   const size = () => {
     const wpx = el.clientWidth, hpx = el.clientHeight;
     if (!wpx || !hpx) return;
     gl.setSize(wpx, hpx, false);
+    was = "";
     aspect = wpx / hpx;
     cam.aspect = aspect;
     cam.updateProjectionMatrix();
@@ -228,11 +229,15 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, heatRamp(hl), uHeat*gl_FragColor.a);`);
 
   return {
     size,
-    soften() { const r = gl.getPixelRatio(); if (r > 0.8) { gl.setPixelRatio(Math.max(0.75, r * 0.8)); size(); } },
+    soften() { const r = gl.getPixelRatio(); if (r > 1) { gl.setPixelRatio(Math.max(1, r * 0.8)); size(); } },
     draw(p: Pose, time: number, px: number, py: number) {
       const on = p.s > 0.002 || p.desk > 0.002 || p.rain > 0.002;
       if (!on) { if (drawn) gl.clear(); drawn = false; return; }
       drawn = true;
+      // Nothing moved since the last picture: keep it.
+      const now = p.rain > 0.002 || p.spin > 0.002 ? "" : [p.x, p.y, p.s, p.rx, p.ry, p.rz, p.desk, p.heat, p.glow, p.stack, px, py].map((v) => v.toFixed(3)).join();
+      if (now && now === was) return;
+      was = now;
       const s = p.s * SIZE;
       coin.visible = p.s > 0.002;
       coin.position.set((p.x * SIZE * aspect) / 2, (p.y * SIZE) / 2, p.desk > 0.5 ? 0 : 0.0001);
@@ -266,6 +271,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, heatRamp(hl), uHeat*gl_FragColor.a);`);
       }
       gl.render(scene, cam);
     },
+    // Prepare every material before the page opens, so nothing stalls mid-scroll.
+    warm() { rain.visible = desk.visible = coin.visible = true; gl.compile(scene, cam); gl.render(scene, cam); gl.clear(); },
     dispose() {
       scene.traverse((x) => { const m = x as T3.Mesh; m.geometry?.dispose(); });
       for (const m of [metal, face, rainMat, ...fades]) m.dispose();
